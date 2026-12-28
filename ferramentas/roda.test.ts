@@ -51,3 +51,7 @@ test.each([
   expect(texto).toContain(trecho)
   expect(texto).toContain('Uso:')
 })
+
+test('--ajuda mostra só o uso', () => {
+  expect(rodarNoTerminal(['--ajuda'])).toMatch(/^Uso:/)
+})

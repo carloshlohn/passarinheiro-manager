@@ -15,7 +15,8 @@
     "test": "vitest run",
     "lint": "eslint .",
     "tipos": "tsc --noEmit -p tsconfig.json",
-    "roda": "tsx ferramentas/roda.ts"
+    "roda": "tsx ferramentas/roda.ts",
+    "calibrar": "tsx ferramentas/calibrar.ts"
   },
   "devDependencies": {
     "@testing-library/dom": "^10.4.2",

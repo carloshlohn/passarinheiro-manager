@@ -16,7 +16,7 @@ const USO = `Uso: npm run roda -- [opções]
   --minha 45                 nível da Faísca, de 5 a 99
   --semente texto            repete o mesmo torneio (roda)`
 
-function lerOpcoes(args: string[]): { entrada: Entrada } | { erro: string } {
+function lerOpcoes(args: string[]): { entrada: Entrada } | { erro: string } | { ajuda: true } {
   let v
   try {
     v = parseArgs({
@@ -27,11 +27,13 @@ function lerOpcoes(args: string[]): { entrada: Entrada } | { erro: string } {
         media: { type: 'string', default: '35' },
         minha: { type: 'string', default: '45' },
         semente: { type: 'string', default: 'roda' },
+        ajuda: { type: 'boolean', default: false },
       },
     }).values
   } catch (e) {
     return { erro: `Opção não reconhecida. ${(e as Error).message}` }
   }
+  if (v.ajuda) return { ajuda: true }
   const { especie, semente } = v
   if (especie !== 'coleiro' && especie !== 'trinca') return { erro: '--especie aceita coleiro ou trinca.' }
 
@@ -48,6 +50,7 @@ function lerOpcoes(args: string[]): { entrada: Entrada } | { erro: string } {
 
 export function rodarNoTerminal(args: string[]): string {
   const lido = lerOpcoes(args)
+  if ('ajuda' in lido) return USO
   if ('erro' in lido) return `${lido.erro}\n\n${USO}`
   const { entrada } = lido
   const nomes = new Map(entrada.inscritos.map((a) => [a.id, a.nome]))

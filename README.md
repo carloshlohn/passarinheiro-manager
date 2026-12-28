@@ -11,6 +11,8 @@ Requer Node 22.12 ou mais novo.
 |---|---|
 | `npm install` | Instala tudo |
 | `npm run dev` | Abre a página em modo de desenvolvimento |
+| `npm run roda` | Narra um torneio no terminal; `npm run roda -- --ajuda` lista as opções |
+| `npm run calibrar` | Mede as chances de vitória em 2.000 torneios por cenário |
 | `npm test` | Roda os testes |
 | `npm run lint` e `npm run tipos` | Verificam o código |
 | `npm run build` | Gera a página em `apps/web/dist` |
