@@ -1,0 +1,53 @@
+import { expect, test } from 'vitest'
+import { gerarRoda } from './aves-ficticias.ts'
+import { rodarNoTerminal } from './roda.ts'
+
+test('roda gerada tem nomes e ids únicos, mesmo grande', () => {
+  const roda = gerarRoda({ quantidade: 300, media: 35, semente: 'x' })
+  expect(new Set(roda.map((a) => a.id)).size).toBe(300)
+  expect(new Set(roda.map((a) => a.nome)).size).toBe(300)
+})
+
+test('atributos giram em torno da média pedida', () => {
+  const fibras = gerarRoda({ quantidade: 300, media: 55, semente: 'x' }).map((a) => a.atributos.fibra)
+  expect(Math.abs(fibras.reduce((a, b) => a + b, 0) / 300 - 55)).toBeLessThan(2)
+})
+
+test('o mesmo criadouro tem sempre a mesma idade e distância', () => {
+  const vistos = new Map<string, string>()
+  for (const { criador } of gerarRoda({ quantidade: 300, media: 35, semente: 'x' })) {
+    const dados = JSON.stringify(criador)
+    expect(vistos.get(criador.nome) ?? dados).toBe(dados)
+    vistos.set(criador.nome, dados)
+  }
+})
+
+test('repete com a mesma semente, inclusive vazia ou com acento', () => {
+  for (const semente of ['avô', '']) {
+    expect(rodarNoTerminal(['--semente', semente])).toBe(rodarNoTerminal(['--semente', semente]))
+  }
+  expect(rodarNoTerminal(['--semente', 'avô'])).not.toBe(rodarNoTerminal(['--semente', 'avo']))
+})
+
+test('mostra estaca, provas, classificação e a Faísca', () => {
+  const texto = rodarNoTerminal([])
+  for (const parte of ['CLASSIFICATÓRIA', 'FINAL', 'RESULTADO', 'Faísca', 'Estaca']) expect(texto).toContain(parte)
+  expect(texto).not.toMatch(/undefined|NaN|null/)
+})
+
+test('duas aves e trezentas aves funcionam', () => {
+  for (const n of ['2', '300']) expect(rodarNoTerminal(['--aves', n])).toContain('RESULTADO')
+})
+
+test.each([
+  [['--especie', 'pardal'], 'coleiro ou trinca'],
+  [['--aves', '1'], '2 a 300'],
+  [['--aves', 'dez'], '2 a 300'],
+  [['--minha', '100'], '5 a 99'],
+  [['--media', '0'], '5 a 99'],
+  [['--voar'], '--voar'],
+])('opção inválida %j explica o uso', (args, trecho) => {
+  const texto = rodarNoTerminal(args)
+  expect(texto).toContain(trecho)
+  expect(texto).toContain('Uso:')
+})
