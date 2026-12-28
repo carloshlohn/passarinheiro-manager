@@ -14,7 +14,8 @@
     "build": "npm run build -w @passarinheiro/web",
     "test": "vitest run",
     "lint": "eslint .",
-    "tipos": "tsc --noEmit -p tsconfig.json"
+    "tipos": "tsc --noEmit -p tsconfig.json",
+    "roda": "tsx ferramentas/roda.ts"
   },
   "devDependencies": {
     "@testing-library/dom": "^10.4.2",
