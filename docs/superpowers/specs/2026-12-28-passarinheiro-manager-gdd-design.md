@@ -1,6 +1,6 @@
 # Passarinheiro Manager: pesquisa, GDD e arquitetura do MVP
 
-Data: 28/12/2026. Situação: aprovado pelo Carlos em 28/12/2026. A seção 4.12 (roda clandestina), pedida depois, aguarda confirmação dos detalhes.
+Data: 28/12/2026. Situação: aprovado pelo Carlos em 28/12/2026. A seção 4.12 (roda clandestina), pedida depois, foi aceita junto com o plano; os números seguem ajustáveis até a fase 6.
 
 Como ler: **[decidido]** é o que o Carlos escolheu. **[proposta]** é decisão de design feita aqui, aberta a correção. Tudo que não tem marca na Parte 3 em diante é proposta. Números de jogo são ponto de partida para balanceamento, não fatos sobre as aves.
 
@@ -475,17 +475,17 @@ O Carlos escolheu A: valida a diversão primeiro, com custo zero, e o motor vai 
 - **TypeScript** em tudo, em modo estrito, com npm workspaces.
 - **Motor:** pacote sem dependência de tela, banco, relógio ou rede.
 - **Interface:** React com Vite.
-- **Banco:** SQLite oficial em WebAssembly, num Web Worker, gravando no OPFS (armazenamento privado do navegador). Usar o modo `opfs-sahpool`, que dispensa cabeçalhos especiais e aceita uma aba por vez. Um segundo acesso mostra "o jogo já está aberto em outra aba".
-- **Testes:** Vitest no motor e no banco; Playwright nos fluxos principais.
+- **Save [decidido]:** no armazenamento do próprio navegador, do jeito mais simples. A carreira inteira é gravada como um único registro no IndexedDB. Como escalar fica para depois. SQLite ou Postgres entram quando houver necessidade, sem mexer no motor. Usar IndexedDB, e não `localStorage`, porque o histórico de várias temporadas pode passar do limite deste.
+- **Testes:** Vitest no motor e no save; Playwright nos fluxos principais.
 - **Hospedagem:** Cloudflare Pages. O plano gratuito aceita 100 projetos por conta, então o jogo convive com o projeto atual. A página lida informa 500 builds por mês sem dizer se o limite é por conta ou projeto; assumir que é compartilhado. [CF]
 
 ```
 apps/web            telas React, narração em texto, worker do banco
 packages/motor      regras, simulação, genética, economia, rivais
-packages/banco      esquema, migrações, leitura e gravação
+packages/save       gravar, ler, exportar, importar e atualizar versões do save
 ```
 
-`motor` não importa ninguém. `banco` importa só os tipos do motor. `web` importa os dois.
+`motor` não importa ninguém. `save` importa só os tipos do motor e expõe `listar`, `carregar`, `gravar`, `apagar`, `exportar` e `importar`, para trocar o armazenamento depois sem tocar no resto. `web` importa os dois.
 
 ### 5.3 Regras do motor
 - A entrada única é `aplicar(estado, comando) → { estado, eventos }`. Comandos são dados simples (`avancarSemana`, `definirPlano`, `inscrever`, `cruzar`...), o que permite enviá-los a um servidor no futuro.
@@ -497,7 +497,7 @@ packages/banco      esquema, migrações, leitura e gravação
 
 ### 5.4 Dados
 
-Um arquivo SQLite por carreira, com até 3 carreiras.
+Até 3 carreiras. O esquema abaixo é o **modelo lógico**: no MVP, cada tabela é uma coleção dentro do estado em memória, indexada por `id`. Ele já está em forma relacional para virar banco no futuro.
 
 ```sql
 carreira(id, nome_criador, idade_criador, criadouro, cidade, semente, ano, semana,
@@ -522,15 +522,15 @@ lancamento(id, ano, semana, categoria, valor_centavos, descricao)
 aviso(id, ano, semana, tipo, dados_json, lido)
 ```
 
-- **Pedigree:** consulta recursiva (`WITH RECURSIVE`) sobre `pai_id` e `mae_id`. Aves nunca são apagadas, só mudam de situação. A consanguinidade é calculada no nascimento e gravada.
+- **Pedigree:** função recursiva do motor sobre `pai_id` e `mae_id`. Aves nunca são apagadas, só mudam de situação. A consanguinidade é calculada no nascimento e gravada.
 - `*_abs` é a semana absoluta: `ano · 48 + semana`. Dinheiro é inteiro, em centavos.
-- O estado do jogo fica em memória; ao fim de cada comando, a mudança é gravada numa única transação. Se a gravação falha, a tela avisa e mantém o estado anterior.
-- Migrações numeradas. Antes de migrar, o jogo guarda uma cópia do arquivo.
+- O estado do jogo fica em memória; ao fim de cada comando, a carreira é gravada inteira, numa única operação. Se a gravação falha, a tela avisa, o jogo segue aberto e oferece exportar. Uma segunda aba na mesma carreira abre só para leitura, com aviso.
+- O save tem número de versão. Antes de atualizar um save antigo, o jogo guarda uma cópia.
 
 ### 5.5 Proteção do save
 - Pedir armazenamento persistente ao navegador ao criar a carreira.
 - **Exportar e importar** o arquivo desde o MVP, com verificação antes de substituir. Lembrete ao fim de cada temporada.
-- Sem suporte a OPFS (como em algumas abas anônimas), avisar antes de começar que o progresso não será guardado. Nunca cair em memória sem avisar.
+- Sem armazenamento disponível (como em algumas abas anônimas), avisar antes de começar que o progresso não será guardado. Nunca cair em memória sem avisar.
 
 ### 5.6 Caminho para o online (não construir agora)
 O motor roda igual em Node. As tabelas migram para Postgres. Uma liga entre amigos recebe comandos, e o servidor simula. As carreiras solo ficam fora do online, porque o save local pode ser editado.
@@ -543,7 +543,7 @@ Cada fase termina com algo que se pode jogar ou medir.
 |---|---|---|
 | **0. Base** | Workspaces, testes, lint, publicação no Pages | Um push publica uma página e os testes rodam |
 | **1. A roda** | Motor da prova e comando que narra um torneio em texto | Mesma semente repete o resultado; taxas de vitória ficam a até 3 pontos da tabela 4.2, nas mesmas condições |
-| **2. A semana** | Aves, treino, estados, muda, calendário, banco e save | Uma temporada avança sem tela; fechar e reabrir mantém tudo |
+| **2. A semana** | Aves, treino, estados, muda, calendário e save no navegador | Uma temporada avança sem tela; fechar e reabrir mantém tudo |
 | **3. Jogável** | Mockups aprovados; Início, Plantel, Ficha e Torneio ao vivo | Dá para jogar uma temporada de Bairro no navegador e no celular |
 | **4. A carreira** | Rivais, ranking, acesso e rebaixamento, finanças e estruturas | Dez temporadas simuladas sem travar nem quebrar a economia |
 | **5. A linhagem** | Cruza, pedigree, sexagem e encarte | Um filhote criado em casa compete, e a árvore aparece correta |
