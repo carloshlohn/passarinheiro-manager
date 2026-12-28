@@ -1,6 +1,6 @@
 # Passarinheiro Manager: pesquisa, GDD e arquitetura do MVP
 
-Data: 28/12/2026. Situação: aguardando aprovação.
+Data: 28/12/2026. Situação: aprovado pelo Carlos em 28/12/2026. A seção 4.12 (roda clandestina), pedida depois, aguarda confirmação dos detalhes.
 
 Como ler: **[decidido]** é o que o Carlos escolheu. **[proposta]** é decisão de design feita aqui, aberta a correção. Tudo que não tem marca na Parte 3 em diante é proposta. Números de jogo são ponto de partida para balanceamento, não fatos sobre as aves.
 
@@ -17,6 +17,7 @@ Um manager de navegador em que o jogador toca um criadouro, treina, cruza e leva
 **Decidido pelo Carlos**
 - Carreira solo primeiro, preparada para online depois.
 - Tudo roda no navegador, com o motor isolado (caminho A).
+- Torneios ilegais com prêmio maior e ave sem registro, sob risco de fiscalização, multa e perda da ave.
 - MVP com **fibra de coleiro** e **fibra de trinca-ferro**, do Torneio de Bairro ao Estadual.
 - Hospedagem no Cloudflare Pages, na mesma conta em que ele já tem outro projeto.
 
@@ -25,7 +26,7 @@ Um manager de navegador em que o jogador toca um criadouro, treina, cruza e leva
 **O que faria o jogo fracassar mesmo funcionando**
 - Parecer futebol com nome trocado.
 - Vencer por ter a maior soma de atributos, sem que preparo e roda importem.
-- Glamourizar captura na natureza, tráfico, briga de aves ou doping. Nada disso existe no jogo: toda ave nasce em criadouro e tem anilha.
+- Glamourizar captura na natureza, tráfico, briga de aves ou doping. Captura, briga e doping não existem no jogo. A ilegalidade existe só como tentação que cobra caro (seção 4.12): paga bem no curto prazo e atrasa a carreira no longo.
 - Usar nomes de criadores, clubes, federações ou aves reais. Tudo é fictício.
 
 ## 2. Pesquisa de domínio
@@ -49,7 +50,9 @@ Base: IN IBAMA 10/2011, na versão alterada pela IN 14/2017. Há normas estaduai
 | Reprodução só a partir de 10 meses | Igual |
 | Intervalo de 90 dias entre transferências da mesma ave | 12 semanas de jogo |
 | Híbridos proibidos | Só cruza dentro da espécie |
-| Torneio exige ave registrada e anilha inviolável | Ave sem anilha não existe |
+| Torneio exige ave registrada e anilha inviolável | Ave sem anilha só entra na roda clandestina |
+| Decreto 6.514/2008: multa de R$ 500 por ave não ameaçada sem autorização e R$ 5.000 por ameaçada | Escala da multa, ampliada para pesar na economia do jogo |
+| Lei 15.587/2026, em vigor desde 16/12/2026: cria o crime de tráfico de fauna, com reclusão de 2 a 5 anos, e alcança guardar e manter em cativeiro sem autorização | Reincidência leva a processo e afastamento |
 
 **Liberdades do jogo, a declarar numa tela "Sobre":** a norma lida só admite criadores amadores nos torneios. No jogo, quem obtém a licença comercial mantém também o registro amador e continua competindo. Prêmios em dinheiro também são ficção: os regulamentos lidos falam em troféus.
 
@@ -292,7 +295,7 @@ valor ao virar adulto = potencial · sorteio entre 0,50 e 0,70 (um por atributo)
 - O macho perde 15 de fogo e fica fora de torneio na 1ª semana. A fêmea fica ocupada as 8. No máximo 2 ninhadas por fêmea por temporada.
 - Ovos: 2 (80%) ou 3 no coleiro; 2 (60%) ou 3 no trinca.
 - Chance de vingar cada ovo: 0,65 + 0,05 por nível de nutrição + 0,03 por nível do viveiro − 0,6·F.
-- Cada filhote recebe nome e anilha (R$ 20). O limite de filhotes por temporada bloqueia novas cruzas, sem afetar ninhadas já iniciadas.
+- Cada filhote recebe nome e anilha (R$ 20). Ao atingir o limite de filhotes registrados, novas cruzas exigem aceitar que os filhotes fiquem sem registro (4.12). Ninhadas já iniciadas não são afetadas.
 
 **Sexo desconhecido ao nascer**, 50% para cada:
 - *Coleiro:* o macho começa a escurecer e se revela na 28ª semana.
@@ -392,7 +395,8 @@ Começa na **semana 21**, com 4 semanas de preparo antes de agosto. Um tutorial 
 7. **Mercado.**
 8. **Ranking:** ave, criadouro e temporadas passadas.
 9. **Finanças.**
-10. **Carreiras e save:** criar, exportar, importar e apagar. Inclui o "Sobre".
+10. **Convite clandestino:** risco, aves escolhidas e o que se pode perder.
+11. **Carreiras e save:** criar, exportar, importar e apagar. Inclui o "Sobre".
 
 ```
 ┌ Criadouro do Avô ── Coleiro: Bairro 6º ─── Set, semana 2 ─── R$ 3.140 ┐
@@ -409,6 +413,51 @@ Começa na **semana 21**, com 4 semanas de preparo antes de agosto. Um tutorial 
 ```
 
 Tudo funciona de 375 px a telas largas, por toque e teclado. **A direção visual está aberta** e será definida com o Carlos em mockups antes da fase 3.
+
+### 4.12 Roda clandestina
+
+Uma tentação com preço. O jogo deixa entrar, mostra o risco e cobra. Tudo aqui é proposta, exceto a ideia central, que é do Carlos.
+
+**Convite.** A partir da segunda temporada, nas semanas ímpares de 25 a 47, há 35% de chance de chegar um convite para uma das espécies do plantel. Recusar não tem custo. Criador suspenso não recebe convites.
+
+| | Bairro | Estadual | Clandestina |
+|---|---|---|---|
+| Inscrição por ave | R$ 50 | R$ 120 | R$ 200 |
+| Prêmios | 600 / 350 / 200 / 120 / 80 | 3.000 / 1.800 / 1.000 / 600 / 400 | 2.500 / 1.200 / 600 |
+| Roda | cerca de 40, média 35 | cerca de 80, média 55 | 20 aves, média 45 |
+| Provas | classificatória e final | classificatória e final | só a de 15 minutos |
+| Pontos, título, reputação, fama da ave | sim | sim | **nenhum** |
+| Exige anilha | sim | sim | não |
+
+O jogador leva até 2 aves. Usa o mesmo motor da roda, com adversários avulsos.
+
+**Aves sem registro** surgem de duas formas:
+- *Filhote não anilhado:* economiza R$ 20 e não conta no limite da temporada.
+- *Atravessador:* junto com o convite, oferece uma ave adulta sem papel por 50% da referência, com a qualidade do mercado para reputação +20. O texto a chama de "ave sem origem comprovada" e não descreve captura.
+
+Ave sem registro não entra em torneio oficial, não pode ser vendida nem trocada, e **nunca é regularizada**. Os filhotes dela também nascem sem direito a anilha. A ficha mostra um selo permanente.
+
+**Suspeita (0 a 100).** Sobe 10 por roda clandestina, mais 5 por ave sem registro levada, e cai 1 por semana. O jogador vê em palavras: *limpo* (0 a 14), *comentado* (15 a 34), *visado* (35 a 59), *na mira* (60 ou mais).
+
+**Fiscalização na roda.** Chance de `8% + 0,25% · suspeita`, até 35%, mostrada em palavras antes de aceitar. Se ocorre, chega num minuto sorteado entre o 3º e o 14º: a prova para e ninguém recebe prêmio.
+
+**Fiscalização em casa.** Com suspeita de 35 ou mais e ave sem registro no plantel, 2% de chance por semana.
+
+| Consequência | Na roda | Em casa |
+|---|---|---|
+| Multa por ave registrada presente | R$ 1.500 | não há |
+| Multa por ave sem registro | R$ 4.000 | R$ 4.000 |
+| Ave sem registro | apreendida sempre | todas apreendidas |
+| Ave registrada | 40% de chance de ser apreendida | fica |
+| Reputação | −15 | −10 |
+| Torneios oficiais | suspensão de 4 semanas | suspensão de 4 semanas |
+
+- **Reincidência em até 48 semanas:** processo. Afastamento dos torneios oficiais até o fim da temporada, no mínimo 12 semanas, e perda da licença comercial, que precisa ser tirada de novo.
+- A multa pode deixar o saldo negativo e aciona o aperto financeiro da seção 4.8.
+- **Perder a ave é definitivo.** Ela vai para um centro de triagem, sai do plantel e continua no pedigree com essa marca. Uma matriz ou campeão apreendido pode encerrar uma linhagem, e esse é o verdadeiro custo.
+- Antes de aceitar o convite, a tela lista o que pode ser perdido, com o nome das aves escolhidas.
+
+**Meta de balanceamento:** o jogador automático que aceita todos os convites tem mais dinheiro que o honesto ao fim da 2ª temporada em pelo menos 40% das carreiras, mas conquista o título estadual mais tarde na média. Se o clandestino vencer no longo prazo, aumentar a chance de fiscalização.
 
 ## 5. Arquitetura
 
@@ -444,7 +493,7 @@ packages/banco      esquema, migrações, leitura e gravação
 - **Aleatoriedade:** gerador próprio com semente. Cada sorteio deriva de `semente da carreira + ano + semana + assunto + id`, para que uma regra nova não altere sorteios de outra. `Math.random` e `Date` são proibidos no motor, com regra de lint.
 - Contas como logaritmo podem variar no último dígito entre navegadores. Por isso, **o resultado da prova é gravado**, nunca recalculado. No online, só o servidor simula.
 - Os parâmetros de balanceamento ficam num único arquivo, com a versão gravada em cada carreira.
-- **Ordem da semana:** torneio → efeitos do treino → estados → doença → ninhadas e filhotes → encarte → obras e licença → mercado → finanças → reputação → virada de semana ou ano.
+- **Ordem da semana:** torneio oficial ou clandestino → fiscalização → efeitos do treino → estados → doença → ninhadas e filhotes → encarte → obras e licença → mercado → finanças → reputação → virada de semana ou ano.
 
 ### 5.4 Dados
 
@@ -452,9 +501,9 @@ Um arquivo SQLite por carreira, com até 3 carreiras.
 
 ```sql
 carreira(id, nome_criador, idade_criador, criadouro, cidade, semente, ano, semana,
-         saldo_centavos, reputacao, licenca, versao_balanceamento)
+         saldo_centavos, reputacao, licenca, suspeita, suspenso_ate_abs, versao_balanceamento)
 criador(id, nome, criadouro, cidade, distancia_km, idade, especie, estilo, nivel, eh_jogador)
-ave(id, anilha UNIQUE, nome, especie, sexo, sexo_revelado, nasc_ano, nasc_semana,
+ave(id, anilha UNIQUE NULL, registravel, nome, especie, sexo, sexo_revelado, nasc_ano, nasc_semana,
     pai_id → ave, mae_id → ave, consanguinidade, criador_id → criador, nascida_no_criadouro,
     situacao, canto, forma, energia, fogo, doente_ate, muda_inicio, chegada_abs)
 ave_atributo(ave_id, atributo, gene, potencial, atual, faixa_min, faixa_max)   -- PK(ave_id, atributo)
@@ -467,6 +516,8 @@ resultado(etapa_id, ave_id, criador_id, estaca, cantos_classif, cantos_final,
           posicao, pontos, desclassificacao)                                  -- PK(etapa_id, ave_id)
 divisao_temporada(ano, especie, criador_id, divisao, posicao_final)
 oferta(id, ave_id, tipo, preco_centavos, expira_abs)
+autuacao(id, ano, semana, local, multa_centavos, reincidente)
+autuacao_ave(autuacao_id, ave_id, apreendida)
 lancamento(id, ano, semana, categoria, valor_centavos, descricao)
 aviso(id, ano, semana, tipo, dados_json, lido)
 ```
@@ -496,7 +547,7 @@ Cada fase termina com algo que se pode jogar ou medir.
 | **3. Jogável** | Mockups aprovados; Início, Plantel, Ficha e Torneio ao vivo | Dá para jogar uma temporada de Bairro no navegador e no celular |
 | **4. A carreira** | Rivais, ranking, acesso e rebaixamento, finanças e estruturas | Dez temporadas simuladas sem travar nem quebrar a economia |
 | **5. A linhagem** | Cruza, pedigree, sexagem e encarte | Um filhote criado em casa compete, e a árvore aparece correta |
-| **6. O negócio** | Mercado, trocas, patrocínio e licença comercial | O ciclo de criar e vender se paga sem ser a única estratégia |
+| **6. O negócio** | Mercado, trocas, patrocínio, licença comercial, roda clandestina e fiscalização | O ciclo de criar e vender se paga sem ser a única estratégia; a clandestina cumpre a meta da seção 4.12 |
 | **7. Lançamento** | Tutorial, textos, exportação, acessibilidade e balanceamento | Cinco pessoas de fora jogam uma temporada sem ajuda |
 
 A fase 1 vem antes de qualquer tela de propósito: se ler o torneio em texto já dá vontade de torcer, o jogo existe.
@@ -518,6 +569,8 @@ Nomes de arquivos e funções, gerenciamento de estado na tela, geração de nom
 - [USP] Estresse em trinca-ferro: https://www.teses.usp.br/teses/disponiveis/10/10131/tde-29042021-104314/ (resumo)
 - [IBAMA-D] Diagnóstico 2004 a 2020: https://www.ibama.gov.br/phocadownload/publicacoes/livros/2022-10-17_Criacao_de_Passerifomes_diagnostico_2004_2020.pdf (lido em parte)
 - [IN10] IN IBAMA 10/2011: https://www.ibama.gov.br/phocadownload/fauna/sispass/2018-01-08-IN.10.11.alterada-pela-IN-14.17.pdf
+- [LEI] Lei 15.587/2026: https://portaldalegislacao.presidencia.gov.br/ccivil_03/_ato2023-2026/2026/lei/l15587.htm
+- [DEC] Decreto 6.514/2008: https://planalto.gov.br/ccivil_03/_ato2007-2010/2008/decreto/D6514compilado.htm (valores conferidos em imprensa)
 - [RENCTAS] https://www.oeco.org.br/wp-content/uploads/2023/02/RENCTAS_PROPOSTA_PASSERIFORMES_CONAMA.pdf (trecho)
 - [COBRAP-C] Fibra de coleiro 2025: https://www.cobrap.org.br/Downloads/regulamento-cobrap-fibra-coleiro-2025.pdf
 - [COBRAP-T] Fibra de trinca-ferro 2025: https://www.cobrap.org.br/Downloads/regulamento-cobrap-fibra-trinca-ferro-2025.pdf
