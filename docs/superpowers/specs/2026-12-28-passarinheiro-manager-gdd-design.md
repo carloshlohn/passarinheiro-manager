@@ -1,0 +1,529 @@
+# Passarinheiro Manager: pesquisa, GDD e arquitetura do MVP
+
+Data: 28/12/2026. Situação: aguardando aprovação.
+
+Como ler: **[decidido]** é o que o Carlos escolheu. **[proposta]** é decisão de design feita aqui, aberta a correção. Tudo que não tem marca na Parte 3 em diante é proposta. Números de jogo são ponto de partida para balanceamento, não fatos sobre as aves.
+
+## 1. Intenção
+
+Um manager de navegador em que o jogador toca um criadouro, treina, cruza e leva aves para a roda. O vício buscado é o de Brasfoot ("só mais uma rodada") num mundo que o passarinheiro reconheça como verdadeiro.
+
+**Objetivos**
+- Uma semana de jogo se resolve em 1 a 3 minutos. Um torneio assistido em velocidade normal dura até 3 minutos e pode ser acelerado.
+- Resultado explicável: depois de cada prova o jogador entende por que a ave foi bem ou mal.
+- Criar um campeão dentro de casa, a partir da cruza, é mais gratificante que comprá-lo.
+- Base pronta para ligas online, sem construí-las agora.
+
+**Decidido pelo Carlos**
+- Carreira solo primeiro, preparada para online depois.
+- Tudo roda no navegador, com o motor isolado (caminho A).
+- MVP com **fibra de coleiro** e **fibra de trinca-ferro**, do Torneio de Bairro ao Estadual.
+- Hospedagem no Cloudflare Pages, na mesma conta em que ele já tem outro projeto.
+
+**Fora do MVP:** curió, bicudo, canário, azulão, canto clássico, Nacional, Torneio dos Campeões, login, save na nuvem, online, áudio de canto, aplicativo de loja.
+
+**O que faria o jogo fracassar mesmo funcionando**
+- Parecer futebol com nome trocado.
+- Vencer por ter a maior soma de atributos, sem que preparo e roda importem.
+- Glamourizar captura na natureza, tráfico, briga de aves ou doping. Nada disso existe no jogo: toda ave nasce em criadouro e tem anilha.
+- Usar nomes de criadores, clubes, federações ou aves reais. Tudo é fictício.
+
+## 2. Pesquisa de domínio
+
+### 2.1 História e cultura
+- Uma dissertação da UENF situa a origem do costume no encontro entre povos indígenas e europeus e registra torneios oficiais desde a década de 1950. [UENF]
+- A Lei 5.197/1967 pôs a fauna silvestre sob proteção do Estado. Em 1976, o antigo IBDF reconheceu o criador amador, que precisava se filiar a clube. [UENF, RENCTAS]
+- O anilhamento fechado aparece em 1991. O SisPass entrou no ar em janeiro de 2004 e, desde a Lei Complementar 140/2011, os estados autorizam os criadores. [UENF, IBAMA-D]
+- Em julho de 2020 havia 253.868 criadores com licença regular e cerca de 3,58 milhões de aves registradas. [IBAMA-D]
+- A tradição familiar é premissa do jogo, vinda do briefing. As fontes lidas não a medem.
+
+### 2.2 Regras legais que inspiram o jogo
+Base: IN IBAMA 10/2011, na versão alterada pela IN 14/2017. Há normas estaduais próprias, e a regra vigente deve ser conferida antes de o jogo afirmar qualquer coisa como lei. [IN10]
+
+| Regra lida | Uso no jogo |
+|---|---|
+| Amador não pode vender aves, ovos ou anilhas | Carreira começa sem direito de vender |
+| Comercial pode vender, com autorizações e responsável técnico | Licença comercial é o grande marco de progressão |
+| Máximo de 100 aves, caindo para 30 após a lista de espécies | Plantel máximo de 30 |
+| 35 filhotes por ano, caindo para 10 após a lista | 10 por temporada; 35 com licença comercial |
+| Reprodução só a partir de 10 meses | Igual |
+| Intervalo de 90 dias entre transferências da mesma ave | 12 semanas de jogo |
+| Híbridos proibidos | Só cruza dentro da espécie |
+| Torneio exige ave registrada e anilha inviolável | Ave sem anilha não existe |
+
+**Liberdades do jogo, a declarar numa tela "Sobre":** a norma lida só admite criadores amadores nos torneios. No jogo, quem obtém a licença comercial mantém também o registro amador e continua competindo. Prêmios em dinheiro também são ficção: os regulamentos lidos falam em troféus.
+
+### 2.3 Espécies
+
+| Ave | Aves no SisPass (2020) | O que a distingue | No jogo |
+|---|---|---|---|
+| Curió (*Sporophila angolensis*) | 800.487 | Fibra por tempo e canto clássico, com destaque para o Praia Grande | Expansão 1 |
+| Trinca-ferro (*Saltator similis*) | 757.798 | Macho e fêmea iguais por fora; dialetos regionais; canto vale com duas notas ou mais | MVP |
+| Coleiro (*S. caerulescens*, e o baiano *S. nigricollis*) | 448.998 (só *caerulescens*) | Pequeno e rápido; macho jovem é pardo e escurece | MVP |
+| Canário-da-terra (*Sicalis flaveola*) | 446.248 | Um clube descreve marcação por tempo nos torneios COBRAP | Depois |
+| Bicudo (*S. maximiliani*) | 199.999 | Fibra medida por tempo | Expansão 1 |
+| Azulão | não levantado | Regras não aprofundadas nesta pesquisa | Depois |
+
+Fontes: [IBAMA-D, UENF, COBRAP-C, COBRAP-T, COBRAP-B, SOBSJB]. "Coleiro Baiano" é outra espécie de coleiro, admitida na mesma roda. "Praia Grande" é um canto do curió, não uma espécie.
+
+### 2.4 Fibra na roda
+- Aves em **estacas** de 1,40 a 1,60 m, a cerca de 75 cm uma da outra, formando a **roda**. As gaiolas ficam a uns 20 cm. [COBRAP-C, COBRAP-T]
+- **Classificatória** de 10 minutos e **final** de 15. O ponto de partida da marcação é sorteado.
+- Coleiro e trinca: cada frase vale **um canto**, sem contar repetições. No trinca, a frase precisa de pelo menos duas notas.
+- Curió e bicudo: a máquina corre enquanto a ave canta, ou seja, mede **tempo**.
+- Finalistas: até 50 inscritos, corta 15%. De 51 a 79, passam 40; 80 a 99, 50; 100 a 149, 60; 150 a 199, 70; 200 a 299, 80; 300 ou mais, 90.
+- Pontuam os 30 primeiros, de 30 a 1. Título exige participar de mais da metade das etapas.
+- Empate na etapa: mais cantos na classificatória, depois quem mora mais longe, depois o dono mais velho.
+- **Desclassifica:** piar frio, chamar fêmea ou "pistar" (termo do regulamento do trinca) cinco vezes seguidas sem cantar; canto de gavião; dono tocar na gaiola, alimentar a ave ou marcar o próprio pássaro; uso de gravação ou torcida.
+
+### 2.5 Canto clássico (referência para a expansão)
+No Praia Grande Clássico, cada curió se apresenta sozinho por 5 minutos. Recebe notas de 0 a 10 em voz, andamento, melodia, colocação de notas e apresentação. A média sofre descontos, como 0,25 por nota estranha e 0,50 por retorno de canto. Há categorias preto e pardo, com e sem repetição. [COBRAP-P]
+
+### 2.6 Preparo e aprendizado
+- Fibra é definida por passarinheiros de Florianópolis como valentia somada a resistência para cantar. [UFSC]
+- Quando uma ave **esfria**, as vizinhas podem parar também. [UFSC]
+- **Passeio** é tratado como cuidado essencial. O filhote aprende ouvindo gravações escolhidas conforme a fase. [UFSC]
+- **Enfemear** é pôr o macho perto da fêmea para cantar mais. **Parelha** é aproximar dois machos para disputarem no canto. [UFPA]
+- O canto é aprendido. Na amostra da UENF, cerca de 57% dos criadores tentavam moldá-lo, em geral com tutor vivo ou CD de campeão. A dissertação ressalva que faltam estudos sobre a eficácia disso no trinca. [UENF]
+- A temporada costuma ir de **agosto a janeiro**. [UENF]
+- Um estudo da USP com dez trincas observou resposta aguda de estresse no dia do torneio, sem padrão patológico. A amostra é pequena e o resultado hormonal ficou no limite estatístico. Isso sustenta tratar descanso como mecânica central. [USP]
+
+### 2.7 Glossário e termos pendentes
+
+| Termo | Situação |
+|---|---|
+| roda, estaca, fibra, piar frio, esfriar, enfemear, parelha, passeio, plantel, anilha | Confirmados nas fontes |
+| encarte, professor, voadeira, galador, pardo | Uso corrente no meio; entram na interface |
+| muda | É a troca de penas, não uma penalidade. No jogo, tira a ave da temporada |
+| corrida, prego, cantar de cara | **Sem fonte encontrada.** Não entram na interface até o Carlos confirmar o sentido |
+
+## 3. Referências de manager
+
+| Jogo | O que prende | O que levamos |
+|---|---|---|
+| Brasfoot e Elifoot | Ritmo rápido, decisões imediatas, várias temporadas numa sentada | Botão único **Avançar semana**; torneio que se acelera |
+| Hattrick | Ciclo semanal, treino que define o futuro, contas fechadas toda semana | Plano semanal por ave; extrato semanal |
+| Football Manager | Profundidade, histórico, apego a jogadores formados em casa | Pedigree, ficha com carreira, potencial mostrado em faixa |
+| Browserfoot | Manager brasileiro atual, sem login, com dados locais | Confirma que o caminho A é viável para o gênero |
+
+Não encontrei fonte confiável sobre as mecânicas do *Ligafoot Manager*, então ele não embasa nenhuma decisão.
+
+### 3.1 Loop principal
+1. **Minuto a minuto:** assistir à roda e ver a contagem subir.
+2. **Semana:** definir o plano das aves, resolver avisos, inscrever, avançar.
+3. **Temporada (48 semanas):** muda, preparo, torneios e cruza.
+4. **Carreira:** subir de divisão, conquistar a licença, firmar uma linhagem.
+
+O ano tem 12 meses de 4 semanas:
+
+| Período | Semanas | O que acontece |
+|---|---|---|
+| Fevereiro a abril | 1 a 12 | Muda: cada adulto fica 8 semanas parado |
+| Maio a julho | 13 a 24 | Preparo |
+| Agosto a janeiro | 25 a 48 | Torneios quinzenais: semanas 26, 28, ... 48 (12 etapas) |
+| Setembro a janeiro | 29 a 48 | Cruza, em paralelo aos torneios |
+
+A sobreposição é proposital: o campeão que galar perde fogo para a roda. O jogador escolhe entre o título e a linhagem.
+
+## 4. GDD
+
+### 4.1 Atributos
+
+Escala de 1 a 100. Cada atributo tem **valor atual** e **potencial**.
+
+| Atributo | Equivalente no futebol | Efeito na roda |
+|---|---|---|
+| **Fibra** | Raça | Não esfria sob pressão das vizinhas; volta a cantar mais rápido |
+| **Ritmo** | Velocidade | Cantos por minuto |
+| **Fôlego** | Resistência | Segura o ritmo até o fim dos 15 minutos |
+| **Regularidade** | Consistência | Menos oscilação entre minutos e provas |
+| **Temperamento** | Psicológico | Menos esfriadas e menor risco de piar frio |
+
+**Canto aprendido** (0 a 100) é separado: vem do encarte, não da genética. Beleza e melodia entram com o canto clássico e não aparecem no MVP.
+
+**Geral** = 0,30 fibra + 0,30 ritmo + 0,20 fôlego + 0,10 regularidade + 0,10 temperamento.
+
+**Estados da semana** (0 a 100): **Forma**, **Energia**, **Fogo** (disposição para disputar; faixa ideal de 50 a 85) e **Saúde** (saudável ou em tratamento). Fogo baixo esfria a ave; fogo demais também atrapalha.
+
+**Idade:** adulta para torneio com 36 semanas; pode cruzar com 40. Auge do coleiro de 2 a 6 anos e do trinca de 3 a 8. Depois, o potencial efetivo cai 3% por ano. A partir de 10 anos (coleiro) ou 13 (trinca), a ave se aposenta no fim da temporada. Aposentada, sai do plantel e fica no **Mural** e no pedigree. Não há morte por erro do jogador; ave mal cuidada adoece e perde semanas.
+
+**Informação incompleta:** o jogador vê o valor atual exato dos próprios machos adultos e o potencial em faixa (ex.: 58 a 74). A faixa sempre contém o valor real, em posição sorteada no nascimento.
+- *Machos:* começa com 24 pontos de largura e encolhe 1 ponto a cada 4 semanas de treino, 1 por torneio e 1 por filhote adulto, até o mínimo de 8.
+- *Fêmeas:* não têm valor atual, só potencial. A faixa encolhe 3 pontos por filhote macho que chega a adulto, até o mínimo de 8.
+- *Aves à venda:* o valor atual também é faixa, de 10 pontos.
+
+### 4.2 Motor da roda
+
+Simulação minuto a minuto para todas as aves, inclusive rivais. É uma função pura: mesmas aves, mesma semente, mesmo resultado. Cada ave está **cantando** ou **fria**. As vizinhas são as duas estacas ao lado; estacas de aves eliminadas ficam vazias. Vizinha forte pressiona, e vizinha que esfria **contagia**.
+
+A cada minuto `m` (de 0 a T−1), usando os estados das vizinhas no início do minuto:
+
+```
+pressão  = média da fibra das vizinhas que estão cantando (nenhuma: 40)
+contágio = 0,05 por vizinha fria
+
+chance de esfriar = limitar(0,035 + contágio + 0,0015·(pressão − fibra) + 0,0008·(50 − temperamento)
+                    + 0,003·max(0, 50 − fogo) + 0,006·max(0, fogo − 85),  0,005,  0,40)
+
+se fria:  chance de voltar = limitar(0,25 + 0,005·fibra, 0,25, 0,75)
+          se não voltar, piados += Poisson(0,3 + 0,012·(100 − temperamento))
+          5 piados sem cantar → desclassificada por piar frio (volta a cantar zera a conta)
+
+se cantando:
+  média = base · (0,35 + 0,65·ritmo/100)
+        · (1 − 0,6·(1 − fôlego/100)·m/15)
+        · (0,7 + 0,3·forma/100) · (0,6 + 0,4·energia/100)
+        · Normal(1, 0,05 + 0,25·(1 − regularidade/100))
+  cantos += Poisson(max(0, média · cantos válidos))
+
+base:           coleiro 14, trinca 11
+cantos válidos: coleiro 0,94 + 0,06·canto/100;  trinca 0,80 + 0,20·canto/100
+```
+
+A ave que esfria ou volta num minuto só canta nele se terminar o sorteio em "cantando". Os piados acumulam apenas dentro da mesma prova.
+
+**Teste feito.** Um rascunho descartável simulou 2.000 torneios por linha, com canto 60 para todos e, na ave do jogador, forma 80, energia 90 e fogo 72:
+
+| Roda | Ave do jogador | Vitória | Top 5 | Fora da final |
+|---|---|---|---|---|
+| Coleiro, 40 aves, média 35 | 35 | 2% | 16% | 15% |
+| | 45 | 19% | 58% | 5% |
+| | 55 | 59% | 91% | 1% |
+| Coleiro, 80 aves, média 55 | 55 | 1% | 7% | 26% |
+| | 65 | 12% | 43% | 5% |
+| | 75 | 47% | 85% | 1% |
+| Trinca, 80 aves, média 55 | 65 | 11% | 40% | 6% |
+| | 75 | 40% | 79% | 1% |
+
+Contagem média do vencedor em 15 minutos: coleiro, 109 na roda fraca e 144 na forte; trinca, 82 e 108. **O Carlos deve dizer se essas contagens soam reais.** Mudar a base ajusta a escala e quase não mexe no equilíbrio.
+
+### 4.3 O dia do torneio
+
+Na roda real, o dono não pode tocar na gaiola. O jogo assume isso: **as decisões vêm antes e entre as provas**, e assistir é torcer.
+
+1. **Inscrição:** quais aves levar. Até 2 por espécie no Bairro e até 3 no Estadual.
+2. **Chegada:** *cedo* (temperamento +8 no dia, energia −5) ou *em cima da hora* (sem efeito).
+3. **Sorteio das estacas:** o jogador vê as duas vizinhas e a fama delas.
+4. **Classificatória:** 10 minutos, narrados.
+5. **Intervalo:** para cada finalista, *seguir* ou *retirar* (perde a final, poupa energia e fogo). Novo sorteio.
+6. **Final:** 15 minutos, narrados.
+7. **Apuração:** classificação, pontos, prêmio e o resumo "por que foi assim".
+
+Um minuto de prova dura 6 segundos em 1x, com 2x, 4x e pular. As duas espécies, se inscritas, correm em sequência.
+
+```
+┌ FINAL · Coleiro · Etapa 4 · Torneio de Bairro ────────────── 09:00 / 15:00 ┐
+│  1º  Relâmpago      Criadouro Boa Vista    ▓▓▓▓▓▓▓▓▓▓▓  71                  │
+│  2º  FAÍSCA (você)  estaca 17              ▓▓▓▓▓▓▓▓▓▓   68                  │
+│  3º  Diamante       Recanto do Coleiro     ▓▓▓▓▓▓▓▓▓    63                  │
+│                                                                            │
+│  9' Diamante esfriou! A vizinha sentiu e baixou o ritmo.                    │
+│  8' Faísca não quer saber de vizinho: oito cantos no minuto!                │
+│  Vizinhas: [16] Trovão, quente   [18] Pingo, frio                           │
+│                                             [1x] [2x] [4x] [Pular]          │
+└────────────────────────────────────────────────────────────────────────────┘
+```
+
+**Narração:** o motor devolve eventos (esfriou, voltou, minuto forte, assumiu a ponta, piou frio, desclassificada, reta final). Um módulo à parte os transforma em frases, com pelo menos 6 variações por evento. No máximo duas frases por minuto, com prioridade para as aves do jogador e a disputa pela ponta.
+
+**"Por que foi assim":** compara a ave com a mediana dos finalistas em ritmo, minutos frios, queda de fôlego, forma, energia e fogo, e mostra os dois fatores que mais pesaram.
+
+**Depois da prova:** energia −15 (−22 se foi à final). Fogo +6 no top 10 e −6 se passou 3 minutos ou mais fria.
+
+### 4.4 Treino
+
+Cada adulto tem **dois turnos** por semana. O plano se repete até ser mudado. Efeito por turno:
+
+| Atividade | Treina (principal / secundário) | Forma | Energia | Fogo |
+|---|---|---|---|---|
+| **Voadeira** | Fôlego / regularidade | +4 | −6 | 0 |
+| **Passeio** | Temperamento / regularidade | +2 | −2 | −2 |
+| **Parelha** | Fibra / ritmo | +2 | −8 | +5 |
+| **Escuta** | Ritmo / regularidade | 0 | −1 | 0 |
+| **Enfemear** | nenhum | 0 | −3 | +8 |
+| **Professor** | nenhum; ensina os filhotes | 0 | −2 | 0 |
+| **Descanso** | nenhum | 0 | +10 | −4 |
+
+- **Ganho por turno:** `taxa · instalação · (potencial − atual)`, com taxa 0,03 no principal e 0,0075 no secundário. Atividade repetida nos dois turnos rende o dobro.
+- **Todo fim de semana:** forma −3; energia +10; fogo anda 10% em direção a 50.
+- **Parelha** é disputa só de canto, com gaiolas separadas. Exige outro macho adulto da espécie. **Enfemear** exige uma fêmea adulta da espécie.
+- **Fêmeas** só fazem Voadeira (apenas pela forma) ou Descanso, e não competem.
+- Com um plano equilibrado, uma ave de potencial 80 estreia perto de 48 no geral, chega a cerca de 61 ao fim da primeira temporada adulta, 68 na segunda e 72 na terceira.
+- **Muda:** começa entre as semanas 1 e 5 e dura 8. Só permite Descanso, e a forma cai 5 por semana até o mínimo de 30, no lugar da queda normal. Com nutrição nível 2 ou mais, a ave sai com forma +15.
+- **Doença:** chance semanal de 1%, mais 3% se energia abaixo de 25, mais 1% durante a muda. Dura 3 semanas sem treinar, competir ou cruzar.
+
+### 4.5 Encarte
+
+O filhote aprende entre a 4ª e a 32ª semana de vida. O canto começa em 30 e, por semana:
+
+```
+canto += 0,08 · cabine · (qualidade do professor − canto)
+```
+
+| Professor | Qualidade |
+|---|---|
+| Ninguém | 40 |
+| CD comum (R$ 80) | 55 |
+| CD de campeão (R$ 400) | 75 |
+| Macho adulto do plantel em turno de Professor | o canto aprendido dele |
+
+- O CD é compra única por espécie. Cada filhote tem um professor, trocável a qualquer semana.
+- **Cabine:** multiplicador 1,0 sem cabine e 1,3, 1,6 ou 2,0 nos níveis 1 a 3.
+- Encerrada a janela, o canto fica fixo. Um filhote mal encartado tem cantos não contados pelo marcador, o que pesa muito mais no trinca (frase de uma nota só).
+- Com o canto clássico, o encarte passa a ser o centro do jogo do curió.
+
+### 4.6 Genética e cruza
+
+**Modelo:** cada ave, inclusive fêmeas, tem um **valor genético** (1 a 100) oculto por atributo.
+
+```
+gene do filhote = (gene do pai + gene da mãe)/2 + Normal(0, 8,5 · raiz(1 − (F do pai + F da mãe)/2))
+potencial       = limitar(gene + Normal(0, 5) − 40·F do filhote, 1, 100)
+valor ao virar adulto = potencial · sorteio entre 0,50 e 0,70 (um por atributo)
+```
+
+`F` é a consanguinidade calculada pelo pedigree. Irmãos completos dão 0,25, que tira 10 pontos de todo potencial. Aves sem pais conhecidos têm F zero e não são parentes entre si. No rascunho, com uma geração por ano e a escolha dos melhores entre 6 a 8 filhotes, o macho escolhido foi de potencial 56 na 1ª geração a 71 na 5ª e 78 na 7ª.
+
+**A tela da cruza mostra** a árvore de 4 gerações, a consanguinidade em palavras (nenhuma, leve, alta, perigosa) e a faixa provável dos filhotes, calculada sobre o que o jogador sabe, nunca sobre o valor oculto.
+
+**Fêmea importa tanto quanto o macho.** Como não canta, seu valor aparece pelo pedigree e pelo desempenho dos filhos. Achar uma boa matriz barata é uma das jogadas mais inteligentes do jogo.
+
+**Ciclo de 8 semanas:** macho e fêmea juntos na 1ª; choco na 2ª e 3ª; filhotes nascem no fim da 3ª e ficam com a mãe até a 8ª. Só inicia entre as semanas 29 e 46.
+- O macho perde 15 de fogo e fica fora de torneio na 1ª semana. A fêmea fica ocupada as 8. No máximo 2 ninhadas por fêmea por temporada.
+- Ovos: 2 (80%) ou 3 no coleiro; 2 (60%) ou 3 no trinca.
+- Chance de vingar cada ovo: 0,65 + 0,05 por nível de nutrição + 0,03 por nível do viveiro − 0,6·F.
+- Cada filhote recebe nome e anilha (R$ 20). O limite de filhotes por temporada bloqueia novas cruzas, sem afetar ninhadas já iniciadas.
+
+**Sexo desconhecido ao nascer**, 50% para cada:
+- *Coleiro:* o macho começa a escurecer e se revela na 28ª semana.
+- *Trinca:* macho e fêmea são iguais por fora. Revela-se com **exame de DNA** (R$ 60, resultado na semana seguinte) ou na 36ª semana.
+- Encartar uma fêmea desperdiça vaga e tempo, então o exame é uma decisão real.
+
+### 4.7 Criadouro
+
+Cada estrutura tem níveis de 1 a 3, com custo de R$ 1.500, R$ 5.000 e R$ 15.000 e obra de 2 semanas. Todas começam no nível 0.
+
+| Estrutura | Nível 0 | Nível 1 | Nível 2 | Nível 3 |
+|---|---|---|---|---|
+| **Gaiolas** (vagas) | 6 | 12 | 20 | 30 |
+| **Voadeira** (treino de fôlego) | ×1,0 | ×1,25 | ×1,5 | ×1,75 |
+| **Sala de escuta** (treino de ritmo) | ×1,0 | ×1,25 | ×1,5 | ×1,75 |
+| **Cabine de encarte** (filhotes por vez) | sem cabine | 2 | 4 | 8 |
+| **Viveiro** (casais simultâneos) | 1 | 2 | 3 | 5 |
+| **Nutrição** (energia extra por semana) | 0 | +2 | +4 | +6 |
+| **Veterinário** (chance de doença) | ×1,0 | ×0,7 | ×0,5 | ×0,3 |
+
+- Passeio e Parelha não dependem de estrutura.
+- Filhotes além da cabine aprendem com multiplicador 1,0.
+- Filhotes ocupam gaiola a partir da 8ª semana. Sem vaga, o jogo exige transferir uma ave antes de avançar.
+
+### 4.8 Economia
+
+Moeda: reais fictícios. Início: R$ 2.500.
+
+| Receita | Valor |
+|---|---|
+| Emprego do criador | R$ 400 por semana, sempre |
+| Prêmios no Bairro (1º a 5º) | 600, 350, 200, 120, 80 |
+| Prêmios no Estadual (1º a 5º) | 3.000, 1.800, 1.000, 600, 400 |
+| Patrocínio do pet shop | R$ 100 por semana, com reputação 20 |
+| Patrocínio de marca de ração | R$ 300 por semana, com reputação 50 (substitui o anterior) |
+| Venda de aves | Só com licença comercial |
+
+| Despesa | Valor |
+|---|---|
+| Casa e criadouro | R$ 150 por semana, mais R$ 20 por nível de estrutura |
+| Trato | Coleiro R$ 5, trinca R$ 8 por semana |
+| Etapa no Bairro | R$ 50 por ave |
+| Etapa no Estadual | R$ 120 por ave, mais R$ 250 de viagem |
+
+**Preço de referência:** `60 · 1,07^geral estimado · espécie · idade · fama`.
+- *Geral estimado:* média entre valor atual e potencial, pelo meio da faixa. Fêmeas e filhotes, que não têm valor atual, usam 0,8 do potencial.
+- *Espécie:* coleiro 1,0; trinca 1,2.
+- *Idade:* 1,0 até o fim do auge, menos 0,15 por ano depois, mínimo 0,3.
+- *Fama:* 1 + 0,1 por pódio da ave, até 2,0. Filho de ave com pódio ganha +0,2.
+- Assim, geral 35 vale cerca de R$ 640; 55, R$ 2.500; 75, R$ 9.600.
+
+**Mercado**
+- *Comprar:* desde o início, de criadores comerciais. Doze ofertas, renovadas a cada 4 semanas, entre 90% e 130% da referência: em média 40% machos adultos, 30% fêmeas e 30% filhotes, metade de cada espécie. A **qualidade depende da reputação**: o geral atual dos adultos fica em torno de 28 + 0,25 · reputação, com desvio 6 e teto de 40 + 0,35 · reputação. O potencial de adultos é o atual dividido por um sorteio entre 0,65 e 0,95; o de fêmeas e filhotes gira em torno de 45 + 0,2 · reputação, com desvio 7. Campeão de Estadual não se compra pronto; sai da linhagem.
+- *Transferir (amador):* troca de ave por ave, sem dinheiro. Um rival propõe até uma troca por mês, com valores de referência a até 20% um do outro. O jogador também pode doar uma ave para abrir vaga.
+- *Vender (comercial):* o jogador pede um preço. A cada semana, a chance de venda é 60% até 90% da referência, 35% até 110%, 10% até 130% e zero acima. No máximo 2 anúncios por vez. Cada venda na temporada reduz em 4% a referência das próximas, e a procura se recupera na virada do ano.
+- Ave recém-chegada só muda de dono após 12 semanas. Vender exige ter nascido no próprio criadouro.
+
+**Licença comercial:** reputação 40, R$ 12.000 e nenhum saldo negativo. Leva 8 semanas e passa a custar R$ 250 por semana (responsável técnico). Libera venda e 35 filhotes por temporada.
+
+**Reputação (0 a 100):** vitória +4, pódio +2, top 10 +1, título de temporada +10, desclassificação −1. No Estadual, os ganhos dobram. Cai 0,25 por semana. Só vale o melhor resultado de cada ave na etapa.
+
+**Aperto financeiro:** saldo negativo bloqueia inscrição, compra e obra. Após 4 semanas seguidas no vermelho, a família cobre a dívida e o saldo volta a zero, com reputação −10. Não há fim de jogo.
+
+### 4.9 Ligas
+
+| Divisão | Roda | Nível médio | Situação |
+|---|---|---|---|
+| Torneio de Bairro | cerca de 40 aves | 35 | MVP |
+| Estadual | cerca de 80 aves | 55 | MVP |
+| Nacional | cerca de 120 aves | 70 | Depois |
+| Torneio dos Campeões | 30 melhores da temporada, etapa única | 80 | Depois |
+
+- Cada espécie tem sua própria escada. Dá para estar no Estadual de coleiro e no Bairro de trinca.
+- **Título da ave:** soma dos pontos (30 a 1) nas 12 etapas, com participação em pelo menos 7. Empate: maior soma de cantos em finais e, depois, o criador mais velho.
+- **Ranking de criadouros:** soma, por etapa, dos pontos da melhor ave. Os 4 primeiros do Bairro sobem e os 4 últimos do Estadual descem. O 1º do Estadual é o campeão estadual, o ápice do MVP; a carreira continua sem limite.
+- Finalistas, desempate da etapa e pontuação seguem a seção 2.4.
+
+**Rivais:** 30 criadouros fictícios no Bairro e 40 no Estadual, por espécie, incluindo o jogador. Cada rival tem nome, cidade, distância, idade, um estilo e aves persistentes: no Bairro, 1 ou 2 (metade cada); no Estadual, 2 (75%) ou 3 (25%). Cada criadouro comparece a 90% das etapas e leva todas as suas aves, o que dá cerca de 40 e 80 inscritos. Os atributos das aves são sorteados em torno do nível da divisão, com desvio 8.
+- Durante a temporada, seus estados são sorteados por etapa (forma 70±12, energia 85±8, fogo 70±10, canto 60±10).
+- Na virada do ano, as aves envelhecem, as velhas saem e entram outras do nível do criadouro. Rivais não têm economia nem pedigree simulados.
+- Rivais que sobem ou descem mantêm nome e aves, e o nível deles anda 10 pontos em direção ao da nova divisão.
+- Se o jogador só inscreve uma espécie, a outra é resolvida em segundo plano para manter a tabela.
+
+### 4.10 Começo da carreira
+
+O avô passou o criadouro para você. O jogador informa nome, idade, nome do criadouro e cidade, e escolhe a espécie herdada: um macho adulto (geral cerca de 32, potencial cerca de 50) e uma fêmea de boa linhagem (genes cerca de 55).
+
+Começa na **semana 21**, com 4 semanas de preparo antes de agosto. Um tutorial em quatro avisos apresenta plano, inscrição, roda e cruza no momento em que cada um aparece.
+
+### 4.11 Telas do MVP
+1. **Início:** semana, avisos, próxima etapa, saldo e *Avançar semana*.
+2. **Plantel:** lista com estados e plano, editável ali mesmo.
+3. **Ficha da ave:** atributos, estados, carreira, pedigree e filhos.
+4. **Torneio:** inscrição, sorteio, roda ao vivo e apuração.
+5. **Cruza e filhotes:** casais, ninhadas, encarte e exames.
+6. **Criadouro:** estruturas, licença e patrocínio.
+7. **Mercado.**
+8. **Ranking:** ave, criadouro e temporadas passadas.
+9. **Finanças.**
+10. **Carreiras e save:** criar, exportar, importar e apagar. Inclui o "Sobre".
+
+```
+┌ Criadouro do Avô ── Coleiro: Bairro 6º ─── Set, semana 2 ─── R$ 3.140 ┐
+│ AVISOS                          │ PRÓXIMA ETAPA: em 1 semana           │
+│ ! Faísca está com energia 38    │ Bairro, etapa 5 · Coleiro            │
+│ • Ninhada de Estrela vinga hoje │ Inscritos: Faísca            [Mudar] │
+├─────────────────────────────────┴──────────────────────────────────────┤
+│ AVE       IDADE  GERAL  FORMA  ENERGIA  FOGO  MANHÃ      TARDE         │
+│ Faísca    3a     46     82     38       71    Voadeira   Parelha       │
+│ Trovão    1a     33     64     90       55    Passeio    Escuta        │
+├────────────────────────────────────────────────────────────────────────┤
+│                                              [ Avançar semana ▶ ]      │
+└────────────────────────────────────────────────────────────────────────┘
+```
+
+Tudo funciona de 375 px a telas largas, por toque e teclado. **A direção visual está aberta** e será definida com o Carlos em mockups antes da fase 3.
+
+## 5. Arquitetura
+
+### 5.1 Caminhos considerados
+
+| Caminho | Ganha | Custa |
+|---|---|---|
+| **A. Navegador com motor isolado (escolhido)** | Sem servidor nem login; testes simples; hospedagem gratuita | Save pode ser apagado pelo navegador |
+| B. Servidor desde o início (Next.js + Supabase) | Save na nuvem; online mais perto | Login e servidor antes de validar a diversão; projeto gratuito pausa após uma semana parado |
+| C. Navegador com save na nuvem | Troca de aparelho | Conflitos de sincronização cedo demais |
+
+O Carlos escolheu A: valida a diversão primeiro, com custo zero, e o motor vai para o servidor depois.
+
+### 5.2 Stack
+- **TypeScript** em tudo, em modo estrito, com npm workspaces.
+- **Motor:** pacote sem dependência de tela, banco, relógio ou rede.
+- **Interface:** React com Vite.
+- **Banco:** SQLite oficial em WebAssembly, num Web Worker, gravando no OPFS (armazenamento privado do navegador). Usar o modo `opfs-sahpool`, que dispensa cabeçalhos especiais e aceita uma aba por vez. Um segundo acesso mostra "o jogo já está aberto em outra aba".
+- **Testes:** Vitest no motor e no banco; Playwright nos fluxos principais.
+- **Hospedagem:** Cloudflare Pages. O plano gratuito aceita 100 projetos por conta, então o jogo convive com o projeto atual. A página lida informa 500 builds por mês sem dizer se o limite é por conta ou projeto; assumir que é compartilhado. [CF]
+
+```
+apps/web            telas React, narração em texto, worker do banco
+packages/motor      regras, simulação, genética, economia, rivais
+packages/banco      esquema, migrações, leitura e gravação
+```
+
+`motor` não importa ninguém. `banco` importa só os tipos do motor. `web` importa os dois.
+
+### 5.3 Regras do motor
+- A entrada única é `aplicar(estado, comando) → { estado, eventos }`. Comandos são dados simples (`avancarSemana`, `definirPlano`, `inscrever`, `cruzar`...), o que permite enviá-los a um servidor no futuro.
+- Comando inválido devolve erro com código e não altera o estado.
+- **Aleatoriedade:** gerador próprio com semente. Cada sorteio deriva de `semente da carreira + ano + semana + assunto + id`, para que uma regra nova não altere sorteios de outra. `Math.random` e `Date` são proibidos no motor, com regra de lint.
+- Contas como logaritmo podem variar no último dígito entre navegadores. Por isso, **o resultado da prova é gravado**, nunca recalculado. No online, só o servidor simula.
+- Os parâmetros de balanceamento ficam num único arquivo, com a versão gravada em cada carreira.
+- **Ordem da semana:** torneio → efeitos do treino → estados → doença → ninhadas e filhotes → encarte → obras e licença → mercado → finanças → reputação → virada de semana ou ano.
+
+### 5.4 Dados
+
+Um arquivo SQLite por carreira, com até 3 carreiras.
+
+```sql
+carreira(id, nome_criador, idade_criador, criadouro, cidade, semente, ano, semana,
+         saldo_centavos, reputacao, licenca, versao_balanceamento)
+criador(id, nome, criadouro, cidade, distancia_km, idade, especie, estilo, nivel, eh_jogador)
+ave(id, anilha UNIQUE, nome, especie, sexo, sexo_revelado, nasc_ano, nasc_semana,
+    pai_id → ave, mae_id → ave, consanguinidade, criador_id → criador, nascida_no_criadouro,
+    situacao, canto, forma, energia, fogo, doente_ate, muda_inicio, chegada_abs)
+ave_atributo(ave_id, atributo, gene, potencial, atual, faixa_min, faixa_max)   -- PK(ave_id, atributo)
+plano(ave_id, turno, atividade)
+encarte(ave_id, professor_tipo, professor_ave_id)
+ninhada(id, pai_id, mae_id, ano, semana_inicio, ovos, situacao)
+estrutura(tipo, nivel, obra_ate)
+etapa(id, ano, semana, especie, divisao, numero)
+resultado(etapa_id, ave_id, criador_id, estaca, cantos_classif, cantos_final,
+          posicao, pontos, desclassificacao)                                  -- PK(etapa_id, ave_id)
+divisao_temporada(ano, especie, criador_id, divisao, posicao_final)
+oferta(id, ave_id, tipo, preco_centavos, expira_abs)
+lancamento(id, ano, semana, categoria, valor_centavos, descricao)
+aviso(id, ano, semana, tipo, dados_json, lido)
+```
+
+- **Pedigree:** consulta recursiva (`WITH RECURSIVE`) sobre `pai_id` e `mae_id`. Aves nunca são apagadas, só mudam de situação. A consanguinidade é calculada no nascimento e gravada.
+- `*_abs` é a semana absoluta: `ano · 48 + semana`. Dinheiro é inteiro, em centavos.
+- O estado do jogo fica em memória; ao fim de cada comando, a mudança é gravada numa única transação. Se a gravação falha, a tela avisa e mantém o estado anterior.
+- Migrações numeradas. Antes de migrar, o jogo guarda uma cópia do arquivo.
+
+### 5.5 Proteção do save
+- Pedir armazenamento persistente ao navegador ao criar a carreira.
+- **Exportar e importar** o arquivo desde o MVP, com verificação antes de substituir. Lembrete ao fim de cada temporada.
+- Sem suporte a OPFS (como em algumas abas anônimas), avisar antes de começar que o progresso não será guardado. Nunca cair em memória sem avisar.
+
+### 5.6 Caminho para o online (não construir agora)
+O motor roda igual em Node. As tabelas migram para Postgres. Uma liga entre amigos recebe comandos, e o servidor simula. As carreiras solo ficam fora do online, porque o save local pode ser editado.
+
+## 6. Roadmap do MVP
+
+Cada fase termina com algo que se pode jogar ou medir.
+
+| Fase | Entrega | Pronta quando |
+|---|---|---|
+| **0. Base** | Workspaces, testes, lint, publicação no Pages | Um push publica uma página e os testes rodam |
+| **1. A roda** | Motor da prova e comando que narra um torneio em texto | Mesma semente repete o resultado; taxas de vitória ficam a até 3 pontos da tabela 4.2, nas mesmas condições |
+| **2. A semana** | Aves, treino, estados, muda, calendário, banco e save | Uma temporada avança sem tela; fechar e reabrir mantém tudo |
+| **3. Jogável** | Mockups aprovados; Início, Plantel, Ficha e Torneio ao vivo | Dá para jogar uma temporada de Bairro no navegador e no celular |
+| **4. A carreira** | Rivais, ranking, acesso e rebaixamento, finanças e estruturas | Dez temporadas simuladas sem travar nem quebrar a economia |
+| **5. A linhagem** | Cruza, pedigree, sexagem e encarte | Um filhote criado em casa compete, e a árvore aparece correta |
+| **6. O negócio** | Mercado, trocas, patrocínio e licença comercial | O ciclo de criar e vender se paga sem ser a única estratégia |
+| **7. Lançamento** | Tutorial, textos, exportação, acessibilidade e balanceamento | Cinco pessoas de fora jogam uma temporada sem ajuda |
+
+A fase 1 vem antes de qualquer tela de propósito: se ler o torneio em texto já dá vontade de torcer, o jogo existe.
+
+**Metas de balanceamento, medidas por jogador automático**
+- Jogador razoável chega ao Estadual entre a 2ª e a 4ª temporada e disputa o título estadual entre a 7ª e a 10ª, com ave criada em casa.
+- Licença comercial entre a 3ª e a 5ª.
+- Nenhum plano semanal único vence os outros em mais de 60% dos casos.
+
+**Depois do MVP:** save na nuvem opcional; curió e bicudo com fibra por tempo; canto clássico; Nacional e Campeões; ligas online.
+
+## 7. O que fica com quem constrói
+Nomes de arquivos e funções, gerenciamento de estado na tela, geração de nomes, textos da narração, formato interno dos eventos e ajuste fino dos números, desde que as metas acima sejam medidas.
+
+## 8. Fontes
+- [UENF] Dissertação de A. B. Marques: https://uenf.br/posgraduacao/ecologia-recursosnaturais/wp-content/uploads/sites/7/2013/11/Andr%C3%A9-Bohrer-Marques-LCA.pdf (lida em parte)
+- [UFSC] N. F. Cintra, "Passarinheiros": https://core.ac.uk/download/200767193.pdf
+- [UFPA] Vocabulário dos passarinheiros do Caeté/PA: https://periodicos.ufpa.br/index.php/moara/article/download/9065/6379
+- [USP] Estresse em trinca-ferro: https://www.teses.usp.br/teses/disponiveis/10/10131/tde-29042021-104314/ (resumo)
+- [IBAMA-D] Diagnóstico 2004 a 2020: https://www.ibama.gov.br/phocadownload/publicacoes/livros/2022-10-17_Criacao_de_Passerifomes_diagnostico_2004_2020.pdf (lido em parte)
+- [IN10] IN IBAMA 10/2011: https://www.ibama.gov.br/phocadownload/fauna/sispass/2018-01-08-IN.10.11.alterada-pela-IN-14.17.pdf
+- [RENCTAS] https://www.oeco.org.br/wp-content/uploads/2023/02/RENCTAS_PROPOSTA_PASSERIFORMES_CONAMA.pdf (trecho)
+- [COBRAP-C] Fibra de coleiro 2025: https://www.cobrap.org.br/Downloads/regulamento-cobrap-fibra-coleiro-2025.pdf
+- [COBRAP-T] Fibra de trinca-ferro 2025: https://www.cobrap.org.br/Downloads/regulamento-cobrap-fibra-trinca-ferro-2025.pdf
+- [COBRAP-B] Fibra de bicudo e curió 2025: https://www.cobrap.org.br/Downloads/regulamento-cobrap-fibra-bicudo-curio-2025.pdf
+- [COBRAP-P] Praia Grande Clássico 2026: https://cobrap.org.br/Downloads/regulamento-de-canto-curio-praia-grande-classico-2026.pdf
+- [SOBSJB] https://www.sobsjb.com.br/regulamentos.php (trecho)
+- [CF] https://developers.cloudflare.com/pages/platform/limits
+- Coleiro (reprodução; a página se contradiz em alguns números): https://www.portalsaofrancisco.com.br/coleiro
+- Managers: https://www.hattrick.org/en-us/Help/Rules/ , https://www.tecmundo.com.br/voxel/502903-brasfoot-libera-registro-gratis-veja-como-baixar-e-jogar-atualmente.htm , https://criticalhits.com.br/games/browserfoot-manager-de-futebol-pelo-navegador-e-lancado/
