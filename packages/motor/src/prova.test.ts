@@ -1,0 +1,144 @@
+import { expect, test } from 'vitest'
+import { chanceDeEsfriar, simularProva, vizinhasDe } from './prova.ts'
+import { criarSorteio } from './sorteio.ts'
+import type { Concorrente } from './tipos.ts'
+
+type Parcial = Partial<Concorrente['atributos'] & Concorrente['estados'] & { canto: number }>
+
+function ave(id: string, p: Parcial = {}): Concorrente {
+  return {
+    id,
+    nome: id,
+    criador: { nome: 'Criadouro Teste', distanciaKm: 10, idade: 40 },
+    atributos: {
+      fibra: p.fibra ?? 50,
+      ritmo: p.ritmo ?? 50,
+      folego: p.folego ?? 50,
+      regularidade: p.regularidade ?? 50,
+      temperamento: p.temperamento ?? 50,
+    },
+    estados: { forma: p.forma ?? 80, energia: p.energia ?? 90, fogo: p.fogo ?? 70 },
+    canto: p.canto ?? 60,
+  }
+}
+
+const dez = Array.from({ length: 10 }, (_, i) => ave(`ave${i}`))
+const prova = (semente: string, roda: Concorrente[] = dez) =>
+  simularProva({ especie: 'coleiro', minutos: 15, roda, sorteio: criarSorteio(semente) })
+const totalDe = (roda: Concorrente[], especie: 'coleiro' | 'trinca' = 'coleiro') => {
+  let total = 0
+  for (let i = 0; i < 200; i++) {
+    const r = simularProva({ especie, minutos: 15, roda, sorteio: criarSorteio('total', i) })
+    total += r.desempenhos[0]!.cantos
+  }
+  return total
+}
+
+test('vizinhas formam círculo', () => {
+  expect(vizinhasDe(0, 4)).toEqual([3, 1])
+  expect(vizinhasDe(3, 4)).toEqual([2, 0])
+  expect(vizinhasDe(0, 2)).toEqual([1])
+  expect(vizinhasDe(0, 1)).toEqual([])
+})
+
+test('chance de esfriar segue a fórmula', () => {
+  const a = ave('a')
+  const v = (fibra: number, fria = false) => ({ fibra, fria })
+  expect(chanceDeEsfriar(a, [v(50), v(50)])).toBeCloseTo(0.035)
+  expect(chanceDeEsfriar(a, [v(90), v(90)])).toBeCloseTo(0.095)
+  // vizinha fria contagia e não entra na pressão
+  expect(chanceDeEsfriar(a, [v(90, true), v(50)])).toBeCloseTo(0.085)
+  // sem nenhuma cantando, a pressão é 40
+  expect(chanceDeEsfriar(a, [])).toBeCloseTo(0.02)
+})
+
+test('fogo baixo e fogo demais atrapalham', () => {
+  const v = [{ fibra: 50, fria: false }]
+  expect(chanceDeEsfriar(ave('a', { fogo: 30 }), v)).toBeCloseTo(0.095)
+  expect(chanceDeEsfriar(ave('a', { fogo: 95 }), v)).toBeCloseTo(0.095)
+})
+
+test('chance de esfriar fica entre 0,5% e 40%', () => {
+  const forte = ave('a', { fibra: 100, temperamento: 100 })
+  const fraca = ave('b', { fibra: 0, temperamento: 0, fogo: 0 })
+  expect(chanceDeEsfriar(forte, [])).toBe(0.005)
+  expect(chanceDeEsfriar(fraca, [{ fibra: 100, fria: false }, { fibra: 100, fria: true }])).toBe(0.4)
+})
+
+test('mesma semente, mesma prova', () => {
+  expect(prova('x')).toEqual(prova('x'))
+  expect(prova('x')).not.toEqual(prova('y'))
+})
+
+test('soma dos minutos é o total', () => {
+  for (const d of prova('x').desempenhos) {
+    expect(d.porMinuto).toHaveLength(15)
+    expect(d.porMinuto.reduce((a, b) => a + b, 0)).toBe(d.cantos)
+  }
+})
+
+test('cada atributo e estado melhora a contagem', () => {
+  for (const campo of ['fibra', 'ritmo', 'folego', 'temperamento', 'forma', 'energia', 'canto'] as const) {
+    const roda = (n: number) => [ave('eu', { [campo]: n }), ...dez.slice(1)]
+    expect(totalDe(roda(95)), campo).toBeGreaterThan(totalDe(roda(10)))
+  }
+})
+
+test('canto mal aprendido custa mais ao trinca', () => {
+  const perda = (e: 'coleiro' | 'trinca') =>
+    totalDe([ave('eu', { canto: 0 })], e) / totalDe([ave('eu', { canto: 100 })], e)
+  expect(perda('coleiro')).toBeGreaterThan(0.9)
+  expect(perda('trinca')).toBeLessThan(0.86)
+})
+
+test('ave desclassificada não canta depois', () => {
+  const frias = Array.from({ length: 10 }, (_, i) => ave(`f${i}`, { fibra: 1, temperamento: 1 }))
+  let casos = 0
+  for (let s = 0; s < 200; s++) {
+    const r = prova(`dq${s}`, frias)
+    for (const e of r.eventos) {
+      if (e.tipo !== 'desclassificada') continue
+      casos++
+      const d = r.desempenhos.find((x) => x.aveId === e.aveId)!
+      expect(d.desclassificada).toBe(true)
+      expect(d.porMinuto.slice(e.minuto - 1).every((n) => n === 0)).toBe(true)
+      expect(r.eventos.some((o) => 'aveId' in o && o.aveId === e.aveId && o.minuto > e.minuto)).toBe(false)
+    }
+  }
+  expect(casos).toBeGreaterThan(0)
+})
+
+test('reta final é avisada uma vez, no 13º minuto', () => {
+  expect(prova('x').eventos.filter((e) => e.tipo === 'retaFinal')).toEqual([{ tipo: 'retaFinal', minuto: 13 }])
+})
+
+test('quem assume a ponta lidera sozinha naquele minuto', () => {
+  const r = prova('x')
+  const pontas = r.eventos.flatMap((e) => (e.tipo === 'assumiuPonta' ? [e] : []))
+  expect(pontas.length).toBeGreaterThan(0)
+  for (const e of pontas) {
+    const ate = r.desempenhos.map((d) => ({
+      id: d.aveId,
+      n: d.porMinuto.slice(0, e.minuto).reduce((a, b) => a + b, 0),
+    }))
+    const maior = Math.max(...ate.map((x) => x.n))
+    expect(ate.filter((x) => x.n === maior).map((x) => x.id)).toEqual([e.aveId])
+  }
+})
+
+test('rodas de zero, uma e duas aves funcionam', () => {
+  expect(prova('x', []).desempenhos).toEqual([])
+  expect(prova('x', [ave('só')]).desempenhos).toHaveLength(1)
+  expect(prova('x', [ave('a'), ave('b')]).desempenhos).toHaveLength(2)
+})
+
+test('valor inválido aponta a ave', () => {
+  expect(() => prova('x', [ave('ruim', { ritmo: NaN })])).toThrow(/ruim/)
+  expect(() => prova('x', [ave('ruim', { fibra: 101 })])).toThrow(/ruim/)
+  expect(() => prova('x', [ave('ruim', { energia: -1 })])).toThrow(/ruim/)
+  expect(() => prova('x', [ave('ruim', { canto: Infinity })])).toThrow(/ruim/)
+})
+
+test('ids repetidos são recusados', () => {
+  expect(() => prova('x', [ave('a'), ave('a')])).toThrow(/repetid/)
+})
