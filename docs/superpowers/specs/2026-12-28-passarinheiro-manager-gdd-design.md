@@ -480,7 +480,7 @@ O Carlos escolheu A: valida a diversão primeiro, com custo zero, e o motor vai 
 - **Hospedagem:** Cloudflare Pages. O plano gratuito aceita 100 projetos por conta, então o jogo convive com o projeto atual. A página lida informa 500 builds por mês sem dizer se o limite é por conta ou projeto; assumir que é compartilhado. [CF]
 
 ```
-apps/web            telas React, narração em texto, worker do banco
+apps/web            telas React, narração em texto
 packages/motor      regras, simulação, genética, economia, rivais
 packages/save       gravar, ler, exportar, importar e atualizar versões do save
 ```
