@@ -4,7 +4,7 @@
 
 **Goal:** Deixar o projeto publicável e ter um torneio de fibra completo, simulado com semente e narrado em texto no terminal.
 
-**Architecture:** Monorepo npm. `packages/motor` é uma biblioteca pura que recebe aves e semente e devolve resultado e eventos. `apps/web` guarda a página e a narração. `ferramentas/roda.ts` liga os dois no terminal. `packages/banco` só nasce na fase 2.
+**Architecture:** Monorepo npm. `packages/motor` é uma biblioteca pura que recebe aves e semente e devolve resultado e eventos. `apps/web` guarda a página e a narração. `ferramentas/roda.ts` liga os dois no terminal. `packages/save` só nasce na fase 2.
 
 **Tech Stack:** Node 22, TypeScript 6.0, Vite 8, React 19, Vitest 5, ESLint 10 com typescript-eslint 8, tsx 4.
 
