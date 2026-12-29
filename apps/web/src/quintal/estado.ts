@@ -9,11 +9,13 @@ import {
   DIVISOES, ESPECIES_DA_LIGA, EU, custoDaEtapa, etapaSemMim, fecharLiga, novaLiga, registrarEtapa, tabelaVazia,
   type Divisao, type Inscrita, type Rival, type Tabela, type Titulo,
 } from './liga.ts'
+import { andarEncomendas, bancadaVazia, passarFolga, type Bancada, type Encomenda, type Folga } from './oficina.ts'
 import { contarParaContrato, proposta, type Contrato } from './patrocinio.ts'
 
-export type Reforma = 'voadeira' | 'escuta' | 'cabine' | 'viveiro' | 'gaiolas'
+export type Reforma = 'voadeira' | 'escuta' | 'cabine' | 'viveiro' | 'gaiolas' | 'oficina'
 /** `semanas` conta o que falta para a obra terminar. */
-type Obra = { nivel: 0 | 1; semanas: number }
+type Obra = { nivel: Nivel; semanas: number }
+export type Nivel = 0 | 1 | 2 | 3
 
 export interface Resultado {
   ano: number
@@ -27,7 +29,7 @@ export interface Resultado {
   pontos: number
 }
 export interface Estado {
-  versao: 3
+  versao: 4
   semente: string
   ano: number
   /** Semana do ano, de 1 a 48. O ano começa em fevereiro. */
@@ -55,6 +57,10 @@ export interface Estado {
   patrocinio: Contrato | null
   recusouPatrocinio: number
   patrociniosCumpridos: number
+  folga: Folga
+  bancada: Bancada
+  encomendas: Encomenda[]
+  encomendasEntregues: number
 }
 
 export const MESES = ['Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro', 'Janeiro']
@@ -62,12 +68,14 @@ export const PRIMEIRA_ETAPA = 26
 export const FIM_DA_MUDA = 12
 /** O bairro esquece devagar: cerca de 7 pontos por ano. */
 export const PERDA_DE_REPUTACAO = 0.15
-export const CUSTO_OBRA = 1500
+/** Preço para chegar a cada nível. */
+export const CUSTO_OBRA = [0, 1500, 5000, 15000] as const
 export const SEMANAS_OBRA = 2
-export const GANHO_OBRA = 1.25
-export const GANHO_CABINE = 1.3
+export const GANHO_OBRA = [1, 1.25, 1.5, 1.75] as const
+export const GANHO_CABINE = [1, 1.3, 1.45, 1.6] as const
+export const VAGAS = [6, 12, 20, 30] as const
 export const reais = (n: number) => `R$ ${n.toLocaleString('pt-BR')}`
-export const vagas = (e: Estado) => (e.obras.gaiolas.nivel ? 12 : 6)
+export const vagas = (e: Estado) => VAGAS[e.obras.gaiolas.nivel]
 
 const semObras = (): Record<Reforma, Obra> => ({
   voadeira: { nivel: 0, semanas: 0 },
@@ -75,6 +83,7 @@ const semObras = (): Record<Reforma, Obra> => ({
   cabine: { nivel: 0, semanas: 0 },
   viveiro: { nivel: 0, semanas: 0 },
   gaiolas: { nivel: 0, semanas: 0 },
+  oficina: { nivel: 0, semanas: 0 },
 })
 
 const semLiga = (semente: string) => ({
@@ -89,9 +98,17 @@ const semLiga = (semente: string) => ({
   patrociniosCumpridos: 0,
 })
 
+const semOficina = () => ({
+  folga: 'aves' as Folga,
+  bancada: bancadaVazia(),
+  encomendas: [] as Encomenda[],
+  encomendasEntregues: 0,
+})
+
 export const novaCarreira = (semente: string): Estado => ({
   ...semLiga(semente),
-  versao: 3,
+  ...semOficina(),
+  versao: 4,
   semente,
   ano: 1,
   semana: 21,
@@ -143,19 +160,19 @@ export function impedimento(e: Estado): string | null {
   return `Tem filhote saindo do ninho e só cabem ${cabem} aves. Doa uma delas ou amplia as gaiolas lá na casa.`
 }
 
-const andarObra = (o: Obra): Obra => (o.semanas ? { nivel: o.semanas === 1 ? 1 : o.nivel, semanas: o.semanas - 1 } : o)
+const andarObra = (o: Obra): Obra => (o.semanas ? { nivel: (o.semanas === 1 ? o.nivel + 1 : o.nivel) as Nivel, semanas: o.semanas - 1 } : o)
 
 function semanaDaAve(a: Ave, e: Estado): Ave {
   if (!ehAdulta(a, e)) {
     const semanas = idade(a, e)
     if (semanas < 4 || semanas > 32) return a
-    return { ...a, canto: aprenderCanto(a.canto, qualidadeDoProfessor(a, e), e.obras.cabine.nivel ? GANHO_CABINE : 1) }
+    return { ...a, canto: aprenderCanto(a.canto, qualidadeDoProfessor(a, e), GANHO_CABINE[e.obras.cabine.nivel]) }
   }
   if (emMuda(a, e)) return semanaDeMuda(a)
   if (noNinho(a, e)) return treinarSemana(a, ['descanso', 'descanso'])
   const instalacoes = {
-    voadeira: e.obras.voadeira.nivel ? GANHO_OBRA : 1,
-    escuta: e.obras.escuta.nivel ? GANHO_OBRA : 1,
+    voadeira: GANHO_OBRA[e.obras.voadeira.nivel],
+    escuta: GANHO_OBRA[e.obras.escuta.nivel],
   }
   // Sem aluno, o turno de professor vira descanso.
   const plano = a.plano.map((t) => (t === 'professor' && !ensina(a, e) ? 'descanso' : t)) as Ave['plano']
@@ -215,6 +232,8 @@ export function avancarSemana(atual: Estado): { estado: Estado; eventos: Evento[
   if (ehEtapa(antes.semana)) {
     for (const s of ESPECIES_DA_LIGA) if (!jaCompetiu(antes, s)) antes = etapaSemMim(antes, s)
   }
+  const folga = passarFolga(antes)
+  antes = folga.estado
   const virou = antes.semana >= 48
   let estado: Estado = {
     ...antes,
@@ -225,8 +244,8 @@ export function avancarSemana(atual: Estado): { estado: Estado; eventos: Evento[
     ano: virou ? antes.ano + 1 : antes.ano,
     semana: virou ? 1 : antes.semana + 1,
   }
-  const eventos: Evento[] = []
-  for (const passo of [...(virou ? [virarAno] : []), andarNinhadas, crescer]) {
+  const eventos: Evento[] = [...folga.eventos]
+  for (const passo of [...(virou ? [virarAno] : []), andarNinhadas, crescer, andarEncomendas]) {
     const r = passo(estado)
     estado = r.estado
     eventos.push(...r.eventos)
@@ -252,9 +271,10 @@ export function comprar(e: Estado, o: Oferta): Estado | string {
 
 export function comecarObra(e: Estado, qual: Reforma): Estado | string {
   const o = e.obras[qual]
-  if (o.nivel || o.semanas) return 'Essa obra já foi feita.'
-  const pago = pagar(e, CUSTO_OBRA)
-  return typeof pago === 'string' ? pago : { ...pago, obras: { ...e.obras, [qual]: { nivel: 0, semanas: SEMANAS_OBRA } } }
+  if (o.semanas) return 'Essa obra já está em andamento.'
+  if (o.nivel === 3) return 'Não tem mais o que melhorar aqui.'
+  const pago = pagar(e, CUSTO_OBRA[o.nivel + 1]!)
+  return typeof pago === 'string' ? pago : { ...pago, obras: { ...e.obras, [qual]: { nivel: o.nivel, semanas: SEMANAS_OBRA } } }
 }
 
 export const PRECO_DO_CD = { cd: 80, campeao: 400 }
@@ -346,8 +366,15 @@ interface EstadoV1 {
   resultados: Omit<Resultado, 'ano' | 'aveId' | 'especie' | 'divisao'>[]
   comprados: string[]
 }
+/** Terceira versão: já tinha liga, ainda sem oficina. */
+type EstadoV3 = Omit<Estado, 'versao' | 'obras' | keyof ReturnType<typeof semOficina>> & {
+  versao: 3
+  obras: Omit<Estado['obras'], 'oficina'>
+}
+const daV3 = (v: EstadoV3): Estado => ({ ...v, ...semOficina(), versao: 4, obras: { ...semObras(), ...v.obras } })
+
 /** Segunda versão: já tinha cruza, ainda sem liga. */
-type EstadoV2 = Omit<Estado, 'versao' | 'resultados' | keyof ReturnType<typeof semLiga>> & {
+type EstadoV2 = Omit<EstadoV3, 'versao' | 'resultados' | keyof ReturnType<typeof semLiga>> & {
   versao: 2
   resultados: Omit<Resultado, 'especie' | 'divisao'>[]
 }
@@ -370,7 +397,7 @@ function daV1(v: EstadoV1): EstadoV2 {
 function daV2(v: EstadoV2): Estado {
   const especieDe = (id: string) => [...v.aves, ...v.arquivo].find((a) => a.id === id)?.especie ?? 'coleiro'
   const resultados = v.resultados.map((r) => ({ ...r, especie: especieDe(r.aveId), divisao: 'bairro' as const }))
-  let e: Estado = { ...semLiga(v.semente), ...v, versao: 3, resultados }
+  let e = daV3({ ...semLiga(v.semente), ...v, versao: 3, resultados })
   // As etapas já passadas deste ano são refeitas para os rivais, e os pontos do jogador entram na tabela.
   for (let semana = PRIMEIRA_ETAPA; semana <= v.semana; semana += 2) {
     for (const especie of ESPECIES_DA_LIGA) {
@@ -391,10 +418,10 @@ function daV2(v: EstadoV2): Estado {
 
 export function carregar(): Estado | null {
   try {
-    const e = JSON.parse(localStorage.getItem(CHAVE) ?? 'null') as Estado | EstadoV1 | EstadoV2 | null
+    const e = JSON.parse(localStorage.getItem(CHAVE) ?? 'null') as Estado | EstadoV1 | EstadoV2 | EstadoV3 | null
     if (!e || !Array.isArray(e.aves)) return null
     if (e.versao === 1) return daV2(daV1(e))
-    return e.versao === 2 ? daV2(e) : e.versao === 3 ? e : null
+    return e.versao === 2 ? daV2(e) : e.versao === 3 ? daV3(e) : e.versao === 4 ? e : null
   } catch {
     return null
   }

@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { abs, arteDe, noQuintal } from './aves.ts'
 import { NASCE, ninhadasAtivas } from './cruza.ts'
-import type { Estado } from './estado.ts'
+import type { Estado, Reforma } from './estado.ts'
+import lugares from './arte/lugares.json'
 import type { Imagens } from './imagens.ts'
 
 const L = 480
 const A = 270
-export type Lugar = 'casa' | 'aves' | 'avo' | 'viveiro' | 'voadeira' | 'escuta' | 'mercado' | 'torneio' | 'cachorro' | 'ranking'
+export type Lugar = 'casa' | 'aves' | 'avo' | 'viveiro' | 'voadeira' | 'escuta' | 'mercado' | 'torneio' | 'cachorro' | 'ranking' | 'oficina'
 
 /** Áreas de toque, em pixels da arte. `placa` é a altura do letreiro. */
 const LUGARES: { id: Lugar; nome: string; x: number; y: number; l: number; a: number; placa?: number }[] = [
@@ -17,11 +18,29 @@ const LUGARES: { id: Lugar; nome: string; x: number; y: number; l: number; a: nu
   { id: 'escuta', nome: 'Sala de escuta', x: 310, y: 102, l: 50, a: 82, placa: 90 },
   { id: 'avo', nome: 'Vô Tonico', x: 98, y: 182, l: 48, a: 60, placa: 172 },
   { id: 'ranking', nome: 'Ranking', x: 20, y: 190, l: 50, a: 50, placa: 178 },
+  { id: 'oficina', nome: 'Oficina', x: 288, y: 190, l: 70, a: 50, placa: 185 },
   { id: 'cachorro', nome: 'Caramelo', x: 166, y: 210, l: 40, a: 22 },
   { id: 'mercado', nome: 'Mercado', x: 218, y: 186, l: 64, a: 54, placa: 224 },
   { id: 'torneio', nome: 'Torneio', x: 360, y: 164, l: 102, a: 56, placa: 152 },
 ]
 const POLEIROS = [[236, 126], [272, 147], [254, 148], [246, 125], [280, 146], [268, 169], [238, 169], [254, 169], [282, 169], [228, 169]] as const
+const ALTOS = [[230, 104], [246, 101]] as const
+
+/** Construção de cada reforma. A casa cresce com as gaiolas, e a cabine só existe depois da obra. */
+const CONSTRUCOES: [Reforma, string][] = [
+  ['gaiolas', 'casa'], ['viveiro', 'viveiro'], ['voadeira', 'voadeira'], ['escuta', 'escuta'], ['cabine', 'cabine'], ['oficina', 'oficina'],
+]
+const ondeFica = (nome: string) => (lugares as unknown as Record<string, [number, number]>)[nome]
+/** O letreiro sobe junto com a construção. */
+function alturaDaPlaca(l: (typeof LUGARES)[number], e: Estado): number {
+  const nivel = { viveiro: e.obras.viveiro.nivel, voadeira: e.obras.voadeira.nivel, escuta: e.obras.escuta.nivel, oficina: e.obras.oficina.nivel }[l.id as string]
+  const topo = nivel ? ondeFica(`${l.id}-${nivel}`)?.[1] : undefined
+  if (topo === undefined) return l.placa!
+  // o galo dourado e a antena ficam à mostra
+  if (l.id === 'voadeira' && nivel === 3) return 62
+  return Math.min(l.placa!, topo - (l.id === 'escuta' && nivel! > 1 ? 14 : 7))
+}
+const NINHOS = [123, 153, 93, 63]
 
 function pintar(g: CanvasRenderingContext2D, img: Imagens, e: Estado, t: number) {
   const s = (nome: string, x: number, y: number, quadro = 0, quadros = 1) => {
@@ -32,6 +51,11 @@ function pintar(g: CanvasRenderingContext2D, img: Imagens, e: Estado, t: number)
   }
   const canta = (i: number) => ((t + i * 5) % 11 < 2 ? 1 : 0)
   s('fundo', 0, 0)
+  for (const [obra, nome] of CONSTRUCOES) {
+    const chave = `${nome}-${e.obras[obra].nivel}`
+    const onde = ondeFica(chave)
+    if (onde) s(chave, ...onde)
+  }
   // na parede, as duas primeiras; o resto fica solto na voadeira
   const soltas = noQuintal(e)
   soltas.slice(0, 2).forEach((a, i) => {
@@ -45,12 +69,14 @@ function pintar(g: CanvasRenderingContext2D, img: Imagens, e: Estado, t: number)
     g.globalAlpha = 1
     if (q) s('icone-nota', x + 26, y - 6 - (t % 3))
   })
-  soltas.slice(2, 2 + POLEIROS.length).forEach((a, i) => {
-    const [x, y] = POLEIROS[i]!
+  const nivelDaVoadeira = e.obras.voadeira.nivel
+  const poleiros = nivelDaVoadeira > 1 ? [...ALTOS.map(([x, y]) => [x, nivelDaVoadeira === 3 ? y - 18 : y] as const), ...POLEIROS] : POLEIROS
+  soltas.slice(2, 2 + poleiros.length).forEach((a, i) => {
+    const [x, y] = poleiros[i]!
     s(`mini-${arteDe(a, e)}`, x, y, a.sexo === 'macho' ? canta(i + 3) : 0, 2)
   })
   ninhadasAtivas(e).forEach((n, i) => {
-    const y = i ? 153 : 123
+    const y = NINHOS[i]!
     const semanas = abs(e) - n.inicio
     const mae = e.aves.find((a) => a.id === n.maeId)
     if (semanas === 0) s('icone-coracao', 187, y + 5 - (t % 4 < 2 ? 0 : 1))
@@ -63,9 +89,10 @@ function pintar(g: CanvasRenderingContext2D, img: Imagens, e: Estado, t: number)
   e.titulos.slice(-6).forEach((_, i) => s('icone-trofeu', 10 + i * 13, 240))
   s('avo-quintal', 98, 182, t % 14 < 7 ? 0 : 1, 2)
   s('cachorro', 168, 211, t % 10 < 5 ? 0 : 1, 2)
-  s('galinha', 306 + (Math.floor(t / 9) % 4) * 3, 226, t % 9 < 4 ? 1 : 0, 2)
-  s('galinha', 336, 238, t % 7 < 3 ? 1 : 0, 2)
-  s('kombi', 358, 162)
+  s('galinha', 392 + (Math.floor(t / 9) % 4) * 3, 226, t % 9 < 4 ? 1 : 0, 2)
+  s('galinha', 236, 248, t % 7 < 3 ? 1 : 0, 2)
+  s('kombi', 364, 162)
+  if (e.obras.oficina.semanas) s('icone-obra', 318, 224 - (t % 2))
   if (e.obras.viveiro.semanas) s('icone-obra', 187, 166 - (t % 2))
   if (e.obras.gaiolas.semanas) s('icone-obra', 126, 156 - (t % 2))
   if (e.obras.voadeira.semanas) s('icone-obra', 256, 166 - (t % 2))
@@ -120,7 +147,7 @@ export function Cena({ img, estado, aoIr, alertas }: {
             onClick={() => aoIr(l.id)}
           >
             {l.placa !== undefined && (
-              <span className={alertas.includes(l.id) ? 'placa alerta' : 'placa'} style={{ top: (l.placa - l.y) * escala }}>
+              <span className={alertas.includes(l.id) ? 'placa alerta' : 'placa'} style={{ top: (alturaDaPlaca(l, estado) - l.y) * escala }}>
                 {l.nome}
               </span>
             )}

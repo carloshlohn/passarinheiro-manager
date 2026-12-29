@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Cena, type Lugar } from './quintal/Cena.tsx'
-import { escolherMestre, juntarCasal, temCasal } from './quintal/cruza.ts'
+import { escolherMestre, juntarCasal, temCasal, type Evento } from './quintal/cruza.ts'
 import {
   FIM_DA_MUDA, avancarSemana, carregar, comecarObra, comprar, comprarCd, data, doar, fecharTorneio, gravar,
   impedimento, mudarAve, novaCarreira, pedirExame, podemIr, proximaEtapa, reais, type Estado, type Reforma,
@@ -8,6 +8,7 @@ import {
 import { carregarImagens, type Imagens } from './quintal/imagens.ts'
 import { Metas, Ranking, Resumo } from './quintal/Liga.tsx'
 import { cumprirMetas } from './quintal/metas.ts'
+import { Oficina } from './quintal/Oficina.tsx'
 import { Papo } from './quintal/Papo.tsx'
 import { Icone, Janela } from './quintal/pecas.tsx'
 import { ABERTURA, CACHORRO, avo, cenaDaSemana, conselho, falaDoEvento, valdir, voltaDaRoda, type Destino, type Fala } from './quintal/roteiro.ts'
@@ -72,6 +73,8 @@ export function App() {
   const avancar = (ate = 0) => {
     let e = estado
     let novas: Fala[] = []
+    // Pedido de cliente não interrompe o avanço longo: os que ainda valem aparecem no fim.
+    let pedidos: Extract<Evento, { tipo: 'encomenda' }>[] = []
     do {
       const motivo = impedimento(e)
       if (motivo) {
@@ -81,10 +84,12 @@ export function App() {
       const r = avancarSemana(e)
       e = r.estado
       const cena = cenaDaSemana(e, temTorneioEm(e))
-      novas = [...r.eventos.map((ev) => falaDoEvento(ev, r.estado)), ...(cena ? [cena] : [])]
+      for (const ev of r.eventos) if (ev.tipo === 'encomenda') pedidos.push(ev)
+      novas = [...r.eventos.filter((ev) => ev.tipo !== 'encomenda').map((ev) => falaDoEvento(ev, r.estado)), ...(cena ? [cena] : [])]
     } while (!novas.length && e.semana < ate)
+    pedidos = pedidos.filter((p) => e.encomendas.some((x) => x.id === p.encomenda.id))
     setEstado(e)
-    setFalas(novas)
+    setFalas([...pedidos.map((p) => falaDoEvento(p, e)), ...novas])
   }
   const seguir = () => (temTorneio ? setTela('inscricao') : avancar())
 
@@ -106,7 +111,7 @@ export function App() {
         <p><Icone nome="estrela" /><span><b>{Math.floor(estado.reputacao)}</b><small>Reputação</small></span></p>
       </header>
       <main>
-        {img ? <Cena img={img} estado={estado} aoIr={ir} alertas={[...(temTorneio ? ['torneio' as const] : []), ...(temCasal(estado) ? ['viveiro' as const] : [])]} /> : <div className="cena" />}
+        {img ? <Cena img={img} estado={estado} aoIr={ir} alertas={[...(temTorneio ? ['torneio' as const] : []), ...(temCasal(estado) ? ['viveiro' as const] : []), ...(estado.encomendas.some((x) => !x.aceita) ? ['oficina' as const] : [])]} /> : <div className="cena" />}
         <aside>
           <h2>Caderno da semana</h2>
           <Caderno estado={estado} aoAbrir={(id) => setTela({ ficha: id })} />
@@ -149,6 +154,7 @@ export function App() {
       )}
       {tela === 'inscricao' && <Janela titulo="Dia de torneio" aoFechar={fechar}><Inscricao estado={estado} aoLevar={(a) => setTela({ roda: a.id })} aoPular={() => { setTela(null); avancar() }} /></Janela>}
       {tela === 'ranking' && <Janela titulo="Ranking da temporada" aoFechar={fechar}><Ranking estado={estado} /></Janela>}
+      {tela === 'oficina' && <Janela titulo="Oficina" aoFechar={fechar}><Oficina estado={estado} aoMudar={tentar} aoReformar={() => reformar('oficina')} /></Janela>}
       {tela === 'metas' && <Janela titulo="Metas" aoFechar={fechar}><Metas estado={estado} /></Janela>}
       {ficha && (
         <Janela key={ficha.id} titulo={ficha.nome} aoFechar={fechar}>

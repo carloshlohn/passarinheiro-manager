@@ -6,6 +6,7 @@ import {
   type Ave, type Campo,
 } from './aves.ts'
 import { mudarAve, type Estado } from './estado.ts'
+import type { EventoDaOficina } from './oficina.ts'
 import type { FimDeTemporada } from './liga.ts'
 
 export interface Ninhada {
@@ -20,6 +21,7 @@ export interface Ninhada {
   filhotes: string[]
 }
 export type Evento =
+  | EventoDaOficina
   | { tipo: 'ano' }
   | { tipo: 'temporada'; fim: FimDeTemporada }
   | { tipo: 'proposta'; marca: string }

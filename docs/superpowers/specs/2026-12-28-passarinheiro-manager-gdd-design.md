@@ -543,7 +543,7 @@ O motor roda igual em Node. As tabelas migram para Postgres. Uma liga entre amig
 
 **29/12/2026, progressão aprovada.** O jogo é longo, com cinco fases de carreira: Quintal; Conhecido no bairro (patrocínio, encomendas, funcionário, roda clandestina); Criador de nome (Estadual, licença, venda); Criadouro (sítio, equipe, curió e bicudo); Lenda (Nacional, Campeões, sediar torneio, Mural da Fama). Ordem das entregas:
 1. Ranking, rivais fixos, Estadual, patrocínio e metas do avô. **Feita.**
-2. Oficina de gaiolas, bicos, encomendas e reformas em 3 níveis que mudam o desenho do quintal.
+2. Oficina de gaiolas, bicos, encomendas e reformas em 3 níveis que mudam o desenho do quintal. **Feita.**
 3. Licença, venda, leilão e funcionários.
 4. Roda clandestina e fiscalização.
 5. Curió, bicudo, sítio, Nacional e Campeões.
@@ -551,6 +551,10 @@ O motor roda igual em Node. As tabelas migram para Postgres. Uma liga entre amig
 Como ficou a entrega 1: coleiro e trinca têm rodas e rankings separados, e o jogador leva uma ave de cada espécie por etapa. A etapa acontece mesmo sem o jogador. A divisão que ele não disputa é decidida pelo nível dos criadouros, com sorte. São 17 metas com prêmio. O patrocínio aparece entre agosto e novembro, em três marcas (reputação 4, 20 e 40; R$ 80, 200 e 380 por semana), cada uma com uma meta segura e uma ousada; não cumprir custa 3 de reputação. O save passou à versão 3 e converte as anteriores.
 
 Medido em 25 carreiras automáticas de 12 anos: nenhuma travou; 20 chegaram ao Estadual, em geral no 6º ano (a meta da seção de balanceamento é da 2ª à 4ª, para um jogador razoável; o robô não compra aves boas nem escolhe o descanso com cuidado). Só com o nível da ave inicial, a chance de subir no 1º ano é de 12% com atributos 40, 68% com 45 e 92% com 50. O dinheiro ainda sobra, cerca de R$ 28 mil no 12º ano, e isso é assunto das entregas 2 e 3.
+
+Como ficou a entrega 2: o jogador tem um fim de semana por semana e escolhe entre cuidar das aves (+4 de energia), fazer um bico (R$ 90 a 160) ou trabalhar na oficina. São três modelos de gaiola, cinco níveis de mão e três qualidades. As encomendas são de gaiolas, de apresentação (ave com média mínima) e de gravação de CD (canto mínimo); perder um prazo aceito custa 1 de reputação. Encomenda de filhote fica para a entrega 3, com a licença. As seis reformas têm 3 níveis, por R$ 1.500, 5.000 e 15.000, e cada uma muda o desenho da construção. Diferenças em relação à tabela 4.7: o viveiro aceita 1, 2, 3 e 4 casais; a cabine acelera o aprendizado (30%, 45% e 60%) em vez de limitar vagas; nutrição e veterinário ainda não existem. Save na versão 4.
+
+Medido em 25 carreiras automáticas de 12 anos, com oficina e reformas: nenhuma travou, e o saldo fica entre R$ 3 mil e R$ 10 mil o tempo todo, com R$ 3.600 a 10.800 por ano em obras. Ao fim do 12º ano ainda faltava reformar.
 
 Cada fase termina com algo que se pode jogar ou medir.
 

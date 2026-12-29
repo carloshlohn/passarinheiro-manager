@@ -3,7 +3,7 @@ import { beforeEach, expect, test } from 'vitest'
 import { CAMPOS, faixa, ofertas } from './aves.ts'
 import {
   avancarSemana, carregar, comecarObra, comprar, data, doar, ehEtapa, fecharTorneio, gravar, novaCarreira, proximaEtapa,
-  type Estado,
+  type Estado, vagas
 } from './estado.ts'
 
 const e = novaCarreira('t')
@@ -27,13 +27,18 @@ test('avançar a semana treina, paga as contas e vira o ano depois de janeiro', 
   expect(varias(e, 28)).toMatchObject({ ano: 2, semana: 1 })
 })
 
-test('obra cobra na hora, leva duas semanas e não se repete', () => {
+test('obra cobra na hora, leva duas semanas e não se repete enquanto dura', () => {
   const s = comecarObra(e, 'voadeira') as Estado
   expect(s.dinheiro).toBe(1000)
   expect(avancarSemana(s).estado.obras.voadeira.nivel).toBe(0)
   expect(varias(s, 2).obras.voadeira).toEqual({ nivel: 1, semanas: 0 })
   expect(typeof comecarObra(s, 'voadeira')).toBe('string')
   expect(comecarObra({ ...e, dinheiro: 100 }, 'escuta')).toContain('1.400')
+  let r: Estado = { ...e, dinheiro: 30000 }
+  for (let i = 0; i < 3; i++) r = varias(comecarObra(r, 'gaiolas') as Estado, 2)
+  expect(r.obras.gaiolas).toEqual({ nivel: 3, semanas: 0 })
+  expect(vagas(r)).toBe(30)
+  expect(comecarObra({ ...r, dinheiro: 99999 }, 'gaiolas')).toContain('Não tem mais')
 })
 
 test('comprar respeita saldo e vagas', () => {
@@ -124,7 +129,7 @@ test('save da versão anterior é convertido sem perder nada', () => {
   }
   localStorage.setItem('passarinheiro.carreira', JSON.stringify(v1))
   const s = carregar()!
-  expect(s).toMatchObject({ versao: 3, ano: 1, semana: 30, dinheiro: 1234, comprados: ['pingo'] })
+  expect(s).toMatchObject({ versao: 4, ano: 1, semana: 30, dinheiro: 1234, comprados: ['pingo'] })
   expect(s.obras).toMatchObject({ voadeira: { nivel: 1 }, escuta: { semanas: 1 }, viveiro: { nivel: 0 } })
   expect(s.resultados[0]).toMatchObject({ ano: 1, aveId: 'faisca', pontos: 29 })
   expect(varias(s, 20).ano).toBe(2)

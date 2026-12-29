@@ -143,13 +143,13 @@ test('metas pagam uma vez e saem da lista', () => {
 
 test('save da segunda versão ganha a liga, com os pontos já feitos', () => {
   const novo = ate(novaCarreira('velho'), 1, 30).e
-  const daLiga = ['rivais', 'divisao', 'tabela', 'disputadas', 'titulos', 'metas', 'patrocinio', 'recusouPatrocinio', 'patrociniosCumpridos']
+  const daLiga = ['rivais', 'divisao', 'tabela', 'disputadas', 'titulos', 'metas', 'patrocinio', 'recusouPatrocinio', 'patrociniosCumpridos', 'folga', 'bancada', 'encomendas', 'encomendasEntregues']
   const v2 = Object.fromEntries(Object.entries(novo).filter(([k]) => !daLiga.includes(k)))
   localStorage.setItem('passarinheiro.carreira', JSON.stringify({
     ...v2, versao: 2, resultados: [{ ano: 1, semana: 28, aveId: 'faisca', ave: 'Faísca', posicao: 3, cantos: 90, pontos: 28 }],
   }))
   const s = carregar()!
-  expect(s).toMatchObject({ versao: 3, semana: 30, ano: 1 })
+  expect(s).toMatchObject({ versao: 4, semana: 30, ano: 1 })
   expect(s.resultados[0]).toMatchObject({ especie: 'coleiro', divisao: 'bairro' })
   expect(s.tabela.coleiro.criadores[EU]).toBe(28)
   expect(s.tabela.coleiro.aves.faisca).toMatchObject({ dono: EU, pontos: 28, etapas: 1 })

@@ -2,6 +2,7 @@ import { idade, type Ave } from './aves.ts'
 import type { Evento } from './cruza.ts'
 import { mudarAve, reais, type Estado, type Resultado } from './estado.ts'
 import { DIVISOES, minhaPosicao } from './liga.ts'
+import { MODELOS, QUALIDADES, mudarFolga, textoDoPedido } from './oficina.ts'
 import { MARCAS, assinar, recusar, textoDaMeta } from './patrocinio.ts'
 
 export type Quem = 'avo' | 'nestor' | 'lucia' | 'portao' | 'locutor' | 'valdir'
@@ -13,7 +14,7 @@ export const NOMES: Record<Quem, string> = {
   locutor: 'Edmilson, locutor',
   valdir: 'Valdir, representante',
 }
-export type Destino = 'inscricao' | 'viveiro' | 'casa' | 'ranking' | 'metas' | { nascimento: string } | { ficha: string }
+export type Destino = 'inscricao' | 'viveiro' | 'casa' | 'oficina' | 'ranking' | 'metas' | { nascimento: string } | { ficha: string }
 export interface Opcao {
   texto: string
   vai?: Fala
@@ -82,6 +83,11 @@ const PRIMEIRO_ANO: Record<number, Fala> = {
   ),
   25: avo('Semana que vem é a primeira etapa. Olha a energia de quem vai para a estaca: abaixo de 60, eu não levava.', 'Vou conferir'),
   26: avo('É hoje! Não dormi nada. A Kombi já está virada para a rua.', DIA_DE_RODA, 'Só mais uma olhada'),
+  27: avo('Tá vendo aquela bancada? Fiz gaiola nela por trinta anos, e pagou muita conta. O fim de semana é seu: cuida dos bichos, faz um bico ou aprende a marcenaria.', {
+    texto: 'Ver a oficina', abre: 'oficina',
+  }, {
+    texto: 'Vou fazer bico', efeito: { aviso: 'Fim de semana: fazer um bico', aplicar: (e) => mudarFolga(e, 'bico') },
+  }, 'Fico com os bichos'),
   28: fala('nestor', 'Segunda etapa. Trouxe o Faraó com fome de roda. E pedi estaca perto da sua.', 'Que bom, ele aprende'),
   29: avo('Setembro! Agora o viveiro abre. Junta um macho com uma fêmea e, com sorte, em três semanas tem filhote. Mas quem namora perde fogo e não compete na semana.', {
     texto: 'Ver os casais', abre: 'viveiro',
@@ -103,6 +109,17 @@ const eMais = (nomes: string[]) => nomes.join(', ').replace(/, ([^,]*)$/, ' e $1
 export function falaDoEvento(ev: Evento, e: Estado): Fala {
   const nome = (id: string) => [...e.aves, ...e.arquivo].find((a) => a.id === id)?.nome ?? 'a ave'
   switch (ev.tipo) {
+    case 'gaiolaPronta': {
+      const { modelo, qualidade } = ev.gaiola
+      return avo(
+        `${MODELOS[modelo].nome} pronta! ${['Está honesta, sem defeito.', 'Ficou caprichada, dá gosto de ver.', 'Rapaz, isso é uma obra-prima. Nem eu fazia assim.'][qualidade]} Qualidade: ${QUALIDADES[qualidade].toLowerCase()}.`,
+        { texto: 'Ir para a oficina', abre: 'oficina' }, 'Depois eu vejo',
+      )
+    }
+    case 'encomenda':
+      return avo(`${ev.encomenda.cliente} passou aqui com um pedido: ${textoDoPedido(ev.encomenda.pedido)}. Paga ${reais(ev.encomenda.paga)}.`, { texto: 'Ver a encomenda', abre: 'oficina' }, 'Depois eu vejo')
+    case 'prazoPerdido':
+      return avo(`${ev.encomenda.cliente} cansou de esperar e desistiu do pedido. Palavra dada é coisa séria: perdemos 1 de reputação.`, 'Não vai se repetir')
     case 'temporada': {
       const { especie, divisao, posicao, destino, titulos } = ev.fim
       const roda = especie === 'trinca' ? 'trinca-ferro' : 'coleiro'

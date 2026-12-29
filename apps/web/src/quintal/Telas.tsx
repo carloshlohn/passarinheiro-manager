@@ -294,6 +294,7 @@ export function Contas({ estado, aoRecomecar, aoReformar }: {
             <tr className="total"><td>Sobra</td><td>{reais(sobra)}</td></tr>
           </tbody>
         </table>
+        <small>Bicos, gaiolas e encomendas entram por fora.</small>
         {Object.values(DIVISOES).map((d) => (
           <small key={d.nome}>{d.nome}: {d.premios.map(reais).join(', ')} do 1° ao 5°.</small>
         ))}
@@ -324,31 +325,58 @@ export function Contas({ estado, aoRecomecar, aoReformar }: {
   )
 }
 
-const REFORMAS: Record<Reforma, [titulo: string, texto: string, ganho: string]> = {
-  voadeira: ['Voadeira maior', 'Espaço para bater asa é o que dá fôlego. Do jeito que está, serve para o gasto.', 'o treino de Voadeira rende 25% a mais'],
-  escuta: ['Som novo', 'Aqui o passarinho ouve gravação de campeão sem barulho de rua. Falta uma caixa decente.', 'o treino de Escuta rende 25% a mais'],
-  cabine: ['Cabine de encarte', 'Um canto fechado, só para o filhote e o professor.', 'o filhote aprende a cantar 30% mais rápido'],
-  viveiro: ['Segundo ninho', 'O viveiro só aceita um casal por vez.', 'cabem dois casais, e os ovos vingam um pouco mais'],
-  gaiolas: ['Mais gaiolas', 'A varanda tem lugar para 6 aves.', 'cabem 12 aves'],
+const REFORMAS: Record<Reforma, { obras: string[]; hoje: string; ganhos: string[] }> = {
+  voadeira: {
+    obras: ['Voadeira maior', 'Voadeira alta', 'Viveirão com plantas'],
+    hoje: 'Espaço para bater asa é o que dá fôlego. Do jeito que está, serve para o gasto.',
+    ganhos: ['Voadeira rende 25% a mais', 'Voadeira rende 50% a mais', 'Voadeira rende 75% a mais'],
+  },
+  escuta: {
+    obras: ['Som novo', 'Sala com antena', 'Estúdio'],
+    hoje: 'Aqui o passarinho ouve gravação de campeão sem barulho de rua. Falta uma caixa decente.',
+    ganhos: ['Escuta rende 25% a mais', 'Escuta rende 50% a mais', 'Escuta rende 75% a mais'],
+  },
+  cabine: {
+    obras: ['Cabine de encarte', 'Cabine forrada', 'Cabine de campeão'],
+    hoje: 'Um canto fechado, só para o filhote e o professor.',
+    ganhos: ['o filhote aprende 30% mais rápido', 'o filhote aprende 45% mais rápido', 'o filhote aprende 60% mais rápido'],
+  },
+  viveiro: {
+    obras: ['Segundo ninho', 'Terceiro andar', 'Torre de cruza'],
+    hoje: 'O viveiro só aceita um casal por vez.',
+    ganhos: ['cabem 2 casais, e vingam mais ovos', 'cabem 3 casais, e vingam mais ovos', 'cabem 4 casais, e vingam mais ovos'],
+  },
+  gaiolas: {
+    obras: ['Mais gaiolas', 'Casa com sótão', 'Sobrado'],
+    hoje: 'A varanda tem lugar para 6 aves.',
+    ganhos: ['cabem 12 aves', 'cabem 20 aves', 'cabem 30 aves'],
+  },
+  oficina: {
+    obras: ['Telhado na bancada', 'Painel de ferramentas', 'Marcenaria'],
+    hoje: 'Uma bancada no tempo, com as ferramentas do avô.',
+    ganhos: ['cada fim de semana rende 20% a mais', 'cada fim de semana rende 40% a mais', 'cada fim de semana rende 70% a mais'],
+  },
 }
 export function Obra({ qual, estado, aoComecar }: { qual: Reforma; estado: Estado; aoComecar: () => void }) {
   const o = estado.obras[qual]
-  const [titulo, texto, ganho] = REFORMAS[qual]
+  const { obras, hoje, ganhos } = REFORMAS[qual]
+  const proxima = obras[o.nivel]
   return (
     <div className="obra">
       <Icone nome="obra" tam={48} />
       <div>
-        <h3>{titulo}</h3>
+        <h3>{proxima ?? obras[2]}</h3>
         <p>
-          {o.nivel
-            ? `Reforma pronta: ${ganho}.`
-            : o.semanas
-              ? `Obra em andamento. Falta ${o.semanas === 1 ? '1 semana' : `${o.semanas} semanas`}.`
-              : `${texto} Com a reforma, ${ganho}. Leva 2 semanas.`}
+          {o.nivel ? `Nível ${o.nivel} de 3: ${ganhos[o.nivel - 1]}.` : hoje}{' '}
+          {o.semanas
+            ? `Obra em andamento. Falta ${o.semanas === 1 ? '1 semana' : `${o.semanas} semanas`}.`
+            : proxima
+              ? `Com a reforma, ${ganhos[o.nivel]}. Leva 2 semanas e aumenta a conta da casa em R$ 20.`
+              : 'Não tem mais o que melhorar aqui.'}
         </p>
-        {!o.nivel && !o.semanas && (
-          <button type="button" onClick={aoComecar}>
-            Reformar por {reais(CUSTO_OBRA)}
+        {proxima && !o.semanas && (
+          <button type="button" disabled={estado.dinheiro < CUSTO_OBRA[o.nivel + 1]!} onClick={aoComecar}>
+            Reformar por {reais(CUSTO_OBRA[o.nivel + 1]!)}
           </button>
         )}
       </div>

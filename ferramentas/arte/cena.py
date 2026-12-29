@@ -129,39 +129,8 @@ def fundo():
     # estrada
     # mangueira
     forma(b,mask(b,[(404,110),(420,110),(424,176),(432,182),(396,182),(402,174)]),'madeira',7);sombra(b,412,184,54,8);cola(b,copa(124,88,'mata',16,11),350,38)
-    # casa
-    sombra(b,92,182,98,7);muro(b,14,94,146,86);telhado(b,4,170,54,97,16)
-    linha(b,[(14,94),(14,179)],INK);linha(b,[(159,94),(159,179)],INK);pinta(b,ret(b,154,100,5,80),R['cal'][1]);pinta(b,ret(b,154,163,5,17),R['azul'][1])
-    # porta
-    pinta(b,ret(b,24,115,26,65),R['cal'][3]);pinta(b,ret(b,26,117,22,63),R['azul'][1]);
-    for Y in(121,143,163):pinta(b,ret(b,29,Y,16,17 if Y<160 else 13),R['azul'][0]);pinta(b,ret(b,30,Y+1,15,16 if Y<160 else 12),R['azul'][2]);linha(b,[(30,Y+1),(44,Y+1)],R['azul'][3])
-    pt(b,R['sol'][2],(45,147),(45,148),(46,147));pinta(b,ret(b,20,179,34,4),R['metal'][2]);linha(b,[(20,179),(53,179)],R['metal'][3])
-    janela(b,122,117)
-    vaso(b,57,171,R['vinho'][3]);vaso(b,146,172,R['sol'][2])
-    # viveiro de cruza: prateleira
-    sombra(b,192,183,26,5)
-    for X in(172,210):forma(b,ret(b,X,118,3,64),'madeira',2)
-    telhado(b,166,219,106,118,4)
-    for Y in(148,178):pinta(b,ret(b,170,Y,46,3),R['madeira'][3]);linha(b,[(170,Y+2),(215,Y+2)],R['madeira'][1])
-    for Y in(123,153):
-        g=gaiolinha(None,0,34,26);cola(b,g,175,Y);forma(b,elip(b,186,Y+17,6,4),'creme',3);pinta(b,elip(b,186,Y+15,4,1.6),R['marrom'][0])
-    # voadeira
-    sombra(b,262,184,46,6);m=ret(b,226,110,72,72);b[m,:3]=(b[m,:3]*.62+np.array([120,190,180])*.38).astype(np.uint8)
-    linha(b,[(232,140),(262,136)],R['madeira'][2],2);linha(b,[(250,160),(292,157)],R['madeira'][2],2)
-    for X in range(226,298,5):
-        for Y in range(110,182):b[Y,X,:3]=(b[Y,X,:3]*.5+np.array(R['metal'][3])*.5)
-    for Y in range(110,182,7):b[Y,226:298,:3]=(b[Y,226:298,:3]*.6+np.array(R['metal'][3])*.4)
-    for X in(223,260,297):forma(b,ret(b,X,106,4,77),'madeira',2)
-    for Y in(106,179):forma(b,ret(b,223,Y,78,4),'madeira',2)
-    telhado(b,216,308,88,106,12);
-    # cabine
-    sombra(b,336,184,34,6);c=ret(b,314,116,44,66);pinta(b,c,R['agua'][2])
-    for X in range(314,358,6):linha(b,[(X,116),(X,181)],R['agua'][1])
-    linha(b,[(315,116),(315,181)],R['agua'][3]);pinta(b,ret(b,350,116,8,66),R['agua'][1]);pinta(b,ret(b,319,136,17,46),INK);pinta(b,ret(b,320,137,15,45),R['agua'][0]);pinta(b,ret(b,323,141,9,9),R['sol'][2]);linha(b,[(323,141),(331,141)],R['sol'][3])
-    forma(b,elip(b,346,136,6.5,6.5),'preto',5);forma(b,elip(b,346,136,3,3),'metal',3)
-    for i in range(9):
-        X=308+i*6;pinta(b,mask(b,[(X+2,104),(X+8,104),(X+7,118),(X,118)]),R['metal'][2 if i%2 else 1])
-    linha(b,[(310,104),(362,104)],R['metal'][3]);linha(b,[(307,118),(362,118)],INK);linha(b,[(352,104),(352,86)],R['metal'][0]);linha(b,[(346,88),(358,88)],R['metal'][1]);linha(b,[(348,92),(356,92)],R['metal'][1])
+    # as construções são desenhadas à parte, por nível: ver predios.py
+    for q in((92,182,98,7),(192,183,26,5),(262,184,46,6),(336,184,34,6),(380,184,18,4),(324,239,36,5)):sombra(b,*q)
     sombra(b,412,218,54,7)
     # mercado: mural
     sombra(b,250,238,28,5)
@@ -171,8 +140,6 @@ def fundo():
     for X,Y,W,c in((227,201,14,'creme'),(243,200,12,'branco'),(258,202,14,'creme'),(230,212,12,'branco'),(246,211,14,'creme')):
         pinta(b,ret(b,X,Y,W,9),R[c][2]);linha(b,[(X+2,Y+3),(X+W-4,Y+3)],R['jeans'][1]);linha(b,[(X+2,Y+6),(X+W-6,Y+6)],R['jeans'][2]);pt(b,R['vinho'][2],(X+W//2,Y))
     telhado(b,218,282,188,196,5)
-    # varal
-    linha(b,spline([(160,124),(168,128),(172,126)],False),INK)
     for i in range(26):tufo(b,rng.integers(0,480),rng.integers(232,268))
     sombra(b,45,238,28,4);sombra(b,120,238,25,4);sombra(b,186,226,16,3)
     return b

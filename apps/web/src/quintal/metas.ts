@@ -19,6 +19,8 @@ export const METAS: readonly Meta[] = [
   { id: 'dez', texto: 'Fique entre os 10 primeiros', premio: 250, feita: (e) => algum(e, ate(10)) },
   { id: 'obra', texto: 'Termine a primeira reforma', premio: 200, feita: (e) => Object.values(e.obras).some((o) => o.nivel) },
   { id: 'ninhada', texto: 'Tenha a primeira ninhada', premio: 300, feita: (e) => e.ninhadas.some((n) => n.filhotes.length) },
+  { id: 'gaiola', texto: 'Venda a primeira gaiola feita por você', premio: 150, feita: (e) => e.bancada.vendidas > 0 },
+  { id: 'encomenda', texto: 'Entregue 3 encomendas', premio: 300, feita: (e) => e.encomendasEntregues >= 3 },
   { id: 'podio', texto: 'Suba ao pódio', premio: 400, feita: (e) => algum(e, ate(3)) },
   { id: 'patrocinio', texto: 'Cumpra a meta de um patrocinador', premio: 400, feita: (e) => e.patrociniosCumpridos > 0 },
   {
@@ -44,8 +46,11 @@ export const METAS: readonly Meta[] = [
     id: 'netos', texto: 'Crie um neto adulto da sua própria linhagem', premio: 1000,
     feita: (e) => e.aves.some((a) => idade(a, e) >= ADULTA && [a.paiId, a.maeId].some((id) => id && cria(e, id))),
   },
+  { id: 'mestre', texto: 'Faça uma gaiola de exposição', premio: 1000, feita: (e) => e.bancada.prontas.some((g) => g.modelo === 'exposicao') },
+  { id: 'reforma-3', texto: 'Leve uma construção ao nível 3', premio: 1500, feita: (e) => Object.values(e.obras).some((o) => o.nivel === 3) },
   { id: 'estadual-vitoria', texto: 'Vença uma etapa do Estadual', premio: 2500, feita: (e) => algum(e, (r) => ate(1)(r) && r.divisao === 'estadual') },
   { id: 'dois', texto: 'Tenha coleiro e trinca no Estadual ao mesmo tempo', premio: 2500, feita: (e) => Object.values(e.divisao).every((d) => d === 'estadual') },
+  { id: 'quintal', texto: 'Leve todas as construções ao nível 2', premio: 4000, feita: (e) => Object.values(e.obras).every((o) => o.nivel >= 2) },
   { id: 'campeao', texto: 'Seja campeão estadual', premio: 6000, feita: (e) => e.titulos.some((t) => t.tipo === 'criadouro' && t.divisao === 'estadual') },
 ]
 
