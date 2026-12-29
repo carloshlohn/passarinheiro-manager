@@ -2,6 +2,7 @@ import { idade, nomeDaEspecie, type Ave } from './aves.ts'
 import type { Evento } from './cruza.ts'
 import { mudarAve, reais, type Estado, type Resultado } from './estado.ts'
 import { DIVISOES, minhaPosicao } from './liga.ts'
+import { DIALETOS } from './classico.ts'
 import { SEMANA_DA_ANILHA, minhasNaAnilha } from './liga.ts'
 import { DOENCAS, tratar } from './saude.ts'
 import { recusarConvite, textoDoBalanco } from './clandestina.ts'
@@ -145,6 +146,15 @@ export function falaDoEvento(ev: Evento, e: Estado): Fala {
       return lucia(`${ev.nome} piorou por falta de tratamento e ficou com sequela: perdeu 4 de ${ATRIBUTO[ev.campo]}. Não deixa passar de novo, por favor.`, { texto: 'Ir à enfermaria', abre: 'saude' }, 'Entendi')
     case 'semNome':
       return avo('Todo criadouro bom tem nome e escudo, e o nosso ainda leva só o meu apelido. Já é hora de você pôr a sua marca. A Kombi está esperando a pintura.', { texto: 'Escolher nome e escudo', abre: 'clube' }, 'Está bom assim, vô')
+    case 'podeClassico':
+      return avo(`Semana de canto clássico! Não é briga de fibra: ${ev.ave.nome} canta sozinho por cinco minutos, e três juízes dão nota. Vale voz, melodia e canto puro, de uma terra só.`, { texto: 'Ver a apresentação', abre: 'inscricao' }, 'Depois eu vejo')
+    case 'classicoFim': {
+      const { dialeto, divisao, posicao, destino, campeao } = ev.fim
+      return avo(
+        `No canto clássico, fechamos o ${DIALETOS[dialeto].nome} em ${posicao}° no ${DIVISOES[divisao].nome}. ${campeao ? 'Somos campeões do circuito! ' : ''}${destino === 'sobe' ? 'E subimos de divisão. Lá em cima, qualquer nota estranha custa caro.' : destino === 'desce' ? 'Caímos de divisão. Canto se conserta no próximo filhote.' : 'Seguimos na mesma divisão.'}`,
+        { texto: 'Ver o ranking', abre: 'ranking' }, 'Que canto bonito, vô',
+      )
+    }
     case 'podeSitio':
       return avo('Lembra do sítio do seu bisavô, depois da ponte? Está à venda. Lá tem açude, ipê e espaço de verdade. E dá para criar curió e bicudo, que era o sonho dele.', { texto: 'Ver o sítio', abre: 'sitio' }, 'Um dia, vô')
     case 'copa':
@@ -266,6 +276,12 @@ export function voltaDosCampeoes(nome: string, posicao: number | null): Fala {
   return avo(posicao && posicao <= 3 ? `Pódio entre os melhores do Brasil! ${nome} fez a assistência ficar de pé.` : `Só de estar entre os 30 melhores, ${nome} já fez história. Ano que vem a gente volta.`, 'Que dia, vô')
 }
 
+export function voltaDoClassico(nome: string, posicao: number, nota: number): Fala {
+  const n = nota.toFixed(2).replace('.', ',')
+  if (posicao === 1) return avo(`Nota ${n}, e o melhor canto do dia! Quando ${nome} abriu a entrada, até o vendedor de pastel parou.`, { texto: 'Ver o ranking', abre: 'ranking' }, 'Arrepiei, vô')
+  if (posicao <= 3) return avo(`Nota ${n} e pódio. ${nome} canta que é uma beleza.`, 'Canta mesmo')
+  return avo(`Nota ${n}, ${posicao}° lugar. Canto clássico se faz no ninho: professor bom, um dialeto só e silêncio em volta.`, 'Vou caprichar no próximo filhote')
+}
 export function voltaDaAnilha(nome: string, posicao: number | null): Fala {
   if (posicao === 1) return avo(`Anilha de Ouro! E ${nome} nasceu aqui, na nossa frente. Isso não se compra, se cria.`, { texto: 'Ver o jornal', abre: 'jornal' }, 'É cria da casa, vô')
   return avo(posicao && posicao <= 10 ? `${posicao}° entre as crias de todo mundo. ${nome} mostrou de que ninho saiu.` : `${nome} é novo ainda. Quem cria aprende a esperar. Ano que vem tem outra ninhada.`, 'Valeu a viagem')

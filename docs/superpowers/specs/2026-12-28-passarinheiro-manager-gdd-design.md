@@ -580,6 +580,14 @@ O jornal "A Voz do Poleiro" sai toda semana e é montado a partir da situação 
 
 Medido em 12 carreiras automáticas de 20 anos: nenhuma travou, 3 venceram a Anilha de Ouro. O saldo médio no ano 20 ficou perto de R$ 54 mil, então o dinheiro ainda sobra no fim e depende da entrega 9.
 
+**29/12/2026, canto clássico do curió (entrega 8).** Modalidade própria, com o sítio comprado: 5 etapas (semanas 29, 33, 39, 43 e 47), uma apresentação de 5 minutos por dialeto. Do regulamento da COBRAP para o Praia Grande Clássico [COBRAP-P] vieram os cinco quesitos de 0 a 10, a média, os descontos (0,10 por omissão, 0,25 por nota estranha ou pio, 0,50 por retorno ou falta de entrada), a regra de repetição do curió preto (duas cantadas de 5 cantos, ou uma de 15) e as notas narradas. Ficaram de fora os percentuais mínimos de emissão, a categoria pardo e a desclassificação.
+
+São decisões do jogo, sem regulamento por trás: usar a mesma tabela nos dialetos Paracambi, Timbira e Vovô viu; pôr quem não repete atrás de quem repete, em vez de separar a categoria; o circuito com 14 adversários e pontos 10, 8, 6, 5, 4, 3, 2 e 1; e as divisões por dialeto, em que sobem e descem 3.
+
+O dialeto do filhote é o que ele mais ouviu entre a 4ª e a 32ª semana. A pureza é a parte desse dialeto no total. Curió adulto de outro dialeto no quintal interfere, e a cabine da sala de escuta abafa até zerar no nível 3. Save na versão 10.
+
+Medido em 12 carreiras automáticas de 20 anos: nenhuma travou, 64 apresentações por carreira, nota média 7,10 e lucro de R$ 2,7 mil por carreira, ou seja, a modalidade não aumenta a sobra de dinheiro. Nota média por nível de ave: 6,6 com atributos 50, 8,0 com 70 e 9,3 com 90.
+
 Cada fase termina com algo que se pode jogar ou medir.
 
 | Fase | Entrega | Pronta quando |

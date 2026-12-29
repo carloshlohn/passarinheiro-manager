@@ -2,7 +2,7 @@ import {
   aprenderCanto, criarSorteio, semanaDeMuda, treinarSemana, type Especie, type LinhaApuracao,
 } from '@passarinheiro/motor'
 import {
-  CAMPOS, CANTO_PADRAO, abs, deMolho, ehAdulta, emMuda, idade, iniciais, noNinho, noQuintal, podeCompetir, type Ave, type Lembranca, type Oferta,
+  CAMPOS, CANTO_PADRAO, abs, deMolho, ehAdulta, emMuda, idade, iniciais, noNinho, noQuintal, podeCompetir, type Ave, type Dialeto, type Lembranca, type Oferta,
 } from './aves.ts'
 import { andarNinhadas, crescer, criando, ensina, qualidadeDoProfessor, type Evento, type Ninhada } from './cruza.ts'
 import {
@@ -13,6 +13,7 @@ import { andarClandestina, suspenso, type Convite } from './clandestina.ts'
 import { RACOES, andarSaude, type Preparo, type Racao } from './saude.ts'
 import { EQUIPE, LICENCA, andarNegocio, licenciado, type Anuncio, type Papel } from './negocio.ts'
 import { andarEncomendas, bancadaVazia, passarFolga, type Bancada, type Encomenda, type Folga } from './oficina.ts'
+import { andarClassico, aulaDeCurio, fecharCircuito, type ResultadoClassico } from './classico.ts'
 import { andarClube, clubePadrao, pagarDesafio, type Clube } from './clube.ts'
 import { SITIO, andarSitio } from './sitio.ts'
 import { contarParaContrato, proposta, type Contrato } from './patrocinio.ts'
@@ -34,7 +35,7 @@ export interface Resultado {
   pontos: number
 }
 export interface Estado {
-  versao: 9
+  versao: 10
   semente: string
   ano: number
   /** Semana do ano, de 1 a 48. O ano começa em fevereiro. */
@@ -99,6 +100,9 @@ export interface Estado {
   anilhas: string[]
   /** Desafios da semana cumpridos na carreira. */
   desafios: number
+  /** Divisão no canto clássico, por dialeto. */
+  classico: Record<Dialeto, Divisao>
+  classicos: ResultadoClassico[]
 }
 
 export const MESES = ['Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro', 'Janeiro']
@@ -163,6 +167,11 @@ const semSaude = () => ({ racao: 'simples' as Racao, prevenidoAte: 0, curadas: 0
 
 const semClube = () => ({ clube: clubePadrao(), anilhas: [] as string[], desafios: 0 })
 
+const semClassico = () => ({
+  classico: { praia: 'bairro', paracambi: 'bairro', timbira: 'bairro', vovoviu: 'bairro' } as Record<Dialeto, Divisao>,
+  classicos: [] as ResultadoClassico[],
+})
+
 export const novaCarreira = (semente: string): Estado => ({
   ...semLiga(semente),
   ...semOficina(),
@@ -171,7 +180,8 @@ export const novaCarreira = (semente: string): Estado => ({
   ...semSitio(),
   ...semSaude(),
   ...semClube(),
-  versao: 9,
+  ...semClassico(),
+  versao: 10,
   semente,
   ano: 1,
   semana: 21,
@@ -234,6 +244,7 @@ function semanaDaAve(a: Ave, e: Estado): Ave {
   if (!ehAdulta(a, e)) {
     const semanas = idade(a, e)
     if (semanas < 4 || semanas > 32) return a
+    if (a.especie === 'curio') return aulaDeCurio(a, e, qualidadeDoProfessor(a, e))
     return { ...a, canto: aprenderCanto(a.canto, qualidadeDoProfessor(a, e), GANHO_CABINE[e.obras.cabine.nivel]) }
   }
   const comida = RACOES[e.racao].energia
@@ -265,14 +276,15 @@ export const AUGE = { coleiro: 6, trinca: 8, curio: 8, bicudo: 9 }
 function virarAno(antes: Estado): { estado: Estado; eventos: Evento[] } {
   // A liga ainda é a do ano que acabou.
   const liga = fecharLiga({ ...antes, ano: antes.ano - 1 })
+  const circuito = fecharCircuito(liga.estado)
   const contrato = antes.patrocinio
   const falhou = !!contrato && contrato.feito < contrato.alvo
   const e: Estado = {
-    ...liga.estado,
+    ...circuito.estado,
     ano: antes.ano,
     vendasDoAno: 0,
     patrocinio: null,
-    reputacao: Math.max(0, liga.estado.reputacao - (falhou ? 3 : 0)),
+    reputacao: Math.max(0, circuito.estado.reputacao - (falhou ? 3 : 0)),
   }
   const anos = (a: Ave) => Math.floor(idade(a, e) / 48)
   const saem = e.aves.filter((a) => anos(a) >= APOSENTA[a.especie] && !criando(a, e))
@@ -299,6 +311,7 @@ function virarAno(antes: Estado): { estado: Estado; eventos: Evento[] } {
     },
     eventos: [
       ...liga.fins.map((fim): Evento => ({ tipo: 'temporada', fim })),
+      ...circuito.fins.map((fim): Evento => ({ tipo: 'classicoFim', fim })),
       ...(falhou ? [{ tipo: 'contratoFalhou', marca: contrato.marca } as const] : []),
       { tipo: 'ano' },
       ...saem.map((a): Evento => ({ tipo: 'aposentou', nome: a.nome })),
@@ -324,7 +337,7 @@ export function avancarSemana(atual: Estado): { estado: Estado; eventos: Evento[
     semana: virou ? 1 : antes.semana + 1,
   }
   const eventos: Evento[] = [...folga.eventos]
-  for (const passo of [...(virou ? [virarAno] : []), andarNinhadas, crescer, andarNegocio, andarEncomendas, andarClandestina, andarSitio, andarSaude, andarClube]) {
+  for (const passo of [...(virou ? [virarAno] : []), andarNinhadas, crescer, andarNegocio, andarEncomendas, andarClandestina, andarSitio, andarSaude, andarClube, andarClassico]) {
     const r = passo(estado)
     estado = r.estado
     eventos.push(...r.eventos)
@@ -357,6 +370,7 @@ export function renomear(e: Estado, id: string, novo: string): Estado | string {
     aves: e.aves.map(familia),
     arquivo: e.arquivo.map(familia),
     resultados: e.resultados.map((r) => (r.aveId === id ? { ...r, ave: nome } : r)),
+    classicos: e.classicos.map((r) => (r.aveId === id ? { ...r, ave: nome } : r)),
     tabela: linha ? { ...e.tabela, [ave.especie]: { ...tabela, aves: { ...tabela.aves, [id]: { ...linha, nome } } } } : e.tabela,
   }
 }
@@ -474,9 +488,13 @@ interface EstadoV1 {
   resultados: Omit<Resultado, 'ano' | 'aveId' | 'especie' | 'divisao'>[]
   comprados: string[]
 }
+/** Nona versão: ainda sem canto clássico. */
+type EstadoV9 = Omit<Estado, 'versao' | keyof ReturnType<typeof semClassico>> & { versao: 9 }
+const daV9 = (v: EstadoV9): Estado => ({ ...v, ...semClassico(), versao: 10 })
+
 /** Oitava versão: ainda sem clube. */
-type EstadoV8 = Omit<Estado, 'versao' | keyof ReturnType<typeof semClube>> & { versao: 8 }
-const daV8 = (v: EstadoV8): Estado => ({ ...v, ...semClube(), versao: 9 })
+type EstadoV8 = Omit<EstadoV9, 'versao' | keyof ReturnType<typeof semClube>> & { versao: 8 }
+const daV8 = (v: EstadoV8): Estado => daV9({ ...v, ...semClube(), versao: 9 })
 
 /** Sétima versão: ainda sem saúde. */
 type EstadoV7 = Omit<EstadoV8, 'versao' | 'obras' | keyof ReturnType<typeof semSaude>> & { versao: 7; obras: Omit<Estado['obras'], 'enfermaria'> }
@@ -553,10 +571,10 @@ function daV2(v: EstadoV2): Estado {
 /** Lê um save de qualquer versão. Devolve nada se o texto não for uma carreira. */
 export function lerCarreira(texto: string): Estado | null {
   try {
-    const e = JSON.parse(texto) as Estado | EstadoV1 | EstadoV2 | EstadoV3 | EstadoV4 | EstadoV5 | EstadoV6 | EstadoV7 | EstadoV8 | null
+    const e = JSON.parse(texto) as Estado | EstadoV1 | EstadoV2 | EstadoV3 | EstadoV4 | EstadoV5 | EstadoV6 | EstadoV7 | EstadoV8 | EstadoV9 | null
     if (!e || !Array.isArray(e.aves)) return null
     if (e.versao === 1) return daV2(daV1(e))
-    return e.versao === 2 ? daV2(e) : e.versao === 3 ? daV3(e) : e.versao === 4 ? daV4(e) : e.versao === 5 ? daV5(e) : e.versao === 6 ? daV6(e) : e.versao === 7 ? daV7(e) : e.versao === 8 ? daV8(e) : e.versao === 9 ? e : null
+    return e.versao === 2 ? daV2(e) : e.versao === 3 ? daV3(e) : e.versao === 4 ? daV4(e) : e.versao === 5 ? daV5(e) : e.versao === 6 ? daV6(e) : e.versao === 7 ? daV7(e) : e.versao === 8 ? daV8(e) : e.versao === 9 ? daV9(e) : e.versao === 10 ? e : null
   } catch {
     return null
   }

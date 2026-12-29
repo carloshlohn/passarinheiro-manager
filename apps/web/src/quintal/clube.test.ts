@@ -114,5 +114,5 @@ test('save da versão 8 ganha clube sem perder nada', () => {
   delete velho.anilhas
   delete velho.desafios
   const e = lerCarreira(JSON.stringify({ ...velho, versao: 8 }))!
-  expect(e).toMatchObject({ versao: 9, dinheiro: 777, clube: { nome: 'Criadouro do Avô' }, anilhas: [], desafios: 0 })
+  expect(e).toMatchObject({ versao: 10, dinheiro: 777, clube: { nome: 'Criadouro do Avô' }, anilhas: [], desafios: 0 })
 })

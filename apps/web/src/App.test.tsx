@@ -247,3 +247,18 @@ test('ave antiga também troca de nome na ficha', () => {
   clicar('Trocar')
   expect(carregar()!.aves[0]!.nome).toBe('Raio')
 })
+
+test('canto clássico vai do preparo à planilha dos juízes', async () => {
+  const n = novaCarreira('cla')
+  const curio = { ...n.aves[0]!, id: 'c', nome: 'Seresta', especie: 'curio' as const, dialeto: 'praia' as const }
+  gravar({ ...n, semana: 29, sitio: true, avisos: ['clube', 'classico'], aves: [...n.aves, curio] })
+  render(<App />)
+  clicar('Ir ao torneio')
+  clicar('Apresentar Seresta')
+  fireEvent.click(await screen.findByRole('button', { name: 'Pendurar na estaca' }))
+  clicar('Pular')
+  clicar('Ver as notas')
+  expect(screen.getByRole('dialog', { name: 'Planilha dos juízes' }).textContent).toContain('Colocação das notas')
+  clicar('Voltar para o quintal')
+  expect(carregar()!.classicos).toHaveLength(1)
+})

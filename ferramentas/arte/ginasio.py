@@ -87,3 +87,47 @@ def sitio(f=0):
     for i in range(3,len(pts),5):
         X,Y=pts[i];h=elip(b,X,Y+4,9,9);b[h,:3]=np.minimum(255,b[h,:3]*1.1+np.array([44,32,8])).astype(np.uint8);forma(b,elip(b,X,Y+4,2.6,3.2),'sol',2,1 if (i+f)%4 else 0)
     return b
+
+
+def classico(f=0):
+    """Canto classico: gramado de clube a beira-mar, uma estaca so e a mesa dos juizes."""
+    b=tela(320,160);y,x=np.mgrid[:160,:320];b[...,3]=255;r=np.random.default_rng(5)
+    c=np.array(H('5aa4e6 84c6e8 b4e0ee f6e9b8'));b[...,:3]=c[np.clip(y/64*4+((x+y)%2)*.5-.25,0,3).astype(int)]
+    forma(b,elip(b,58,44,12,12),'sol',9,1)
+    for X,Y,l in((120,18,22),(210,26,28),(30,14,16),(286,12,18)):
+        for i in range(4):forma(b,elip(b,X+i*l/3-l/2,Y-(i%3)*2,l/3.2,5),H('c9e4f2 eaf6fa ffffff'),5,1)
+    # serra e mar
+    pinta(b,mask(b,spline([(150,62),(190,40),(226,52),(262,34),(330,54)],False)+[(330,70),(150,70)]),H('4f86a8')[0]);pinta(b,mask(b,spline([(200,64),(250,48),(330,60)],False)+[(330,70),(200,70)]),R['agua'][1])
+    m=(y>=62)&(y<84);s=np.array(H('1f7f86 2a94a0 34b3a4'));b[m,:3]=s[np.clip((y-62)/22*3+((x+y)%2)*.4-.2,0,2).astype(int)[m]]
+    for i in range(26):
+        X,Y=r.integers(0,310),r.integers(64,82);linha(b,[(X+f*2,Y),(X+f*2+r.integers(3,9),Y)],R['agua'][3])
+    linha(b,[(0,84),(319,84)],H('ffffff')[0],2);pinta(b,ret(b,0,86,320,8),H('ecd9a4')[0]);pinta(b,ret(b,0,92,320,2),H('d0b173')[0])
+    # gramado
+    m=y>=94;gr=np.array(H('2f7a3c 3a8a3e 4f9d40'));b[m,:3]=gr[(((x-160)/np.maximum(y-60,1)*3+40).astype(int)%2+((x+y)%7==0))[m]]
+    for i in range(70):
+        X,Y=r.integers(0,320),r.integers(98,158);linha(b,[(X,Y),(X+1,Y-2)],R['mata'][3])
+    # coqueiros
+    for X,Y,q in((14,96,1),(300,96,-1)):
+        t=[(X,Y),(X+4*q,Y-26),(X+12*q,Y-54)];linha(b,spline(t,False),R['madeira'][1],1)
+        for d in range(4):linha(b,[(a+d,e) for a,e in spline(t,False)],R['madeira'][1+min(d,2)])
+        for a in(-2.9,-2.4,-1.6,-.9,-.3,.2):
+            cx,cy=X+13*q,Y-55;ex,ey=cx+np.cos(a)*27,cy+np.sin(a)*13+7+f*(a>-1.2)
+            forma(b,mask(b,spline([(cx,cy-2),((cx+ex)/2,(cy+ey)/2-8),(ex,ey),((cx+ex)/2,(cy+ey)/2-2)])),'mata',3,1)
+    # plateia atras da corda
+    for i in range(9):
+        X=128+i*9+r.integers(-1,2);k=['telha','sol','branco','azul','vinho'][i%5];p=['p1','p2','p3','p4'][i%4]
+        forma(b,mask(b,spline([(X-5,100),(X-4,88),(X+4,88),(X+5,100)])),k,3);forma(b,elip(b,X,84,3.4,3.8),p,3);pinta(b,ret(b,X-3,80,7,2),R['cabelo'][1+i%3])
+    linha(b,[(120,95),(212,95)],R['cal'][3])
+    for X in(120,166,212):pinta(b,ret(b,X,91,2,13),R['madeira'][1])
+    # tenda e mesa dos juizes
+    for X in(222,306):pinta(b,ret(b,X,66,3,62),R['metal'][2])
+    for i in range(6):pinta(b,mask(b,[(218+i*15.4,68),(233.4+i*15.4,68),(228+(i+1)*12,52),(228+i*12,52)]),R['azul' if i%2 else 'cal'][2 if i%2 else 3])
+    pinta(b,ret(b,218,68,93,3),R['azul'][1])
+    for i,(k,p) in enumerate((('azul','p2'),('branco','p3'),('oliva','p1'))):
+        X=238+i*26;forma(b,mask(b,spline([(X-10,120),(X-9,102),(X-4,98),(X+4,98),(X+9,102),(X+10,120)])),k,5);forma(b,elip(b,X,90,6,7),p,5)
+        forma(b,mask(b,[(X-7,88),(X-6,82),(X+6,82),(X+7,88)]),'cabelo' if i!=1 else 'cinza',3);pt(b,INK,(X-3,90),(X+1,90))
+        if i==f:linha(b,[(X+8,112),(X+11,105)],p and R[p][2],2)
+    forma(b,ret(b,224,112,84,6),'madeira',3,1);pinta(b,ret(b,226,118,80,20),R['cal'][3]);pinta(b,ret(b,226,134,80,4),R['cal'][2])
+    for X in range(228,304,10):linha(b,[(X,119),(X,133)],R['cal'][2])
+    for X in(234,260,286):pinta(b,ret(b,X,108,8,5),R['cal'][3])
+    return b

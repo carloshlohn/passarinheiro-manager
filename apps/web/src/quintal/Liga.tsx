@@ -8,6 +8,7 @@ import { textoDaMeta } from './patrocinio.ts'
 import { Desafio, Escudo } from './Clube.tsx'
 import { desafioDaSemana } from './clube.ts'
 import { jornal } from './jornal.ts'
+import { RankingClassico } from './Classico.tsx'
 import { Icone } from './pecas.tsx'
 
 const NOME: Record<Divisao, string> = { bairro: 'Bairro', estadual: 'Estadual', nacional: 'Nacional' }
@@ -39,7 +40,7 @@ export function Resumo({ estado, aoVerRanking, aoVerMetas, aoVerJornal }: { esta
 
 export function Ranking({ estado }: { estado: Estado }) {
   const [especie, setEspecie] = useState<Especie>(() => [...especiesAbertas(estado)].sort((a, b) => ORDEM.indexOf(estado.divisao[b]) - ORDEM.indexOf(estado.divisao[a]))[0]!)
-  const [mural, setMural] = useState(false)
+  const [aba, setAba] = useState<'fibra' | 'classico' | 'mural'>('fibra')
   const divisao = estado.divisao[especie]
   const linhas = ranking(estado, especie)
   const aves = rankingDasAves(estado, especie).slice(0, 10)
@@ -52,11 +53,12 @@ export function Ranking({ estado }: { estado: Estado }) {
     <>
       <div className="fichas abas">
         {especiesAbertas(estado).map((s) => (
-          <button key={s} type="button" aria-pressed={!mural && s === especie} onClick={() => { setEspecie(s); setMural(false) }}>{ESPECIES[s]}<small>{NOME[estado.divisao[s]]}</small></button>
+          <button key={s} type="button" aria-pressed={aba === 'fibra' && s === especie} onClick={() => { setEspecie(s); setAba('fibra') }}>{ESPECIES[s]}<small>{NOME[estado.divisao[s]]}</small></button>
         ))}
-        <button type="button" aria-pressed={mural} onClick={() => setMural(true)}>Mural da Fama</button>
+        {estado.sitio && <button type="button" aria-pressed={aba === 'classico'} onClick={() => setAba('classico')}>Canto clássico</button>}
+        <button type="button" aria-pressed={aba === 'mural'} onClick={() => setAba('mural')}>Mural da Fama</button>
       </div>
-      {mural ? <Mural estado={estado} /> : <>
+      {aba === 'mural' ? <Mural estado={estado} /> : aba === 'classico' ? <RankingClassico estado={estado} /> : <>
       <p>
         <b>{campeonato(especie)}, divisão {DIVISOES[divisao].nome}.</b> {acima && `Os ${TROCAM} primeiros sobem para o ${NOME[acima]}. `}{abaixo && `Os ${TROCAM} últimos caem para o ${NOME[abaixo]}. `}{!acima && 'As 30 melhores aves do ano vão ao Torneio dos Campeões.'}{' '}
         {!comecou && 'A temporada começa em agosto, com todos em zero.'}
@@ -99,7 +101,7 @@ export function Ranking({ estado }: { estado: Estado }) {
   )
 }
 
-const TITULO = { ave: 'ave do ano', criadouro: 'Criadouro campeão', campeoes: 'vencedor dos Campeões', anilha: 'Anilha de Ouro' }
+const TITULO = { ave: 'ave do ano', criadouro: 'Criadouro campeão', campeoes: 'vencedor dos Campeões', anilha: 'Anilha de Ouro', classico: 'campeão clássico' }
 function Mural({ estado }: { estado: Estado }) {
   const { resultados: r } = estado
   const vitorias = r.filter((x) => x.posicao === 1)
@@ -131,9 +133,9 @@ function Mural({ estado }: { estado: Estado }) {
         {estado.titulos.length ? (
           <ul className="tacas">
             {estado.titulos.map((t) => (
-              <li key={`${t.ano}${t.especie}${t.tipo}`}>
+              <li key={`${t.ano}${t.especie}${t.tipo}${t.nome}`}>
                 <Icone nome="trofeu" />
-                <span>{t.tipo === 'criadouro' ? TITULO.criadouro : `${t.nome}, ${TITULO[t.tipo]}`}<small>{t.tipo === 'campeoes' ? `Campeões de ${ESPECIES[t.especie]}` : `${campeonato(t.especie)}, ${DIVISOES[t.divisao].nome}`}, ano {t.ano}</small></span>
+                <span>{t.tipo === 'criadouro' ? TITULO.criadouro : `${t.nome}, ${TITULO[t.tipo]}`}<small>{t.tipo === 'campeoes' ? `Campeões de ${ESPECIES[t.especie]}` : t.tipo === 'classico' ? `Canto clássico, ${DIVISOES[t.divisao].nome}` : `${campeonato(t.especie)}, ${DIVISOES[t.divisao].nome}`}, ano {t.ano}</small></span>
               </li>
             ))}
           </ul>

@@ -1,5 +1,5 @@
 import { medePorTempo, placarNoMinuto, type Especie } from '@passarinheiro/motor'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ESPECIES, arteDe, marca, nomeDaEspecie, type Ave } from './aves.ts'
 import { ehEtapa, numeroDaEtapa, podemIr, reais, type Estado, type FimDeTorneio } from './estado.ts'
 import type { Imagens } from './imagens.ts'
@@ -28,8 +28,8 @@ export function Escada({ divisao }: { divisao: Divisao }) {
   )
 }
 
-export function Inscricao({ estado, aoLevar, aoIrAosCampeoes, aoIrAnilha, aoPular }: {
-  estado: Estado; aoLevar: (a: Ave) => void; aoIrAosCampeoes: (a: Ave) => void; aoIrAnilha: (a: Ave) => void; aoPular: () => void
+export function Inscricao({ estado, aoLevar, aoIrAosCampeoes, aoIrAnilha, classico, aoPular }: {
+  estado: Estado; aoLevar: (a: Ave) => void; aoIrAosCampeoes: (a: Ave) => void; aoIrAnilha: (a: Ave) => void; classico?: ReactNode; aoPular: () => void
 }) {
   const livres = podemIr(estado)
   const eleitas = minhasNosCampeoes(estado)
@@ -61,6 +61,7 @@ export function Inscricao({ estado, aoLevar, aoIrAosCampeoes, aoIrAnilha, aoPula
           </div>
         </>
       )}
+      {classico}
       {ehEtapa(estado.semana) && <p>Coleiro só canta contra coleiro, trinca só contra trinca. Cada espécie sobe de divisão por conta própria: um coleiro no Nacional não leva o seu trinca junto.</p>}
       {ehEtapa(estado.semana) && especiesAbertas(estado).map((especie) => {
         const divisao = estado.divisao[especie]

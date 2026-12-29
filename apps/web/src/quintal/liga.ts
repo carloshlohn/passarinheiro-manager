@@ -63,7 +63,7 @@ export interface Titulo {
   ano: number
   especie: Especie
   divisao: Divisao
-  tipo: 'criadouro' | 'ave' | 'campeoes' | 'anilha'
+  tipo: 'criadouro' | 'ave' | 'campeoes' | 'anilha' | 'classico'
   nome: string
 }
 export const tabelaVazia = (): Record<Especie, Tabela> => ({

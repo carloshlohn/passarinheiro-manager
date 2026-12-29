@@ -46,6 +46,8 @@ export function Janela({ titulo, aoFechar, children, larga }: {
   useEffect(() => {
     const d = ref.current
     if (d && !d.open) d.showModal?.()
+    // O navegador foca o primeiro botão, que pode estar no fim; a janela abre sempre do começo.
+    if (d) d.scrollTop = 0
   }, [])
   return (
     <dialog

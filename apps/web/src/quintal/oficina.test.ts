@@ -117,6 +117,6 @@ test('save da terceira versão ganha a oficina e mantém as obras', () => {
   expect(oficina.nivel).toBe(0)
   localStorage.setItem('passarinheiro.carreira', JSON.stringify({ ...resto, versao: 3, obras: { ...obras, voadeira: { nivel: 1, semanas: 0 } } }))
   const s = carregar()!
-  expect(s).toMatchObject({ versao: 9, folga: 'aves', encomendas: [] })
+  expect(s).toMatchObject({ versao: 10, folga: 'aves', encomendas: [] })
   expect(s.obras).toMatchObject({ voadeira: { nivel: 1 }, oficina: { nivel: 0 } })
 })

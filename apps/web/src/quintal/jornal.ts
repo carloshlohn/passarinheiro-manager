@@ -1,5 +1,6 @@
 import { criarSorteio } from '@passarinheiro/motor'
 import { abs, nomeDaEspecie, noQuintal } from './aves.ts'
+import { DIALETOS, ETAPAS_CLASSICAS } from './classico.ts'
 import { ehEtapa, reais, type Estado } from './estado.ts'
 import { DIVISOES, EU, SEMANA_DA_ANILHA, campeonato, especiesAbertas, ranking, rankingDasAves } from './liga.ts'
 import { LEILOES, temLeilao } from './negocio.ts'
@@ -46,6 +47,10 @@ export function jornal(e: Estado): Edicao {
   for (const t of e.titulos.filter((x) => x.tipo === 'anilha' && x.ano === e.ano && e.semana - SEMANA_DA_ANILHA <= 1)) {
     noticias.push({ titulo: `${t.nome} leva a Anilha de Ouro`, texto: `Nascida e criada no ${nome}, a ave venceu a copa que só aceita cria da casa.` })
   }
+  const canto = e.classicos.at(-1)
+  if (canto && canto.posicao <= 3 && abs(e) - (canto.ano * 48 + canto.semana) <= 1) {
+    noticias.push({ titulo: `${canto.ave} encanta os juízes`, texto: `Nota ${canto.nota.toFixed(2).replace('.', ',')} no canto ${DIALETOS[canto.dialeto].nome} e ${canto.posicao}° lugar para ${nome}.` })
+  }
   if (e.semana <= 2) {
     const ano = e.titulos.filter((t) => t.ano === e.ano - 1)
     if (ano.length) noticias.push({ titulo: `Ano de taça para ${nome}`, texto: `Foram ${ano.length === 1 ? 'uma conquista' : `${ano.length} conquistas`} na temporada que passou.` })
@@ -91,6 +96,8 @@ export function jornal(e: Estado): Edicao {
   const etapa = Array.from({ length: 49 - e.semana }, (_, i) => e.semana + i).find(ehEtapa)
   agenda.push(etapa ? `Próxima etapa dos campeonatos: ${vez(etapa - e.semana)}.` : 'A próxima temporada começa em agosto.')
   if (e.semana <= SEMANA_DA_ANILHA) agenda.push(`Copa Anilha de Ouro, só para cria da casa: ${vez(SEMANA_DA_ANILHA - e.semana)}.`)
+  const classica = ETAPAS_CLASSICAS.find((x) => x >= e.semana)
+  if (e.sitio && classica) agenda.push(`Canto clássico de curió: ${vez(classica - e.semana)}.`)
   const leilao = LEILOES.find((x) => x >= e.semana && temLeilao({ ...e, semana: x }))
   if (leilao) agenda.push(`Leilão de aves: ${vez(leilao - e.semana)}.`)
   if (e.encomendas.length) agenda.push(`Encomenda à espera na oficina: até ${reais(Math.max(...e.encomendas.map((x) => x.paga)))}.`)

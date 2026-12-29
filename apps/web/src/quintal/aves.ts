@@ -5,6 +5,7 @@ export type Atributos = Concorrente['atributos']
 export type Campo = keyof Atributos
 
 export type Doenca = 'coccidiose' | 'acaro' | 'rouquidao' | 'asa'
+export type Dialeto = 'praia' | 'paracambi' | 'timbira' | 'vovoviu'
 export interface Ave {
   id: string
   nome: string
@@ -24,6 +25,12 @@ export interface Ave {
   potencial: Atributos
   consanguinidade: number
   canto: number
+  /** Só no curió: dialeto de quem veio de fora. */
+  dialeto?: Dialeto
+  /** Só no curió: semanas de cada dialeto ouvidas quando filhote. */
+  aulas?: Partial<Record<Dialeto, number>>
+  /** Dialeto do CD que o filhote escuta. */
+  escola?: Dialeto
   /** Id de uma ave, ou um dos professores de prateleira. */
   professor: string
   /** Quanto já se sabe dela: estreita a faixa de potencial. */

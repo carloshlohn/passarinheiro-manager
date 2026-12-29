@@ -2,13 +2,14 @@ import type { Atividade } from '@passarinheiro/motor'
 import { useState } from 'react'
 import {
   CAMPOS, DESMAME, ESPECIES, arteDe, deMolho, ehAdulta, emMuda, emQuarentena, faixa, idade, noNinho, noQuintal, textoDaIdade, textoDoSexo,
-  type Ave, type Campo,
+  type Ave, type Campo, type Dialeto,
 } from './aves.ts'
 import { ensina, mestres } from './cruza.ts'
 import {
   CUSTO_EXAME, CUSTO_OBRA, PRECO_DO_CD, contasDaSemana, daTemporada, numeroDaEtapa, reais,
   type Estado, type Reforma,
 } from './estado.ts'
+import { DIALETOS, TODOS_OS_DIALETOS, dialetoDe, pureza, vozesDeFora } from './classico.ts'
 import { DIVISOES, campeonato } from './liga.ts'
 import { licenciado } from './negocio.ts'
 import { podeCopa } from './sitio.ts'
@@ -114,6 +115,7 @@ export interface AcoesDaFicha {
   aoExaminar: () => void
   aoEscolherCd: (cd: 'nenhum' | 'cd' | 'campeao') => void
   aoEscolherMestre: (id: string) => void
+  aoEscolherDialeto: (d: Dialeto) => void
 }
 
 function Escola({ ave, estado, acoes }: { ave: Ave; estado: Estado; acoes: AcoesDaFicha }) {
@@ -132,6 +134,7 @@ function Escola({ ave, estado, acoes }: { ave: Ave; estado: Estado; acoes: Acoes
     <>
       <div className="barras">
         <Barra nome="Canto" valor={ave.canto} cor="manga" />
+        {ave.especie === 'curio' && ave.aulas && <Barra nome={DIALETOS[dialetoDe(ave)].nome} valor={pureza(ave)} cor="manga" />}
         <small>
           {falta > 0
             ? `Aprende por mais ${falta} semanas. Canto mal aprendido não conta na roda.`
@@ -152,6 +155,18 @@ function Escola({ ave, estado, acoes }: { ave: Ave; estado: Estado; acoes: Acoes
               : 'O CD serve para todos os filhotes da espécie. Um macho do quintal ensina de graça, mas perde um turno de treino.'}
           </small>
         </fieldset>
+      )}
+      {ave.especie === 'curio' && falta > 0 && (ave.professor === 'cd' || ave.professor === 'campeao') && (
+        <fieldset>
+          <legend>Dialeto do CD</legend>
+          <div className="fichas">
+            {TODOS_OS_DIALETOS.map((d) => <button key={d} type="button" aria-pressed={(ave.escola ?? 'praia') === d} onClick={() => acoes.aoEscolherDialeto(d)}>{DIALETOS[d].nome}</button>)}
+          </div>
+          <small>Canto do {DIALETOS[ave.escola ?? 'praia'].terra}. Trocar no meio mistura os cantos e tira pureza.</small>
+        </fieldset>
+      )}
+      {ave.especie === 'curio' && falta > 0 && ave.aulas && vozesDeFora(ave, dialetoDe(ave), estado).length > 0 && estado.obras.cabine.nivel < 3 && (
+        <p className="alerta-texto">Ele também ouve {vozesDeFora(ave, dialetoDe(ave), estado).map((a) => a.nome).join(', ')}, de outro dialeto. A cabine da sala de escuta abafa os outros cantos.</p>
       )}
       {!ave.sexoConhecido && (
         <div className="exame">
@@ -195,6 +210,7 @@ export function Ficha({ ave, estado, acoes }: { ave: Ave; estado: Estado; acoes:
         </p>
         {ave.semRegistro && <p className="alerta-texto">Sem registro. Não compete em torneio oficial, não pode ser vendida, e os filhotes nascem na mesma situação.</p>}
         <Arvore ave={ave} estado={estado} />
+        {macho && adulta && ave.especie === 'curio' && <p>Canto {DIALETOS[dialetoDe(ave)].nome}, pureza {pureza(ave)}. No clássico, divisão {DIVISOES[estado.classico[dialetoDe(ave)]].nome}.</p>}
         {macho && adulta && !ave.semRegistro && <p>Compete no {campeonato(ave.especie)}, divisão {DIVISOES[estado.divisao[ave.especie]].nome}.</p>}
         {historico.length > 0 && (
           <p>

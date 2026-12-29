@@ -7,6 +7,8 @@ import {
 } from './quintal/estado.ts'
 import { carregarImagens, type Imagens } from './quintal/imagens.ts'
 import { Batizar, Clube, Escudo, Jornal } from './quintal/Clube.tsx'
+import { CantoClassico, InscricaoClassica } from './quintal/Classico.tsx'
+import { ehClassico, podemApresentar } from './quintal/classico.ts'
 import { Metas, Ranking, Resumo } from './quintal/Liga.tsx'
 import { fecharAnilha, fecharCampeoes, minhasNaAnilha, minhasNosCampeoes } from './quintal/liga.ts'
 import { Bagagem } from './quintal/Bagagem.tsx'
@@ -21,12 +23,12 @@ import { Saude } from './quintal/Saude.tsx'
 import { preparar } from './quintal/saude.ts'
 import { Papo } from './quintal/Papo.tsx'
 import { Icone, Janela } from './quintal/pecas.tsx'
-import { ABERTURA, CACHORRO, avo, cenaDaSemana, conselho, falaDoEvento, valdir, voltaDaAnilha, voltaDaRoda, voltaDoSitio, voltaDosCampeoes, MUDANCA, type Destino, type Fala } from './quintal/roteiro.ts'
+import { ABERTURA, CACHORRO, avo, cenaDaSemana, conselho, falaDoEvento, valdir, voltaDaAnilha, voltaDaRoda, voltaDoClassico, voltaDoSitio, voltaDosCampeoes, MUDANCA, type Destino, type Fala } from './quintal/roteiro.ts'
 import { Caderno, Contas, Ficha, Obra } from './quintal/Telas.tsx'
 import { Inscricao, Torneio } from './quintal/Torneio.tsx'
 import { Nascimento, Viveiro } from './quintal/Viveiro.tsx'
 
-type Tela = null | 'aves' | 'mercado' | 'voadeira' | 'escuta' | Destino | { roda: string } | { sitio: string } | { campeoes: string } | { anilha: string } | { batizar: string; volta: Tela }
+type Tela = null | 'aves' | 'mercado' | 'voadeira' | 'escuta' | Destino | { roda: string } | { sitio: string } | { campeoes: string } | { anilha: string } | { classico: string } | { batizar: string; volta: Tela }
 const ABA_DE: Record<'mercado' | 'vender' | 'leilao', Aba> = { mercado: 'comprar', vender: 'vender', leilao: 'leilao' }
 const outra = () => novaCarreira(Math.random().toString(36).slice(2, 10))
 const temTorneioEm = (e: Estado) => podemIr(e).length > 0
@@ -61,7 +63,7 @@ export function App() {
     return () => clearTimeout(id)
   }, [aviso])
 
-  const temTorneio = temTorneioEm(estado) || minhasNosCampeoes(estado).length > 0 || minhasNaAnilha(estado).length > 0
+  const temTorneio = temTorneioEm(estado) || minhasNosCampeoes(estado).length > 0 || minhasNaAnilha(estado).length > 0 || podemApresentar(estado).length > 0
   const tentar = (r: Estado | string, ok: string) => {
     if (typeof r === 'string') {
       setAviso(r)
@@ -111,7 +113,7 @@ export function App() {
   }
   const seguir = () => (temTorneio ? setTela('inscricao') : avancar())
 
-  const achar = (chave: 'ficha' | 'roda' | 'sitio' | 'campeoes' | 'anilha' | 'batizar') => {
+  const achar = (chave: 'ficha' | 'roda' | 'sitio' | 'campeoes' | 'anilha' | 'batizar' | 'classico') => {
     const id = tela && typeof tela === 'object' && chave in tela ? (tela as Record<string, string>)[chave] : undefined
     return id ? estado.aves.find((a) => a.id === id) : undefined
   }
@@ -120,6 +122,7 @@ export function App() {
   const noSitio = achar('sitio')
   const nosCampeoes = achar('campeoes')
   const naAnilha = achar('anilha')
+  const noClassico = achar('classico')
   const recemChegada = achar('batizar')
   const voltar = () => setTela(tela && typeof tela === 'object' && 'batizar' in tela ? tela.volta : null)
   const berco = tela && typeof tela === 'object' && 'nascimento' in tela ? estado.ninhadas.find((n) => n.id === tela.nascimento) : undefined
@@ -193,7 +196,7 @@ export function App() {
           {tela === 'escuta' && <Obra qual="cabine" estado={estado} aoComecar={() => reformar('cabine')} />}
         </Janela>
       )}
-      {tela === 'inscricao' && <Janela titulo="Dia de torneio" aoFechar={fechar}><Inscricao estado={estado} aoLevar={(a) => setTela({ roda: a.id })} aoIrAosCampeoes={(a) => setTela({ campeoes: a.id })} aoIrAnilha={(a) => setTela({ anilha: a.id })} aoPular={() => { setTela(null); avancar() }} /></Janela>}
+      {tela === 'inscricao' && <Janela titulo="Dia de torneio" aoFechar={fechar}><Inscricao estado={estado} aoLevar={(a) => setTela({ roda: a.id })} aoIrAosCampeoes={(a) => setTela({ campeoes: a.id })} aoIrAnilha={(a) => setTela({ anilha: a.id })} classico={ehClassico(estado.semana) && estado.sitio && <InscricaoClassica estado={estado} aoIr={(a) => setTela({ classico: a.id })} />} aoPular={() => { setTela(null); avancar() }} /></Janela>}
       {tela === 'ranking' && <Janela titulo="Ranking da temporada" aoFechar={fechar}><Ranking estado={estado} /></Janela>}
       {tela === 'oficina' && <Janela titulo="Oficina" aoFechar={fechar}><Oficina estado={estado} aoMudar={tentar} aoReformar={() => reformar('oficina')} /></Janela>}
       {tela === 'convite' && <Janela titulo="Proposta no portão" aoFechar={fechar}><ConviteDoSitio estado={estado} aoMudar={tentar} aoIr={(a) => setTela({ sitio: a.id })} aoRecusar={() => { setEstado(recusarConvite(estado)); fechar(); setAviso('Convite recusado') }} /></Janela>}
@@ -220,6 +223,7 @@ export function App() {
                 cd === 'nenhum'
                   ? setEstado(mudarAve(estado, ficha.id, (x) => ({ ...x, professor: cd })))
                   : tentar(comprarCd(estado, ficha, cd), `${ficha.nome} vai ouvir o CD`),
+              aoEscolherDialeto: (d) => setEstado(mudarAve(estado, ficha.id, (x) => ({ ...x, escola: d }))),
               aoEscolherMestre: (id) => tentar(escolherMestre(estado, ficha.id, id), `Aulas para ${ficha.nome} todas as tardes`),
             }}
           />
@@ -296,6 +300,19 @@ export function App() {
             setEstado(fecharAnilha(mudarAve(estado, naAnilha.id, (a) => preparar(a, f.preparo ?? 'nada')), naAnilha, f.posicao))
             setTela(null)
             setFalas([voltaDaAnilha(naAnilha.nome, f.posicao)])
+          }}
+        />
+      )}
+      {noClassico && img && (
+        <CantoClassico
+          img={img}
+          estado={estado}
+          ave={noClassico}
+          aoVoltar={() => setTela('inscricao')}
+          aoFim={(e, posicao, nota) => {
+            setEstado(e)
+            setTela(null)
+            setFalas([voltaDoClassico(noClassico.nome, posicao, nota)])
           }}
         />
       )}
