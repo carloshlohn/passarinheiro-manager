@@ -132,7 +132,7 @@ test('ranking e metas abrem pelo caderno', () => {
 })
 
 test('proposta de patrocínio vira contrato', () => {
-  gravar({ ...novaCarreira('p'), semana: 26, reputacao: 30 })
+  gravar({ ...novaCarreira('p'), semana: 26, reputacao: 30, avisos: ['licenca'] })
   render(<App />)
   clicar('Ir ao torneio')
   clicar(/Seguir sem competir/)
@@ -157,4 +157,20 @@ test('oficina: do fim de semana à gaiola vendida', async () => {
   clicar(/^Vender por/)
   expect(carregar()!.bancada).toMatchObject({ prontas: [], vendidas: 1 })
   expect(carregar()!.metas).toContain('gaiola')
+})
+
+test('mercado: contratar, disputar um lote e ver o lote sair', () => {
+  gravar({ ...novaCarreira('merc'), ano: 2, semana: 14, dinheiro: 90000, reputacao: 9 })
+  render(<App />)
+  clicar(/^Mercado/)
+  clicar('Equipe')
+  clicar(/Contratar por R\$ 40/)
+  expect(carregar()!.equipe).toEqual(['tratador'])
+  clicar('Leilão')
+  const quantos = screen.getAllByRole('button', { name: /^Disputar/ }).length
+  clicar(/^Disputar/)
+  while (!screen.queryByRole('button', { name: /^Pagar e levar/ })) clicar(/^Dar R/)
+  clicar(/^Pagar e levar/)
+  expect(carregar()).toMatchObject({ arremates: 1 })
+  expect(screen.getAllByRole('button', { name: /^Disputar/ })).toHaveLength(quantos - 1)
 })

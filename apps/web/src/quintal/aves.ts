@@ -37,7 +37,7 @@ export interface Ave {
 }
 /** O que fica de quem saiu do quintal: serve ao pedigree. */
 export type Lembranca = Pick<Ave, 'id' | 'nome' | 'especie' | 'sexo' | 'pai' | 'mae' | 'paiId' | 'maeId' | 'consanguinidade'> & {
-  destino: 'doada' | 'aposentada'
+  destino: 'doada' | 'aposentada' | 'vendida'
 }
 
 export const ESPECIES: Record<Especie, string> = { coleiro: 'Coleiro', trinca: 'Trinca-ferro' }
@@ -127,6 +127,9 @@ export const iniciais = (hoje: number): Ave[] =>
     },
   ] satisfies Base[]).map((b) => deFora(b, hoje))
 
+/** Preço em reais para um valor geral de 0 a 100. */
+export const precoPorGeral = (geral: number, especie: Especie) => 60 * 1.07 ** geral * (especie === 'trinca' ? 1.2 : 1)
+
 export interface Oferta {
   preco: number
   ave: Ave
@@ -168,15 +171,16 @@ const PRIMEIRO_ANO: { preco: number; base: Base }[] = [
 const MACHOS = ['Corisco', 'Violeiro', 'Sabre', 'Topázio', 'Fandango', 'Seresteiro', 'Cometa', 'Baião']
 const FEMEAS = ['Garoa', 'Neblina', 'Canela', 'Graúna', 'Pimenta', 'Cascata', 'Brisa', 'Alvorada']
 
-/** O mural se renova a cada temporada, e a qualidade acompanha a reputação do começo dela. */
+/** O mural se renova a cada três meses, e a qualidade acompanha a reputação do começo dela. */
 export function ofertas(e: Estado): Oferta[] {
-  const hoje = e.ano * 48 + 1
+  const trimestre = Math.floor((e.semana - 1) / 12)
+  const hoje = e.ano * 48 + 1 + (e.ano === 1 ? 0 : trimestre * 12)
   const todas =
     e.ano === 1
       ? PRIMEIRO_ANO.map(({ preco, base }) => ({ preco, ave: deFora(base, hoje) }))
       : (['coleiro', 'trinca'] as const).flatMap((especie) =>
           (['macho', 'femea'] as const).map((sexo): Oferta => {
-            const s = criarSorteio(e.semente, 'mural', e.ano, especie, sexo)
+            const s = criarSorteio(e.semente, 'mural', e.ano, trimestre, especie, sexo)
             const sortear = (m: number, d: number) => Math.round(Math.min(90, Math.max(20, s.normal(m, d))))
             const potencial = {} as Atributos
             const atributos = {} as Atributos
@@ -188,10 +192,10 @@ export function ofertas(e: Estado): Oferta[] {
             const estimado = sexo === 'macho' ? (geral + CAMPOS.reduce((t, c) => t + atributos[c], 0) / 5) / 2 : geral * 0.8
             const nomes = sexo === 'macho' ? MACHOS : FEMEAS
             return {
-              preco: Math.round((60 * 1.07 ** estimado * (especie === 'trinca' ? 1.2 : 1)) / 10) * 10,
+              preco: Math.round(precoPorGeral(estimado, especie) / 10) * 10,
               ave: deFora(
                 {
-                  id: `mural-${e.ano}-${especie}-${sexo}`, nome: nomes[s.inteiro(nomes.length)]!, especie, sexo,
+                  id: `mural-${e.ano}-${trimestre}-${especie}-${sexo}`, nome: nomes[s.inteiro(nomes.length)]!, especie, sexo,
                   anos: 1 + s.inteiro(3), pai: 'De outro criadouro', mae: 'De outro criadouro',
                   nota: 'Anilha e nota em dia.', potencial, ...(sexo === 'macho' && { atributos }),
                   estados: { forma: 60, energia: 88, fogo: sexo === 'macho' ? 52 : 0 }, plano: ['descanso', 'descanso'],

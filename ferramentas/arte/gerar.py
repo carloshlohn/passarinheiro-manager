@@ -30,3 +30,6 @@ for q in(1,2,3):
     for e in('coleiro','trinca'):s(f'ninho-{e}-{q}',n.ninho(q,e))
 s('mini-ovos',grade(n.MINI_OVOS,n.P));s('mini-ninhego',lado(*(grade(t,n.P) for t in n.MINI_FILHOTES)))
 s('mini-filhote',lado(*(np.array(Image.fromarray(n.filhote(b)).resize((14,12),Image.NEAREST)) for b in(0,1))))
+import gente
+for k in gente.G:s(f'gente-{k}',lado(gente.pessoa(k,0),gente.pessoa(k,1)))
+s('placa-licenca',gente.licenca())

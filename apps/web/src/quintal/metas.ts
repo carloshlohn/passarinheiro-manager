@@ -47,10 +47,15 @@ export const METAS: readonly Meta[] = [
     feita: (e) => e.aves.some((a) => idade(a, e) >= ADULTA && [a.paiId, a.maeId].some((id) => id && cria(e, id))),
   },
   { id: 'mestre', texto: 'Faça uma gaiola de exposição', premio: 1000, feita: (e) => e.bancada.prontas.some((g) => g.modelo === 'exposicao') },
+  { id: 'leilao', texto: 'Arremate uma ave em leilão', premio: 500, feita: (e) => e.arremates > 0 },
+  { id: 'licenca', texto: 'Tire a licença comercial', premio: 1500, feita: (e) => e.licenca?.semanas === 0 },
+  { id: 'vendas', texto: 'Venda 5 aves da sua criação', premio: 1500, feita: (e) => e.vendas >= 5 },
+  { id: 'equipe', texto: 'Tenha 3 pessoas trabalhando com você', premio: 1000, feita: (e) => e.equipe.length >= 3 },
   { id: 'reforma-3', texto: 'Leve uma construção ao nível 3', premio: 1500, feita: (e) => Object.values(e.obras).some((o) => o.nivel === 3) },
   { id: 'estadual-vitoria', texto: 'Vença uma etapa do Estadual', premio: 2500, feita: (e) => algum(e, (r) => ate(1)(r) && r.divisao === 'estadual') },
   { id: 'dois', texto: 'Tenha coleiro e trinca no Estadual ao mesmo tempo', premio: 2500, feita: (e) => Object.values(e.divisao).every((d) => d === 'estadual') },
   { id: 'quintal', texto: 'Leve todas as construções ao nível 2', premio: 4000, feita: (e) => Object.values(e.obras).every((o) => o.nivel >= 2) },
+  { id: 'vendas-30', texto: 'Venda 30 aves da sua criação', premio: 5000, feita: (e) => e.vendas >= 30 },
   { id: 'campeao', texto: 'Seja campeão estadual', premio: 6000, feita: (e) => e.titulos.some((t) => t.tipo === 'criadouro' && t.divisao === 'estadual') },
 ]
 

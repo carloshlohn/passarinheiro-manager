@@ -9,6 +9,7 @@ import {
   DIVISOES, ESPECIES_DA_LIGA, EU, custoDaEtapa, etapaSemMim, fecharLiga, novaLiga, registrarEtapa, tabelaVazia,
   type Divisao, type Inscrita, type Rival, type Tabela, type Titulo,
 } from './liga.ts'
+import { EQUIPE, LICENCA, andarNegocio, licenciado, type Anuncio, type Papel } from './negocio.ts'
 import { andarEncomendas, bancadaVazia, passarFolga, type Bancada, type Encomenda, type Folga } from './oficina.ts'
 import { contarParaContrato, proposta, type Contrato } from './patrocinio.ts'
 
@@ -29,7 +30,7 @@ export interface Resultado {
   pontos: number
 }
 export interface Estado {
-  versao: 4
+  versao: 5
   semente: string
   ano: number
   /** Semana do ano, de 1 a 48. O ano começa em fevereiro. */
@@ -61,6 +62,17 @@ export interface Estado {
   bancada: Bancada
   encomendas: Encomenda[]
   encomendasEntregues: number
+  /** Semanas que faltam para a licença sair; zero quando já vale. */
+  licenca: { semanas: number } | null
+  anuncios: Anuncio[]
+  vendasDoAno: number
+  vendas: number
+  arremates: number
+  equipe: Papel[]
+  /** Avisos que só aparecem uma vez na carreira. */
+  avisos: string[]
+  /** Semanas seguidas com saldo negativo. */
+  noVermelho: number
 }
 
 export const MESES = ['Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro', 'Janeiro']
@@ -105,10 +117,22 @@ const semOficina = () => ({
   encomendasEntregues: 0,
 })
 
+const semNegocio = () => ({
+  licenca: null as Estado['licenca'],
+  anuncios: [] as Anuncio[],
+  vendasDoAno: 0,
+  vendas: 0,
+  arremates: 0,
+  equipe: [] as Papel[],
+  avisos: [] as string[],
+  noVermelho: 0,
+})
+
 export const novaCarreira = (semente: string): Estado => ({
   ...semLiga(semente),
   ...semOficina(),
-  versao: 4,
+  ...semNegocio(),
+  versao: 5,
   semente,
   ano: 1,
   semana: 21,
@@ -147,6 +171,8 @@ export function contasDaSemana(e: Estado) {
     ['Casa e criadouro', -150 - 20 * obras],
     [`Trato de ${aves.length} aves`, -aves.reduce((s, a) => s + trato(a), 0)],
     ...(e.patrocinio ? [[e.patrocinio.marca, e.patrocinio.semanal] as [string, number]] : []),
+    ...(licenciado(e) ? [['Licença comercial', -LICENCA.semanal] as [string, number]] : []),
+    ...e.equipe.map((p): [string, number] => [`${EQUIPE[p].nome}, ${EQUIPE[p].oficio.toLowerCase()}`, -EQUIPE[p].salario]),
   ]
   return { linhas, sobra: linhas.reduce((s, [, v]) => s + v, 0) }
 }
@@ -170,9 +196,12 @@ function semanaDaAve(a: Ave, e: Estado): Ave {
   }
   if (emMuda(a, e)) return semanaDeMuda(a)
   if (noNinho(a, e)) return treinarSemana(a, ['descanso', 'descanso'])
+  const treinador = e.equipe.includes('treinador') ? 1.2 : 1
   const instalacoes = {
-    voadeira: GANHO_OBRA[e.obras.voadeira.nivel],
-    escuta: GANHO_OBRA[e.obras.escuta.nivel],
+    voadeira: GANHO_OBRA[e.obras.voadeira.nivel] * treinador,
+    escuta: GANHO_OBRA[e.obras.escuta.nivel] * treinador,
+    passeio: treinador,
+    parelha: treinador,
   }
   // Sem aluno, o turno de professor vira descanso.
   const plano = a.plano.map((t) => (t === 'professor' && !ensina(a, e) ? 'descanso' : t)) as Ave['plano']
@@ -181,7 +210,7 @@ function semanaDaAve(a: Ave, e: Estado): Ave {
 }
 
 const APOSENTA = { coleiro: 10, trinca: 13 }
-const AUGE = { coleiro: 6, trinca: 8 }
+export const AUGE = { coleiro: 6, trinca: 8 }
 
 /** Primeiro de fevereiro: quem já deu o que tinha se aposenta, e as adultas entram na muda. */
 function virarAno(antes: Estado): { estado: Estado; eventos: Evento[] } {
@@ -192,6 +221,7 @@ function virarAno(antes: Estado): { estado: Estado; eventos: Evento[] } {
   const e: Estado = {
     ...liga.estado,
     ano: antes.ano,
+    vendasDoAno: 0,
     patrocinio: null,
     reputacao: Math.max(0, liga.estado.reputacao - (falhou ? 3 : 0)),
   }
@@ -245,7 +275,7 @@ export function avancarSemana(atual: Estado): { estado: Estado; eventos: Evento[
     semana: virou ? 1 : antes.semana + 1,
   }
   const eventos: Evento[] = [...folga.eventos]
-  for (const passo of [...(virou ? [virarAno] : []), andarNinhadas, crescer, andarEncomendas]) {
+  for (const passo of [...(virou ? [virarAno] : []), andarNinhadas, crescer, andarNegocio, andarEncomendas]) {
     const r = passo(estado)
     estado = r.estado
     eventos.push(...r.eventos)
@@ -299,8 +329,14 @@ export function doar(e: Estado, id: string): Estado | string {
   if (!a) return 'Essa ave já saiu do quintal.'
   if (criando(a, e)) return `${a.nome} está com ninhada em andamento.`
   if (noQuintal(e).length <= 1) return 'É a sua última ave.'
-  return { ...e, aves: e.aves.filter((x) => x.id !== id), arquivo: [...e.arquivo, lembrar(a, 'doada')] }
+  return tirarDoQuintal(e, id, 'doada')
 }
+export const tirarDoQuintal = (e: Estado, id: string, destino: 'doada' | 'vendida'): Estado => ({
+  ...e,
+  aves: e.aves.filter((x) => x.id !== id),
+  anuncios: e.anuncios.filter((x) => x.aveId !== id),
+  arquivo: [...e.arquivo, ...e.aves.filter((x) => x.id === id).map((a) => lembrar(a, destino))],
+})
 
 export interface FimDeTorneio {
   posicao: number | null
@@ -366,12 +402,16 @@ interface EstadoV1 {
   resultados: Omit<Resultado, 'ano' | 'aveId' | 'especie' | 'divisao'>[]
   comprados: string[]
 }
+/** Quarta versão: já tinha oficina, ainda sem licença, vendas e equipe. */
+type EstadoV4 = Omit<Estado, 'versao' | keyof ReturnType<typeof semNegocio>> & { versao: 4 }
+const daV4 = (v: EstadoV4): Estado => ({ ...v, ...semNegocio(), versao: 5 })
+
 /** Terceira versão: já tinha liga, ainda sem oficina. */
-type EstadoV3 = Omit<Estado, 'versao' | 'obras' | keyof ReturnType<typeof semOficina>> & {
+type EstadoV3 = Omit<EstadoV4, 'versao' | 'obras' | keyof ReturnType<typeof semOficina>> & {
   versao: 3
   obras: Omit<Estado['obras'], 'oficina'>
 }
-const daV3 = (v: EstadoV3): Estado => ({ ...v, ...semOficina(), versao: 4, obras: { ...semObras(), ...v.obras } })
+const daV3 = (v: EstadoV3): Estado => daV4({ ...v, ...semOficina(), versao: 4, obras: { ...semObras(), ...v.obras } })
 
 /** Segunda versão: já tinha cruza, ainda sem liga. */
 type EstadoV2 = Omit<EstadoV3, 'versao' | 'resultados' | keyof ReturnType<typeof semLiga>> & {
@@ -418,10 +458,10 @@ function daV2(v: EstadoV2): Estado {
 
 export function carregar(): Estado | null {
   try {
-    const e = JSON.parse(localStorage.getItem(CHAVE) ?? 'null') as Estado | EstadoV1 | EstadoV2 | EstadoV3 | null
+    const e = JSON.parse(localStorage.getItem(CHAVE) ?? 'null') as Estado | EstadoV1 | EstadoV2 | EstadoV3 | EstadoV4 | null
     if (!e || !Array.isArray(e.aves)) return null
     if (e.versao === 1) return daV2(daV1(e))
-    return e.versao === 2 ? daV2(e) : e.versao === 3 ? daV3(e) : e.versao === 4 ? e : null
+    return e.versao === 2 ? daV2(e) : e.versao === 3 ? daV3(e) : e.versao === 4 ? daV4(e) : e.versao === 5 ? e : null
   } catch {
     return null
   }

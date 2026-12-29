@@ -129,7 +129,7 @@ test('save da versão anterior é convertido sem perder nada', () => {
   }
   localStorage.setItem('passarinheiro.carreira', JSON.stringify(v1))
   const s = carregar()!
-  expect(s).toMatchObject({ versao: 4, ano: 1, semana: 30, dinheiro: 1234, comprados: ['pingo'] })
+  expect(s).toMatchObject({ versao: 5, ano: 1, semana: 30, dinheiro: 1234, comprados: ['pingo'] })
   expect(s.obras).toMatchObject({ voadeira: { nivel: 1 }, escuta: { semanas: 1 }, viveiro: { nivel: 0 } })
   expect(s.resultados[0]).toMatchObject({ ano: 1, aveId: 'faisca', pontos: 29 })
   expect(varias(s, 20).ano).toBe(2)

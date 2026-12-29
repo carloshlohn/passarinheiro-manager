@@ -544,7 +544,7 @@ O motor roda igual em Node. As tabelas migram para Postgres. Uma liga entre amig
 **29/12/2026, progressão aprovada.** O jogo é longo, com cinco fases de carreira: Quintal; Conhecido no bairro (patrocínio, encomendas, funcionário, roda clandestina); Criador de nome (Estadual, licença, venda); Criadouro (sítio, equipe, curió e bicudo); Lenda (Nacional, Campeões, sediar torneio, Mural da Fama). Ordem das entregas:
 1. Ranking, rivais fixos, Estadual, patrocínio e metas do avô. **Feita.**
 2. Oficina de gaiolas, bicos, encomendas e reformas em 3 níveis que mudam o desenho do quintal. **Feita.**
-3. Licença, venda, leilão e funcionários.
+3. Licença, venda, leilão e funcionários. **Feita.**
 4. Roda clandestina e fiscalização.
 5. Curió, bicudo, sítio, Nacional e Campeões.
 
@@ -555,6 +555,10 @@ Medido em 25 carreiras automáticas de 12 anos: nenhuma travou; 20 chegaram ao E
 Como ficou a entrega 2: o jogador tem um fim de semana por semana e escolhe entre cuidar das aves (+4 de energia), fazer um bico (R$ 90 a 160) ou trabalhar na oficina. São três modelos de gaiola, cinco níveis de mão e três qualidades. As encomendas são de gaiolas, de apresentação (ave com média mínima) e de gravação de CD (canto mínimo); perder um prazo aceito custa 1 de reputação. Encomenda de filhote fica para a entrega 3, com a licença. As seis reformas têm 3 níveis, por R$ 1.500, 5.000 e 15.000, e cada uma muda o desenho da construção. Diferenças em relação à tabela 4.7: o viveiro aceita 1, 2, 3 e 4 casais; a cabine acelera o aprendizado (30%, 45% e 60%) em vez de limitar vagas; nutrição e veterinário ainda não existem. Save na versão 4.
 
 Medido em 25 carreiras automáticas de 12 anos, com oficina e reformas: nenhuma travou, e o saldo fica entre R$ 3 mil e R$ 10 mil o tempo todo, com R$ 3.600 a 10.800 por ano em obras. Ao fim do 12º ano ainda faltava reformar.
+
+Como ficou a entrega 3: a licença comercial pede reputação 10 e R$ 5.000, demora 8 semanas e custa R$ 80 por semana (a seção 4.8 dizia 40, R$ 12.000 e R$ 250, valores que as simulações mostraram fora de alcance). Vende-se só ave nascida no criadouro, em três faixas de preço; até 2 anúncios, ou 4 com a vendedora. Encomendas novas: ave com potencial mínimo, com prazo de 16 a 39 semanas, e cruza com macho de pódio. Leilão em maio, agosto e dezembro, com lances contra um rival de limite oculto. Equipe: tratador (R$ 40), ajudante (R$ 60), treinador (R$ 80) e vendedora (R$ 60) por semana. O mural passa a se renovar a cada 12 semanas a partir do 2º ano. Saldo negativo dispensa a equipe e, na 4ª semana seguida, a família cobre a dívida e a reputação cai 5. Ainda não existem: troca de ave por ave com rivais e venda de ave própria em leilão. Save na versão 5.
+
+Medido em 25 carreiras automáticas de 12 anos com tudo ligado: nenhuma travou; todas tiraram a licença, em geral no 5º ano; as vendas crescem de cerca de R$ 2 mil no 3º ano para R$ 15 a 20 mil no 12º, sem passar da soma das outras receitas.
 
 Cada fase termina com algo que se pode jogar ou medir.
 

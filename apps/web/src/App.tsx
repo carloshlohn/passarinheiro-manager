@@ -9,14 +9,17 @@ import { carregarImagens, type Imagens } from './quintal/imagens.ts'
 import { Metas, Ranking, Resumo } from './quintal/Liga.tsx'
 import { cumprirMetas } from './quintal/metas.ts'
 import { Oficina } from './quintal/Oficina.tsx'
+import { Negocio, type Aba } from './quintal/Negocio.tsx'
+import { lotes, temLeilao } from './quintal/negocio.ts'
 import { Papo } from './quintal/Papo.tsx'
 import { Icone, Janela } from './quintal/pecas.tsx'
 import { ABERTURA, CACHORRO, avo, cenaDaSemana, conselho, falaDoEvento, valdir, voltaDaRoda, type Destino, type Fala } from './quintal/roteiro.ts'
-import { Caderno, Contas, Ficha, Mercado, Obra } from './quintal/Telas.tsx'
+import { Caderno, Contas, Ficha, Obra } from './quintal/Telas.tsx'
 import { Inscricao, Torneio } from './quintal/Torneio.tsx'
 import { Nascimento, Viveiro } from './quintal/Viveiro.tsx'
 
 type Tela = null | 'aves' | 'mercado' | 'voadeira' | 'escuta' | Destino | { roda: string }
+const ABA_DE: Record<'mercado' | 'vender' | 'leilao', Aba> = { mercado: 'comprar', vender: 'vender', leilao: 'leilao' }
 const outra = () => novaCarreira(Math.random().toString(36).slice(2, 10))
 const temTorneioEm = (e: Estado) => podemIr(e).length > 0
 
@@ -65,6 +68,7 @@ export function App() {
       setFalas([{ ...c, opcoes: [...c.opcoes, { texto: 'O que falta fazer?', abre: 'metas' }] }])
     }
     else if (l === 'cachorro') setFalas([CACHORRO])
+    else if (l === 'mercado') setTela(temLeilao(estado) && lotes(estado).length ? 'leilao' : 'mercado')
     else if (l !== 'torneio') setTela(l)
     else if (temTorneio) setTela('inscricao')
     else setFalas([avo(`Próxima etapa: ${proximaEtapa(estado).toLowerCase()}. Até lá, treino e descanso.`)])
@@ -111,7 +115,7 @@ export function App() {
         <p><Icone nome="estrela" /><span><b>{Math.floor(estado.reputacao)}</b><small>Reputação</small></span></p>
       </header>
       <main>
-        {img ? <Cena img={img} estado={estado} aoIr={ir} alertas={[...(temTorneio ? ['torneio' as const] : []), ...(temCasal(estado) ? ['viveiro' as const] : []), ...(estado.encomendas.some((x) => !x.aceita) ? ['oficina' as const] : [])]} /> : <div className="cena" />}
+        {img ? <Cena img={img} estado={estado} aoIr={ir} alertas={[...(temTorneio ? ['torneio' as const] : []), ...(temCasal(estado) ? ['viveiro' as const] : []), ...(estado.encomendas.some((x) => !x.aceita) ? ['oficina' as const] : []), ...(temLeilao(estado) && lotes(estado).length ? ['mercado' as const] : [])]} /> : <div className="cena" />}
         <aside>
           <h2>Caderno da semana</h2>
           <Caderno estado={estado} aoAbrir={(id) => setTela({ ficha: id })} />
@@ -145,7 +149,7 @@ export function App() {
 
       {tela === 'aves' && <Janela titulo="Suas aves" aoFechar={fechar}><Caderno estado={estado} aoAbrir={(id) => setTela({ ficha: id })} /></Janela>}
       {tela === 'casa' && <Janela titulo="Casa e contas" aoFechar={fechar}><Contas estado={estado} aoRecomecar={() => { setEstado(outra()); setTela(null); setFalas([ABERTURA]) }} aoReformar={reformar} /></Janela>}
-      {tela === 'mercado' && <Janela titulo="Mercado de criadores" aoFechar={fechar}><Mercado estado={estado} aoComprar={(o) => tentar(comprar(estado, o), `${o.ave.nome} chegou ao quintal`)} /></Janela>}
+      {(tela === 'mercado' || tela === 'vender' || tela === 'leilao') && <Janela titulo="Mercado" aoFechar={fechar}><Negocio estado={estado} inicio={ABA_DE[tela]} aoMudar={tentar} aoComprar={(o) => tentar(comprar(estado, o), `${o.ave.nome} chegou ao quintal`)} /></Janela>}
       {(tela === 'voadeira' || tela === 'escuta') && (
         <Janela titulo={tela === 'voadeira' ? 'Voadeira' : 'Sala de escuta'} aoFechar={fechar}>
           <Obra qual={tela} estado={estado} aoComecar={() => reformar(tela)} />

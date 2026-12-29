@@ -14,7 +14,7 @@ export const NOMES: Record<Quem, string> = {
   locutor: 'Edmilson, locutor',
   valdir: 'Valdir, representante',
 }
-export type Destino = 'inscricao' | 'viveiro' | 'casa' | 'oficina' | 'ranking' | 'metas' | { nascimento: string } | { ficha: string }
+export type Destino = 'inscricao' | 'viveiro' | 'casa' | 'oficina' | 'mercado' | 'vender' | 'leilao' | 'ranking' | 'metas' | { nascimento: string } | { ficha: string }
 export interface Opcao {
   texto: string
   vai?: Fala
@@ -109,6 +109,18 @@ const eMais = (nomes: string[]) => nomes.join(', ').replace(/, ([^,]*)$/, ' e $1
 export function falaDoEvento(ev: Evento, e: Estado): Fala {
   const nome = (id: string) => [...e.aves, ...e.arquivo].find((a) => a.id === id)?.nome ?? 'a ave'
   switch (ev.tipo) {
+    case 'podeLicenca':
+      return avo('O pessoal já te conhece, e tem gente querendo comprar cria nossa. Mas vender sem papel é crime. Com a licença comercial, a gente vende de cabeça erguida.', { texto: 'Ver a licença', abre: 'vender' }, 'Vou juntar o dinheiro')
+    case 'licencaPronta':
+      return lucia('Saiu! Assinei como responsável técnica, e o criadouro agora é comercial. Pode vender o que nasce aqui e registrar até 35 filhotes por temporada.', { texto: 'Pôr uma ave à venda', abre: 'vender' }, 'Que notícia boa')
+    case 'vendida':
+      return avo(`${ev.nome} foi para a casa nova. O comprador pagou ${reais(ev.preco)} e prometeu mandar notícia.`, 'Boa sorte para ele')
+    case 'leilao':
+      return fala('locutor', 'Atenção, criadores! Leilão nesta semana, com três aves de linhagem premiada. Quem não vier, chora depois.', { texto: 'Ver os lotes', abre: 'leilao' }, 'Desta vez não')
+    case 'equipeSaiu':
+      return avo('Sem dinheiro para o salário, o pessoal teve que procurar outro serviço. Ninguém saiu de mal com a gente.', 'Eu chamo de volta quando der')
+    case 'familiaAjudou':
+      return avo('Um mês no vermelho não dá, filho. A família se juntou e cobriu a dívida. Mas a rua inteira ficou sabendo: perdemos 5 de reputação.', 'Vou pôr a casa em ordem')
     case 'gaiolaPronta': {
       const { modelo, qualidade } = ev.gaiola
       return avo(

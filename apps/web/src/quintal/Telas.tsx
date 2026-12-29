@@ -1,12 +1,12 @@
 import type { Atividade } from '@passarinheiro/motor'
 import { useState } from 'react'
 import {
-  CAMPOS, DESMAME, ESPECIES, arteDe, ehAdulta, emMuda, faixa, idade, noNinho, noQuintal, ofertas, textoDaIdade, textoDoSexo,
-  type Ave, type Campo, type Oferta,
+  CAMPOS, DESMAME, ESPECIES, arteDe, ehAdulta, emMuda, faixa, idade, noNinho, noQuintal, textoDaIdade, textoDoSexo,
+  type Ave, type Campo,
 } from './aves.ts'
 import { ensina, mestres } from './cruza.ts'
 import {
-  CUSTO_EXAME, CUSTO_OBRA, PRECO_DO_CD, contasDaSemana, daTemporada, numeroDaEtapa, reais, vagas,
+  CUSTO_EXAME, CUSTO_OBRA, PRECO_DO_CD, contasDaSemana, daTemporada, numeroDaEtapa, reais,
   type Estado, type Reforma,
 } from './estado.ts'
 import { DIVISOES } from './liga.ts'
@@ -24,7 +24,7 @@ export const ATIVIDADES: Record<Atividade, [nome: string, efeito: string]> = {
 export const ATRIBUTOS: Record<Campo, string> = {
   fibra: 'Fibra', ritmo: 'Ritmo', folego: 'Fôlego', regularidade: 'Regularidade', temperamento: 'Temperamento',
 }
-const descreve = (a: Ave, e: Estado) => `${ESPECIES[a.especie]}, ${textoDoSexo(a)}, ${textoDaIdade(a, e)}`
+export const descreve = (a: Ave, e: Estado) => `${ESPECIES[a.especie]}, ${textoDoSexo(a)}, ${textoDaIdade(a, e)}`
 
 /** O que a ave está fazendo nesta semana. */
 export function situacao(a: Ave, e: Estado): string {
@@ -249,31 +249,6 @@ export function Ficha({ ave, estado, acoes }: { ave: Ave; estado: Estado; acoes:
         {adulta && !parada && macho && !pode('parelha') && <small>Parelha pede outro macho adulto da mesma espécie no quintal.</small>}
       </div>
     </div>
-  )
-}
-
-export function Mercado({ estado, aoComprar }: { estado: Estado; aoComprar: (o: Oferta) => void }) {
-  const livres = ofertas(estado)
-  const cabem = vagas(estado)
-  return (
-    <>
-      <p>
-        Você tem {reais(estado.dinheiro)} e {Math.max(0, cabem - noQuintal(estado).length)} de {cabem} gaiolas livres. Todas as aves têm anilha e nota.
-      </p>
-      <div className="vitrine">
-        {livres.map((o) => (
-          <article key={o.ave.id}>
-            <Retrato ave={o.ave} estado={estado} />
-            <h3>{o.ave.nome}</h3>
-            <p>{descreve(o.ave, estado)}<br />{o.ave.nota}</p>
-            <button type="button" className="principal" onClick={() => aoComprar(o)}>
-              Comprar por {reais(o.preco)}
-            </button>
-          </article>
-        ))}
-        {!livres.length && <p>O mural está vazio. As ofertas se renovam em fevereiro.</p>}
-      </div>
-    </>
   )
 }
 

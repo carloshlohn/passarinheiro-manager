@@ -2,7 +2,7 @@ import { abs } from './aves.ts'
 import { reais, type Estado } from './estado.ts'
 import { url } from './imagens.ts'
 import {
-  MODELOS, QUALIDADES, aceitar, bicoDaSemana, comecarGaiola, dispensar, entregar, faltaParaSubirAMao, mudarFolga, nivelDaMao, quemAtende,
+  MODELOS, QUALIDADES, aceitar, bicoDaSemana, candidatas, comecarGaiola, dispensar, entregar, faltaParaSubirAMao, mudarFolga, nivelDaMao, quemAtende,
   textoDoPedido, valorDaGaiola, venderGaiola, type Encomenda, type Folga, type Modelo,
 } from './oficina.ts'
 import { Barra } from './pecas.tsx'
@@ -14,7 +14,8 @@ const MODELOS_EM_ORDEM = Object.keys(MODELOS) as Modelo[]
 function Cartao({ x, estado, aoMudar }: { x: Encomenda; estado: Estado; aoMudar: (r: Estado | string, ok: string) => void }) {
   const { pedido } = x
   const falta = x.prazo - abs(estado)
-  const quem = pedido.tipo === 'gaiola' ? null : quemAtende(estado, pedido)
+  const servem = pedido.tipo === 'ave' ? candidatas(estado, pedido) : []
+  const quem = pedido.tipo === 'gaiola' || pedido.tipo === 'ave' ? null : quemAtende(estado, pedido)
   const prontas = pedido.tipo === 'gaiola' ? estado.bancada.prontas.filter((g) => g.modelo === pedido.modelo).length : 0
   const pode = pedido.tipo === 'gaiola' ? prontas >= pedido.quantas : typeof quem === 'object'
   const mostrar = textoDoPedido(pedido)
@@ -27,13 +28,20 @@ function Cartao({ x, estado, aoMudar }: { x: Encomenda; estado: Estado; aoMudar:
         <small>
           {pedido.tipo === 'gaiola'
             ? `Prontas: ${Math.min(prontas, pedido.quantas)} de ${pedido.quantas}.`
+            : pedido.tipo === 'ave' ? (servem.length ? 'Escolha com cuidado: a ave vai embora de vez.' : 'Nenhuma cria sua serve ainda. Dá tempo de criar uma.')
             : typeof quem === 'string' ? quem : `${quem!.nome} dá conta. Gasta 12 de energia.`}
         </small>
       </p>
       <div className="fichas">
-        {x.aceita ? (
+        {x.aceita && pedido.tipo === 'ave' ? (
+          servem.slice(0, 4).map((a) => (
+            <button key={a.id} type="button" className="principal" onClick={() => confirm(`Entregar ${a.nome} para ${x.cliente}? Não tem volta.`) && aoMudar(entregar(estado, x.id, a.id), `${x.cliente} pagou ${reais(x.paga)}`)}>
+              Entregar {a.nome}
+            </button>
+          ))
+        ) : x.aceita ? (
           <button type="button" className="principal" disabled={!pode} onClick={() => aoMudar(entregar(estado, x.id), `${x.cliente} pagou ${reais(x.paga)}`)}>
-            {pedido.tipo === 'gaiola' ? 'Entregar' : pedido.tipo === 'gravacao' ? 'Gravar' : 'Levar para cantar'}
+            {pedido.tipo === 'gaiola' ? 'Entregar' : pedido.tipo === 'gravacao' ? 'Gravar' : pedido.tipo === 'cobertura' ? 'Juntar o casal' : 'Levar para cantar'}
           </button>
         ) : (
           <>

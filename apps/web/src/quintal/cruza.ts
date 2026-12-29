@@ -6,6 +6,7 @@ import {
   type Ave, type Campo,
 } from './aves.ts'
 import { mudarAve, type Estado } from './estado.ts'
+import { licenciado, type EventoDoNegocio } from './negocio.ts'
 import type { EventoDaOficina } from './oficina.ts'
 import type { FimDeTemporada } from './liga.ts'
 
@@ -22,6 +23,7 @@ export interface Ninhada {
 }
 export type Evento =
   | EventoDaOficina
+  | EventoDoNegocio
   | { tipo: 'ano' }
   | { tipo: 'temporada'; fim: FimDeTemporada }
   | { tipo: 'proposta'; marca: string }
@@ -38,7 +40,8 @@ export const ABRE_CRUZA = 29
 export const FECHA_CRUZA = 46
 export const NASCE = 3
 const FIM = 8
-export const LIMITE_DE_FILHOTES = 10
+/** Filhotes registrados por temporada: o amador para em 10, a licença abre até 35. */
+export const limiteDeFilhotes = (e: Estado) => (licenciado(e) ? 35 : 10)
 export const CUSTO_ANILHA = 20
 const REVELA = { coleiro: 28, trinca: ADULTA }
 const NINHADAS_POR_FEMEA = 2
@@ -70,7 +73,7 @@ export function juntarCasal(e: Estado, paiId: string, maeId: string): Estado | s
   if (ninhadasAtivas(e).length >= casaisPossiveis(e)) return 'O viveiro está ocupado.'
   const doAno = e.ninhadas.filter((n) => n.ano === e.ano)
   if (doAno.filter((n) => n.maeId === maeId).length >= NINHADAS_POR_FEMEA) return `${mae.nome} já criou duas vezes nesta temporada.`
-  if (doAno.reduce((s, n) => s + n.filhotes.length, 0) >= LIMITE_DE_FILHOTES) return 'O limite de filhotes registrados da temporada acabou.'
+  if (doAno.reduce((s, n) => s + n.filhotes.length, 0) >= limiteDeFilhotes(e)) return 'O limite de filhotes registrados da temporada acabou.'
   const ninhada: Ninhada = {
     id: `n${abs(e)}-${maeId}`, ano: e.ano, inicio: abs(e), especie: pai.especie, paiId, maeId, ovos: 0, filhotes: [],
   }

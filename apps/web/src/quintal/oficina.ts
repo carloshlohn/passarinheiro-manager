@@ -1,5 +1,6 @@
 import { criarSorteio, type Especie } from '@passarinheiro/motor'
-import { CAMPOS, ESPECIES, abs, ehAdulta, emMuda, noNinho, type Ave } from './aves.ts'
+import { CAMPOS, ESPECIES, abs, ehAdulta, emMuda, faixa, noNinho, precoPorGeral, type Ave, type Campo } from './aves.ts'
+import { licenciado, naoVende, referencia, vender } from './negocio.ts'
 import { mudarAve, reais, type Estado } from './estado.ts'
 
 /** O que o jogador faz no fim de semana. */
@@ -28,6 +29,8 @@ export type Pedido =
   | { tipo: 'gaiola'; modelo: Modelo; quantas: number }
   | { tipo: 'apresentacao'; especie: Especie; minimo: number }
   | { tipo: 'gravacao'; especie: Especie; minimo: number }
+  | { tipo: 'cobertura'; especie: Especie }
+  | { tipo: 'ave'; especie: Especie; sexo: Ave['sexo']; campo: Campo; minimo: number }
 export interface Encomenda {
   id: string
   cliente: string
@@ -89,19 +92,22 @@ export function venderGaiola(e: Estado, id: string): Estado | string {
 }
 
 /** O fim de semana do jogador, antes de a semana virar. */
-export function passarFolga(e: Estado): { estado: Estado; eventos: EventoDaOficina[] } {
-  if (e.folga === 'bico') return { estado: { ...e, dinheiro: e.dinheiro + bicoDaSemana(e).paga }, eventos: [] }
-  if (e.folga === 'aves') {
-    const aves = e.aves.map((a) =>
-      ehAdulta(a, e) ? { ...a, estados: { ...a.estados, energia: Math.min(100, a.estados.energia + 4) } } : a,
-    )
-    return { estado: { ...e, aves }, eventos: [] }
+export function passarFolga(antes: Estado): { estado: Estado; eventos: EventoDaOficina[] } {
+  let e = antes
+  if (e.folga === 'bico') e = { ...e, dinheiro: e.dinheiro + bicoDaSemana(e).paga }
+  const cuidado = (e.folga === 'aves' ? 4 : 0) + (e.equipe.includes('tratador') ? 3 : 0)
+  if (cuidado) {
+    e = { ...e, aves: e.aves.map((a) =>
+      ehAdulta(a, antes) ? { ...a, estados: { ...a.estados, energia: Math.min(100, a.estados.energia + cuidado) } } : a) }
   }
+  const jornada = (e.folga === 'oficina' ? 1 : 0) + (e.equipe.includes('ajudante') ? 0.5 : 0)
+  if (!jornada) return { estado: e, eventos: [] }
   const { emObra } = e.bancada
   if (!emObra) return { estado: e, eventos: [] }
   const m = MODELOS[emObra.modelo]
-  const progresso = emObra.progresso + PRESSA[e.obras.oficina.nivel]!
-  const feito = e.bancada.feito + 1
+  const progresso = emObra.progresso + jornada * PRESSA[e.obras.oficina.nivel]!
+  // só o trabalho do próprio jogador melhora a mão dele
+  const feito = e.bancada.feito + (e.folga === 'oficina' ? 1 : 0)
   if (progresso < m.trabalho) return { estado: { ...e, bancada: { ...e.bancada, feito, emObra: { ...emObra, progresso } } }, eventos: [] }
   const sorte = criarSorteio(e.semente, 'gaiola', abs(e)).uniforme() + 0.12 * (nivelDaMao(feito) - m.mao)
   const gaiola: Gaiola = { id: `g${abs(e)}`, modelo: emObra.modelo, qualidade: sorte > 0.95 ? 2 : sorte > 0.6 ? 1 : 0 }
@@ -127,6 +133,18 @@ function novaEncomenda(e: Estado): Encomenda | null {
   const sorte = s.uniforme()
   const especie: Especie = s.uniforme() < 0.5 ? 'coleiro' : 'trinca'
   const machos = e.aves.filter((a) => a.especie === especie && a.sexo === 'macho' && ehAdulta(a, e))
+  if (licenciado(e) && sorte < 0.45) {
+    const temPodio = machos.some((a) => e.resultados.some((r) => r.aveId === a.id && r.posicao !== null && r.posicao <= 3))
+    if (sorte < 0.12 && temPodio) return { ...base, pedido: { tipo: 'cobertura', especie }, paga: redondo(350 * fama + 25 * media(machos[0]!)), prazo: abs(e) + 5 }
+    const campo = CAMPOS[s.inteiro(CAMPOS.length)]!
+    const sexo = s.uniforme() < 0.6 ? 'macho' : 'femea'
+    const minimo = 50 + s.inteiro(16) + Math.round(e.reputacao / 10)
+    // paga acima da tabela, e o prazo dá tempo de criar um filhote de propósito
+    return {
+      ...base, pedido: { tipo: 'ave', especie, sexo, campo, minimo },
+      paga: redondo(precoPorGeral(minimo * 0.8, especie) * (1.4 + 0.4 * s.uniforme()) * fama), prazo: abs(e) + 16 + s.inteiro(24),
+    }
+  }
   if (sorte < 0.55 || !machos.length) {
     const mao = nivelDaMao(e.bancada.feito)
     const pode = (Object.keys(MODELOS) as Modelo[]).filter((m) => MODELOS[m].mao <= mao)
@@ -169,9 +187,14 @@ export const dispensar = (e: Estado, id: string): Estado => ({ ...e, encomendas:
 
 const CANSA = 12
 /** Quem dá nome ao criadouro é o passarinho, não a marcenaria. */
-const FAMA: Record<Pedido['tipo'], number> = { gaiola: 0.25, apresentacao: 1, gravacao: 1 }
+const FAMA: Record<Pedido['tipo'], number> = { gaiola: 0.25, apresentacao: 1, gravacao: 1, cobertura: 1, ave: 1 }
 /** Ave que atende ao pedido hoje, ou o motivo de não haver. */
-export function quemAtende(e: Estado, p: Exclude<Pedido, { tipo: 'gaiola' }>): Ave | string {
+export function quemAtende(e: Estado, p: Exclude<Pedido, { tipo: 'gaiola' | 'ave' }>): Ave | string {
+  if (p.tipo === 'cobertura') {
+    const campeoes = e.aves.filter((a) => a.especie === p.especie && e.resultados.some((r) => r.aveId === a.id && r.posicao !== null && r.posicao <= 3))
+    if (!campeoes.length) return 'Só serve macho seu que já subiu ao pódio.'
+    return campeoes.find((a) => !emMuda(a, e) && a.estados.energia >= 30) ?? `${campeoes[0]!.nome} precisa estar fora da muda e com energia 30 ou mais.`
+  }
   const valor = (a: Ave) => (p.tipo === 'gravacao' ? a.canto : media(a))
   const boas = e.aves
     .filter((a) => a.especie === p.especie && a.sexo === 'macho' && ehAdulta(a, e) && Math.round(valor(a)) >= p.minimo)
@@ -180,7 +203,13 @@ export function quemAtende(e: Estado, p: Exclude<Pedido, { tipo: 'gaiola' }>): A
   const livre = boas.find((a) => !emMuda(a, e) && !noNinho(a, e) && a.estados.energia >= 30)
   return livre ?? `${boas[0]!.nome} precisa estar fora da muda e com energia 30 ou mais.`
 }
-export function entregar(e: Estado, id: string): Estado | string {
+/** Aves suas que servem para o pedido, da mais barata para a mais valiosa. */
+export const candidatas = (e: Estado, p: Extract<Pedido, { tipo: 'ave' }>): Ave[] =>
+  e.aves
+    .filter((a) => a.especie === p.especie && a.sexoConhecido && a.sexo === p.sexo && !naoVende(a, e))
+    .filter((a) => (faixa(a, p.campo)[0] + faixa(a, p.campo)[1]) / 2 >= p.minimo)
+    .sort((a, b) => referencia(a, e) - referencia(b, e))
+export function entregar(e: Estado, id: string, aveId?: string): Estado | string {
   const x = e.encomendas.find((y) => y.id === id)
   if (!x?.aceita) return 'Aceite a encomenda primeiro.'
   let s: Estado
@@ -190,6 +219,10 @@ export function entregar(e: Estado, id: string): Estado | string {
     const levar = e.bancada.prontas.filter((g) => g.modelo === pedido.modelo).sort((a, b) => a.qualidade - b.qualidade).slice(0, pedido.quantas)
     if (levar.length < pedido.quantas) return `Faltam ${pedido.quantas - levar.length} para entregar.`
     s = { ...e, bancada: { ...e.bancada, vendidas: e.bancada.vendidas + levar.length, prontas: e.bancada.prontas.filter((g) => !levar.includes(g)) } }
+  } else if (pedido.tipo === 'ave') {
+    const ave = candidatas(e, pedido).find((a) => a.id === aveId)
+    if (!ave) return 'Escolha uma ave que sirva para o pedido.'
+    s = vender(e, ave.id, 0)
   } else {
     const ave = quemAtende(e, pedido)
     if (typeof ave === 'string') return ave
@@ -200,8 +233,13 @@ export function entregar(e: Estado, id: string): Estado | string {
   }
 }
 
+const NOME_DO_CAMPO: Record<Campo, string> = {
+  fibra: 'fibra', ritmo: 'ritmo', folego: 'fôlego', regularidade: 'regularidade', temperamento: 'temperamento',
+}
 export function textoDoPedido(p: Pedido): string {
   if (p.tipo === 'gaiola') return `${p.quantas} ${p.quantas > 1 ? MODELOS[p.modelo].nome.toLowerCase().replace('gaiola', 'gaiolas') : MODELOS[p.modelo].nome.toLowerCase()}`
   const especie = ESPECIES[p.especie].toLowerCase()
+  if (p.tipo === 'cobertura') return `cruzar uma fêmea com um ${especie} seu de pódio`
+  if (p.tipo === 'ave') return `um ${especie} ${p.sexo === 'macho' ? 'macho' : 'fêmea'} do seu criadouro, com potencial de ${NOME_DO_CAMPO[p.campo]} ${p.minimo} ou mais`
   return p.tipo === 'gravacao' ? `gravar um CD com ${especie} de canto ${p.minimo} ou mais` : `levar ${especie} com média ${p.minimo} ou mais para cantar na festa`
 }

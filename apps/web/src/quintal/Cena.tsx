@@ -3,6 +3,7 @@ import { abs, arteDe, noQuintal } from './aves.ts'
 import { NASCE, ninhadasAtivas } from './cruza.ts'
 import type { Estado, Reforma } from './estado.ts'
 import lugares from './arte/lugares.json'
+import type { Papel } from './negocio.ts'
 import type { Imagens } from './imagens.ts'
 
 const L = 480
@@ -40,6 +41,7 @@ function alturaDaPlaca(l: (typeof LUGARES)[number], e: Estado): number {
   if (l.id === 'voadeira' && nivel === 3) return 62
   return Math.min(l.placa!, topo - (l.id === 'escuta' && nivel! > 1 ? 14 : 7))
 }
+const POSTOS: Record<Papel, [number, number]> = { tratador: [150, 184], treinador: [200, 188], vendedor: [206, 216], ajudante: [350, 222] }
 const NINHOS = [123, 153, 93, 63]
 
 function pintar(g: CanvasRenderingContext2D, img: Imagens, e: Estado, t: number) {
@@ -75,6 +77,8 @@ function pintar(g: CanvasRenderingContext2D, img: Imagens, e: Estado, t: number)
     const [x, y] = poleiros[i]!
     s(`mini-${arteDe(a, e)}`, x, y, a.sexo === 'macho' ? canta(i + 3) : 0, 2)
   })
+  if (e.licenca?.semanas === 0) s('placa-licenca', 88, 154)
+  for (const p of e.equipe) s(`gente-${p}`, ...POSTOS[p], (t + POSTOS[p][0]) % 12 < 6 ? 0 : 1, 2)
   ninhadasAtivas(e).forEach((n, i) => {
     const y = NINHOS[i]!
     const semanas = abs(e) - n.inicio
