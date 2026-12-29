@@ -27,7 +27,7 @@ Requer Node 22.22.2 ou mais novo.
 ## Publicação
 
 Cada push na `main` testa e publica a página no GitHub Pages:
-https://carloshlohn.github.io/passarinheiro-manager/
+https://passarinheiro-manager.github.io/
 
 ### Alternativa: Cloudflare Pages
 
