@@ -170,3 +170,23 @@ test('na roda só entra ave da mesma espécie, em qualquer divisão', () => {
       expect(roda.every((x) => donos.get(x.dono)!.especie === especie && donos.get(x.dono)!.divisao === divisao)).toBe(true)
     }
 })
+
+test('coleiro no Nacional não abre o Nacional para o trinca do Bairro', () => {
+  const base = novaCarreira('niveis')
+  const e: Estado = { ...base, semana: 26, dinheiro: 9000, divisao: { ...base.divisao, coleiro: 'nacional', trinca: 'bairro' } }
+  const nivel = (id: string) => {
+    const donos = new Map(e.rivais.map((r) => [r.id, r]))
+    const t = montarTorneio(e.aves.find((a) => a.id === id)!, e)
+    return new Set(t.inscritas.filter((i) => i.dono !== EU).map((i) => donos.get(i.dono)!.divisao))
+  }
+  expect(nivel('faisca')).toEqual(new Set(['nacional']))
+  expect(nivel('trovao')).toEqual(new Set(['bairro']))
+  const s = competir(e, 'trovao')
+  expect(s.resultados.at(-1)).toMatchObject({ especie: 'trinca', divisao: 'bairro' })
+  expect(s.dinheiro).toBeGreaterThanOrEqual(e.dinheiro - DIVISOES.bairro.inscricao)
+  // e quando um sobe ou desce, o outro fica onde está
+  const virada = fecharLiga({ ...e, tabela: { ...e.tabela, trinca: { aves: {}, criadores: { [EU]: 999 } } } }).estado
+  expect(virada.divisao).toMatchObject({ coleiro: 'estadual', trinca: 'estadual' })
+  const soTrinca = fecharLiga({ ...e, divisao: { ...e.divisao, coleiro: 'bairro' }, tabela: { ...e.tabela, trinca: { aves: {}, criadores: { [EU]: 999 } } } }).estado
+  expect(soTrinca.divisao).toMatchObject({ coleiro: 'bairro', trinca: 'estadual' })
+})

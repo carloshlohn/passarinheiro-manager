@@ -4,13 +4,28 @@ import { ESPECIES, arteDe, marca, nomeDaEspecie, type Ave } from './aves.ts'
 import { numeroDaEtapa, podemIr, reais, type Estado, type FimDeTorneio } from './estado.ts'
 import type { Imagens } from './imagens.ts'
 import { Janela, Sprite } from './pecas.tsx'
-import { DIVISOES, EU, PREMIOS_DOS_CAMPEOES, campeonato, custoDaEtapa, especiesAbertas, minhaPosicao, minhasNosCampeoes } from './liga.ts'
+import { DIVISOES, EU, ORDEM, PREMIOS_DOS_CAMPEOES, campeonato, custoDaEtapa, especiesAbertas, minhaPosicao, minhasNosCampeoes, type Divisao } from './liga.ts'
 import { montarTorneio, type Prova } from './torneio.ts'
 
 const SEGUNDOS_POR_MINUTO = 6
 /** A fonte do jogo não distingue "º" de "o"; por isso as telas usam "°". */
 const PALCO = [320, 160] as const
 const GAIOLAS = [[12, 62], [114, 54], [216, 62]] as const
+
+/** Bairro, Estadual e Nacional: só a divisão conquistada pela espécie está aberta. */
+export function Escada({ divisao }: { divisao: Divisao }) {
+  const aqui = ORDEM.indexOf(divisao)
+  return (
+    <ol className="escada">
+      {ORDEM.map((d, i) => (
+        <li key={d} className={i === aqui ? 'aqui' : ''} aria-current={i === aqui || undefined}>
+          {DIVISOES[d].nome}
+          {i > aqui && <small> (fechado)</small>}
+        </li>
+      ))}
+    </ol>
+  )
+}
 
 export function Inscricao({ estado, aoLevar, aoIrAosCampeoes, aoPular }: {
   estado: Estado; aoLevar: (a: Ave) => void; aoIrAosCampeoes: (a: Ave) => void; aoPular: () => void
@@ -26,7 +41,7 @@ export function Inscricao({ estado, aoLevar, aoIrAosCampeoes, aoPular }: {
           <button type="button" className="principal" onClick={() => aoIrAosCampeoes(a)}>Levar {a.nome} aos Campeões</button>
         </div>
       ))}
-      <p>Coleiro só canta contra coleiro, trinca só contra trinca. Você pode levar uma ave a cada campeonato.</p>
+      <p>Coleiro só canta contra coleiro, trinca só contra trinca. Cada espécie sobe de divisão por conta própria: um coleiro no Nacional não leva o seu trinca junto.</p>
       {especiesAbertas(estado).map((especie) => {
         const divisao = estado.divisao[especie]
         const { nome, inscricao, viagem } = DIVISOES[divisao]
@@ -37,8 +52,9 @@ export function Inscricao({ estado, aoLevar, aoIrAosCampeoes, aoPular }: {
           <section key={especie} className="campeonato">
             <header>
               <h3>{campeonato(especie)}</h3>
+              <Escada divisao={divisao} />
               <p>
-                Divisão {nome}, etapa {numeroDaEtapa(estado.semana)}. {pontuei && `Você está em ${minhaPosicao(estado, especie)}°. `}
+                Seu {nomeDaEspecie(especie)} é nível {nome}. Etapa {numeroDaEtapa(estado.semana)}. {pontuei && `Você está em ${minhaPosicao(estado, especie)}°. `}
                 Inscrição {reais(inscricao)}{viagem > 0 && ` e viagem ${reais(viagem)}`}.
               </p>
             </header>
