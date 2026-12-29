@@ -158,3 +158,15 @@ test('save da segunda versão ganha a liga, com os pontos já feitos', () => {
   expect(gravar(s)).toBe(true)
   expect(carregar()).toEqual(s)
 })
+
+test('na roda só entra ave da mesma espécie, em qualquer divisão', () => {
+  for (const especie of ['coleiro', 'trinca', 'curio', 'bicudo'] as const)
+    for (const divisao of ['bairro', 'estadual', 'nacional'] as const) {
+      const base = novaCarreira('esp')
+      const e: Estado = { ...base, semana: 26, sitio: true, divisao: { ...base.divisao, [especie]: divisao } }
+      const donos = new Map(e.rivais.map((r) => [r.id, r]))
+      const roda = rivaisDaEtapa(e, especie)
+      expect(roda.length).toBeGreaterThan(20)
+      expect(roda.every((x) => donos.get(x.dono)!.especie === especie && donos.get(x.dono)!.divisao === divisao)).toBe(true)
+    }
+})

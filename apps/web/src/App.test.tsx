@@ -123,7 +123,8 @@ test('na muda dá para avançar até maio de uma vez', () => {
 test('ranking e metas abrem pelo caderno', () => {
   naSemana(28)
   render(<App />)
-  clicar(/^Ranking\s*Coleiro \d/)
+  clicar(/^Campeonatos/)
+  expect(screen.getAllByText(/Campeonato de Coleiro, divisão Bairro/).length).toBeGreaterThan(0)
   expect(screen.getByText(/Criadouro do Avô/)).toBeTruthy()
   expect(screen.getByText(/° Nestor Bico de Ouro/, { selector: 'td' })).toBeTruthy()
   clicar('Voltar')
@@ -207,4 +208,15 @@ test('levar a carreira: o código de um lugar abre no outro', async () => {
   clicar('Conferir código')
   fireEvent.click(await screen.findByRole('button', { name: 'Continuar esta carreira' }))
   expect(carregar()).toMatchObject({ semente: 'mudanca', ano: 5, dinheiro: 7777 })
+})
+
+test('cada espécie tem o seu campeonato na inscrição', () => {
+  naSemana(26)
+  render(<App />)
+  clicar('Ir ao torneio')
+  const secao = (nome: string) => screen.getByRole('heading', { name: nome }).closest('section')!
+  expect(secao('Campeonato de Coleiro').textContent).toContain('Levar Faísca')
+  expect(secao('Campeonato de Coleiro').textContent).not.toContain('Trovão')
+  expect(secao('Campeonato de Trinca-ferro').textContent).toContain('Levar Trovão')
+  expect(screen.queryByText('Campeonato de Curió')).toBeNull()
 })

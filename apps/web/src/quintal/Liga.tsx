@@ -2,7 +2,7 @@ import type { Especie } from '@passarinheiro/motor'
 import { useState } from 'react'
 import { ESPECIES } from './aves.ts'
 import { reais, type Estado } from './estado.ts'
-import { DIVISOES, EU, ORDEM, TROCAM, especiesAbertas, minhaPosicao, ranking, rankingDasAves, type Divisao } from './liga.ts'
+import { DIVISOES, EU, ORDEM, TROCAM, campeonato, especiesAbertas, minhaPosicao, ranking, rankingDasAves, type Divisao } from './liga.ts'
 import { METAS, proximasMetas } from './metas.ts'
 import { textoDaMeta } from './patrocinio.ts'
 import { Icone } from './pecas.tsx'
@@ -18,7 +18,7 @@ export function Resumo({ estado, aoVerRanking, aoVerMetas }: { estado: Estado; a
     <div className="resumo">
       <button type="button" onClick={aoVerRanking}>
         <Icone nome="trofeu" />
-        <span>Ranking<small>{especiesAbertas(estado).map((s) => `${ESPECIES[s]} ${lugarNoRanking(estado, s)}`).join(', ')}</small></span>
+        <span>Campeonatos{especiesAbertas(estado).map((x) => <small key={x}>{ESPECIES[x]}, {NOME[estado.divisao[x]]}: {lugarNoRanking(estado, x)}</small>)}</span>
       </button>
       {meta && (
         <button type="button" onClick={aoVerMetas}>
@@ -43,15 +43,15 @@ export function Ranking({ estado }: { estado: Estado }) {
   const zona = (p: number) => (!comecou ? '' : acima && p <= TROCAM ? 'sobe' : abaixo && p > linhas.length - TROCAM ? 'desce' : '')
   return (
     <>
-      <div className="fichas">
+      <div className="fichas abas">
         {especiesAbertas(estado).map((s) => (
-          <button key={s} type="button" aria-pressed={!mural && s === especie} onClick={() => { setEspecie(s); setMural(false) }}>{ESPECIES[s]}</button>
+          <button key={s} type="button" aria-pressed={!mural && s === especie} onClick={() => { setEspecie(s); setMural(false) }}>{ESPECIES[s]}<small>{NOME[estado.divisao[s]]}</small></button>
         ))}
         <button type="button" aria-pressed={mural} onClick={() => setMural(true)}>Mural da Fama</button>
       </div>
       {mural ? <Mural estado={estado} /> : <>
       <p>
-        {DIVISOES[divisao].nome}. {acima && `Os ${TROCAM} primeiros sobem para o ${NOME[acima]}. `}{abaixo && `Os ${TROCAM} últimos caem para o ${NOME[abaixo]}. `}{!acima && 'As 30 melhores aves do ano vão ao Torneio dos Campeões.'}{' '}
+        <b>{campeonato(especie)}, divisão {DIVISOES[divisao].nome}.</b> {acima && `Os ${TROCAM} primeiros sobem para o ${NOME[acima]}. `}{abaixo && `Os ${TROCAM} últimos caem para o ${NOME[abaixo]}. `}{!acima && 'As 30 melhores aves do ano vão ao Torneio dos Campeões.'}{' '}
         {!comecou && 'A temporada começa em agosto, com todos em zero.'}
       </p>
       <div className="ficha">
@@ -126,7 +126,7 @@ function Mural({ estado }: { estado: Estado }) {
             {estado.titulos.map((t) => (
               <li key={`${t.ano}${t.especie}${t.tipo}`}>
                 <Icone nome="trofeu" />
-                <span>{t.tipo === 'criadouro' ? TITULO.criadouro : `${t.nome}, ${TITULO[t.tipo]}`}<small>{t.tipo === 'campeoes' ? 'Torneio dos Campeões' : DIVISOES[t.divisao].nome} de {ESPECIES[t.especie]}, ano {t.ano}</small></span>
+                <span>{t.tipo === 'criadouro' ? TITULO.criadouro : `${t.nome}, ${TITULO[t.tipo]}`}<small>{t.tipo === 'campeoes' ? `Campeões de ${ESPECIES[t.especie]}` : `${campeonato(t.especie)}, ${DIVISOES[t.divisao].nome}`}, ano {t.ano}</small></span>
               </li>
             ))}
           </ul>

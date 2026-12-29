@@ -85,7 +85,7 @@ const PRIMEIRO_ANO: Record<number, Fala> = {
     { texto: 'Não mexo com isso.', vai: fala('portao', 'Todo mundo diz isso no começo. Eu volto.') },
   ),
   25: avo('Semana que vem é a primeira etapa. Olha a energia de quem vai para a estaca: abaixo de 60, eu não levava.', 'Vou conferir'),
-  26: avo('É hoje! Não dormi nada. A Kombi já está virada para a rua.', DIA_DE_RODA, 'Só mais uma olhada'),
+  26: avo('É hoje! Não dormi nada. São dois campeonatos: o Faísca canta contra coleiros, e o Trovão, contra trincas. Dá para levar os dois.', DIA_DE_RODA, 'Só mais uma olhada'),
   27: avo('Tá vendo aquela bancada? Fiz gaiola nela por trinta anos, e pagou muita conta. O fim de semana é seu: cuida dos bichos, faz um bico ou aprende a marcenaria.', {
     texto: 'Ver a oficina', abre: 'oficina',
   }, {
@@ -104,7 +104,7 @@ export function cenaDaSemana(e: Estado, temTorneio: boolean): Fala | null {
   const cena = (e.ano === 1 ? PRIMEIRO_ANO : OUTROS_ANOS)[e.semana]
   if (cena) return cena
   if (e.semana === 48) return avo('Última etapa da temporada. Depois vem a muda, e passarinho nenhum compete trocando pena.', DIA_DE_RODA, 'Já vou')
-  return temTorneio ? avo('Semana de torneio! Quem vai para a estaca?', { ...DIA_DE_RODA, texto: 'Escolher a ave' }, 'Depois eu vejo') : null
+  return temTorneio ? avo('Semana de torneio! Tem roda para cada espécie. Quem vai para a estaca?', { ...DIA_DE_RODA, texto: 'Escolher a ave' }, 'Depois eu vejo') : null
 }
 
 const NUMERO = ['', 'um', 'dois', 'três']
@@ -216,7 +216,7 @@ export function falaDoEvento(ev: Evento, e: Estado): Fala {
 
 /** O que se ouve na volta da roda. */
 export function voltaDaRoda(e: Estado, r: Resultado, nestorFoi: boolean): Fala {
-  const roda = `No ranking de ${nomeDaEspecie(r.especie)}, estamos em ${minhaPosicao(e, r.especie)}°.`
+  const roda = `No campeonato de ${nomeDaEspecie(r.especie)}, estamos em ${minhaPosicao(e, r.especie)}°.`
   const ver: Opcao = { texto: 'Ver o ranking', abre: 'ranking' }
   if (r.posicao === 1 && nestorFoi) return fala('nestor', `Sorte de principiante. Na próxima etapa a gente conversa.`, { texto: 'Até lá, Nestor', vai: avo(`Você viu a cara dele? ${roda}`, ver, 'Vi sim, vô') })
   if (r.posicao === 1) return avo(`Primeiro lugar${r.divisao === 'nacional' ? ' NO NACIONAL' : r.divisao === 'estadual' ? ' no Estadual' : ''}! Vou ligar para a família inteira. ${roda}`, ver, 'Liga mesmo, vô')

@@ -2,7 +2,7 @@ import {
   criarSorteio, simularClassificatoria, simularFinal, type Concorrente, type Especie, type LinhaApuracao, type Sorteio,
 } from '@passarinheiro/motor'
 import { AVES, CRIADOUROS, ROMANOS } from '../rivais/aves-ficticias.ts'
-import { CAMPOS, abs, type Atributos, type Ave } from './aves.ts'
+import { CAMPOS, ESPECIES, abs, type Atributos, type Ave } from './aves.ts'
 import type { Estado } from './estado.ts'
 
 export type Divisao = 'bairro' | 'estadual' | 'nacional'
@@ -16,10 +16,12 @@ export const especiesAbertas = (e: Pick<Estado, 'sitio'>) => (e.sitio ? TODAS : 
 export const DIVISOES: Record<Divisao, {
   nome: string; nivel: number; criadouros: number; inscricao: number; viagem: number; premios: number[]; fama: number
 }> = {
-  bairro: { nome: 'Torneio de Bairro', nivel: 35, criadouros: 30, inscricao: 50, viagem: 0, premios: [600, 350, 200, 120, 80], fama: 1 },
+  bairro: { nome: 'Bairro', nivel: 35, criadouros: 30, inscricao: 50, viagem: 0, premios: [600, 350, 200, 120, 80], fama: 1 },
   estadual: { nome: 'Estadual', nivel: 50, criadouros: 40, inscricao: 120, viagem: 250, premios: [3000, 1800, 1000, 600, 400], fama: 2 },
   nacional: { nome: 'Nacional', nivel: 58, criadouros: 50, inscricao: 250, viagem: 600, premios: [8000, 5000, 3000, 1800, 1000], fama: 3 },
 }
+/** Cada espécie tem o seu campeonato, com divisões próprias. */
+export const campeonato = (especie: Especie) => `Campeonato de ${ESPECIES[especie]}`
 export const custoDaEtapa = (d: Divisao) => DIVISOES[d].inscricao + DIVISOES[d].viagem
 /** Quantos criadouros trocam de lugar entre duas divisões vizinhas por temporada. */
 export const TROCAM = 4

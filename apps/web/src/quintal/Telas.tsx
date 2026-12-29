@@ -9,7 +9,7 @@ import {
   CUSTO_EXAME, CUSTO_OBRA, PRECO_DO_CD, contasDaSemana, daTemporada, numeroDaEtapa, reais,
   type Estado, type Reforma,
 } from './estado.ts'
-import { DIVISOES } from './liga.ts'
+import { DIVISOES, campeonato } from './liga.ts'
 import { licenciado } from './negocio.ts'
 import { podeCopa } from './sitio.ts'
 import { Barra, Icone, Sprite } from './pecas.tsx'
@@ -193,6 +193,7 @@ export function Ficha({ ave, estado, acoes }: { ave: Ave; estado: Estado; acoes:
         </p>
         {ave.semRegistro && <p className="alerta-texto">Sem registro. Não compete em torneio oficial, não pode ser vendida, e os filhotes nascem na mesma situação.</p>}
         <Arvore ave={ave} estado={estado} />
+        {macho && adulta && !ave.semRegistro && <p>Compete no {campeonato(ave.especie)}, divisão {DIVISOES[estado.divisao[ave.especie]].nome}.</p>}
         {historico.length > 0 && (
           <p>
             {historico.length === 1 ? '1 etapa' : `${historico.length} etapas`} e {historico.reduce((s, r) => s + r.pontos, 0)} pontos na carreira.
@@ -276,7 +277,7 @@ export function Contas({ estado, aoRecomecar, aoReformar, aoVerSitio, aoVerCopa,
         </table>
         <small>Bicos, gaiolas e encomendas entram por fora.</small>
         {Object.values(DIVISOES).map((d) => (
-          <small key={d.nome}>{d.nome}: {d.premios.map(reais).join(', ')} do 1° ao 5°.</small>
+          <small key={d.nome}>Prêmios da divisão {d.nome}: {d.premios.map(reais).join(', ')} do 1° ao 5°.</small>
         ))}
       </div>
       <div className="lado">
@@ -286,7 +287,7 @@ export function Contas({ estado, aoRecomecar, aoReformar, aoVerSitio, aoVerCopa,
             <tbody>
               {resultados.map((r) => (
                 <tr key={`${r.semana}-${r.aveId}`}>
-                  <td>Etapa {numeroDaEtapa(r.semana)}, {r.ave}</td>
+                  <td>{ESPECIES[r.especie]}, etapa {numeroDaEtapa(r.semana)}<small>{r.ave}</small></td>
                   <td>{r.posicao ? `${r.posicao}°, ${r.pontos} pontos` : 'Fora da final'}</td>
                 </tr>
               ))}

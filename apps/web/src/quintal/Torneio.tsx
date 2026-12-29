@@ -1,10 +1,10 @@
 import { medePorTempo, placarNoMinuto, type Especie } from '@passarinheiro/motor'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { arteDe, marca, nomeDaEspecie, type Ave } from './aves.ts'
+import { ESPECIES, arteDe, marca, nomeDaEspecie, type Ave } from './aves.ts'
 import { numeroDaEtapa, podemIr, reais, type Estado, type FimDeTorneio } from './estado.ts'
 import type { Imagens } from './imagens.ts'
 import { Janela, Sprite } from './pecas.tsx'
-import { DIVISOES, PREMIOS_DOS_CAMPEOES, custoDaEtapa, minhasNosCampeoes } from './liga.ts'
+import { DIVISOES, EU, PREMIOS_DOS_CAMPEOES, campeonato, custoDaEtapa, especiesAbertas, minhaPosicao, minhasNosCampeoes } from './liga.ts'
 import { montarTorneio, type Prova } from './torneio.ts'
 
 const SEGUNDOS_POR_MINUTO = 6
@@ -21,32 +21,48 @@ export function Inscricao({ estado, aoLevar, aoIrAosCampeoes, aoPular }: {
     <>
       {eleitas.map((a) => (
         <div key={a.id} className="contrato campeoes">
-          <h3>Torneio dos Campeões, {nomeDaEspecie(a.especie)}</h3>
-          <p>{a.nome} terminou entre as 30 melhores aves do país. Classificatória e final num dia só, sem inscrição. O campeão leva {reais(PREMIOS_DOS_CAMPEOES[0]!)}.</p>
+          <h3>Torneio dos Campeões de {ESPECIES[a.especie]}</h3>
+          <p>{a.nome} terminou entre as 30 melhores aves do Nacional de {nomeDaEspecie(a.especie)}. Classificatória e final num dia só, sem inscrição. O campeão leva {reais(PREMIOS_DOS_CAMPEOES[0]!)}.</p>
           <button type="button" className="principal" onClick={() => aoIrAosCampeoes(a)}>Levar {a.nome} aos Campeões</button>
         </div>
       ))}
-      <p>{livres.length ? 'Cada espécie tem a sua roda, e cada roda aceita uma ave sua por etapa. Quem você leva?' : 'Nenhuma ave pode competir nesta semana.'}</p>
-      <div className="vitrine">
-        {livres.map((a) => {
-          const divisao = estado.divisao[a.especie]
-          const { nome, inscricao, viagem } = DIVISOES[divisao]
-          return (
-            <article key={a.id}>
-              <div className="retrato-ave"><Sprite nome={`ave-${arteDe(a, estado)}`} largura={72} altura={60} escala={3} /></div>
-              <h3>{a.nome}</h3>
+      <p>Coleiro só canta contra coleiro, trinca só contra trinca. Você pode levar uma ave a cada campeonato.</p>
+      {especiesAbertas(estado).map((especie) => {
+        const divisao = estado.divisao[especie]
+        const { nome, inscricao, viagem } = DIVISOES[divisao]
+        const minhas = livres.filter((a) => a.especie === especie)
+        const feita = estado.resultados.find((r) => r.ano === estado.ano && r.semana === estado.semana && r.especie === especie)
+        const pontuei = (estado.tabela[especie].criadores[EU] ?? 0) > 0
+        return (
+          <section key={especie} className="campeonato">
+            <header>
+              <h3>{campeonato(especie)}</h3>
               <p>
-                {nome}, roda de {nomeDaEspecie(a.especie)}<br />
-                Energia {Math.round(a.estados.energia)}, forma {Math.round(a.estados.forma)}, fogo {Math.round(a.estados.fogo)}<br />
-                <small>Inscrição {reais(inscricao)}{viagem > 0 && ` e viagem ${reais(viagem)}`}</small>
+                Divisão {nome}, etapa {numeroDaEtapa(estado.semana)}. {pontuei && `Você está em ${minhaPosicao(estado, especie)}°. `}
+                Inscrição {reais(inscricao)}{viagem > 0 && ` e viagem ${reais(viagem)}`}.
               </p>
-              <button type="button" className="principal" disabled={estado.dinheiro < custoDaEtapa(divisao)} onClick={() => aoLevar(a)}>
-                Levar {a.nome}
-              </button>
-            </article>
-          )
-        })}
-      </div>
+            </header>
+            {feita ? (
+              <p>{feita.ave} já cantou: {feita.posicao ? `${feita.posicao}° lugar, ${feita.pontos} pontos` : 'ficou fora da final'}.</p>
+            ) : !minhas.length ? (
+              <p>{estado.aves.some((a) => a.especie === especie && a.sexo === 'macho') ? `Nenhum ${nomeDaEspecie(especie)} seu pode cantar nesta semana.` : `Você ainda não tem ${nomeDaEspecie(especie)} macho. O mercado pode ajudar.`}</p>
+            ) : (
+              <div className="vitrine">
+                {minhas.map((a) => (
+                  <article key={a.id}>
+                    <div className="retrato-ave"><Sprite nome={`ave-${arteDe(a, estado)}`} largura={72} altura={60} escala={2} /></div>
+                    <h3>{a.nome}</h3>
+                    <p>Energia {Math.round(a.estados.energia)}, forma {Math.round(a.estados.forma)}, fogo {Math.round(a.estados.fogo)}</p>
+                    <button type="button" className="principal" disabled={estado.dinheiro < custoDaEtapa(divisao)} onClick={() => aoLevar(a)}>
+                      Levar {a.nome}
+                    </button>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+        )
+      })}
       <button type="button" onClick={aoPular}>Seguir sem competir e avançar a semana</button>
     </>
   )
@@ -115,6 +131,7 @@ function Palco({ img, prova, minuto, ave, nomes, arena }: {
   return (
     <div className="palco">
       <canvas ref={tela} width={PALCO[0] * 4} height={PALCO[1] * 4} aria-hidden="true" />
+      <b className="faixa-da-roda">Roda de {nomeDaEspecie(ave.especie)}</b>
       <b className="relogio">{minuto} de {(prova.previsto ?? prova.minutos)} min</b>
       {tres.map((d, i) => (
         <span key={i} className={i === 1 && eu >= 0 ? 'nome minha' : 'nome'} style={{ left: `${((GAIOLAS[i]![0] + 46) / 320) * 100}%` }}>
@@ -215,7 +232,7 @@ export function Torneio({ img, estado, ave, campeoes = false, aoFim }: {
   const final = useMemo(() => t.correrFinal(fase === 'poupar'), [t, fase])
   const { nome: torneio, premios: daEtapa } = DIVISOES[inicio.estado.divisao[ave.especie]]
   const premios = campeoes ? PREMIOS_DOS_CAMPEOES : daEtapa
-  const titulo = campeoes ? 'Torneio dos Campeões' : `${torneio}, etapa ${numeroDaEtapa(inicio.estado.semana)}`
+  const titulo = campeoes ? `Campeões de ${ESPECIES[ave.especie]}` : `${campeonato(ave.especie)}, ${torneio}, etapa ${numeroDaEtapa(inicio.estado.semana)}`
   const lugar = t.lugarNaClassificatoria
 
   if (fase === 'classificatoria' || fase === 'final') {
