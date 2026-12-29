@@ -51,6 +51,7 @@ test('torneio vai da inscrição ao resultado e não se repete na semana', async
   render(<App />)
   clicar('Ir ao torneio')
   clicar('Levar Faísca')
+  fireEvent.click(await screen.findByRole('button', { name: 'Colocar na estaca' }))
   await screen.findByRole('button', { name: 'Pular' })
   clicar('Pular')
   clicar('Ver a apuração')

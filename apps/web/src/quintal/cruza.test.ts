@@ -1,3 +1,4 @@
+import { liberar } from './saude.ts'
 import { expect, test } from 'vitest'
 import { faixa, idade, noQuintal, ofertas, podeCompetir, type Ave } from './aves.ts'
 import {
@@ -48,7 +49,7 @@ test('namoro tira 15 de fogo e o torneio daquela semana', () => {
 
 test('viveiro sem reforma aceita um casal por vez, e dois depois', () => {
   const rica = { ...setembro(), dinheiro: 9000 }
-  const comPar = comprar(rica, ofertas(rica).find((o) => o.ave.id === 'jurema')!) as Estado
+  const comPar = liberar(comprar(rica, ofertas(rica).find((o) => o.ave.id === 'jurema')!) as Estado, 'jurema')
   expect(juntarCasal(casal(comPar), 'trovao', 'jurema')).toMatch(/ocupado/)
   const reformada = ate(comecarObra(comPar, 'viveiro') as Estado, 1, 31).e
   expect(typeof juntarCasal(casal(reformada), 'trovao', 'jurema')).toBe('object')

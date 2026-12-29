@@ -16,6 +16,8 @@ import { Negocio, type Aba } from './quintal/Negocio.tsx'
 import { lotes, temLeilao } from './quintal/negocio.ts'
 import { ConviteDoSitio, RodaNoSitio } from './quintal/Clandestina.tsx'
 import { recusarConvite } from './quintal/clandestina.ts'
+import { Saude } from './quintal/Saude.tsx'
+import { preparar } from './quintal/saude.ts'
 import { Papo } from './quintal/Papo.tsx'
 import { Icone, Janela } from './quintal/pecas.tsx'
 import { ABERTURA, CACHORRO, avo, cenaDaSemana, conselho, falaDoEvento, valdir, voltaDaRoda, voltaDoSitio, voltaDosCampeoes, MUDANCA, type Destino, type Fala } from './quintal/roteiro.ts'
@@ -125,7 +127,7 @@ export function App() {
         <p><Icone nome="estrela" /><span><b>{Math.floor(estado.reputacao)}</b><small>Reputação</small></span></p>
       </header>
       <main>
-        {img ? <Cena img={img} estado={estado} aoIr={ir} alertas={[...(temTorneio ? ['torneio' as const] : []), ...(temCasal(estado) ? ['viveiro' as const] : []), ...(estado.encomendas.some((x) => !x.aceita) ? ['oficina' as const] : []), ...(temLeilao(estado) && lotes(estado).length ? ['mercado' as const] : []), 'portao']} /> : <div className="cena" />}
+        {img ? <Cena img={img} estado={estado} aoIr={ir} alertas={[...(temTorneio ? ['torneio' as const] : []), ...(temCasal(estado) ? ['viveiro' as const] : []), ...(estado.encomendas.some((x) => !x.aceita) ? ['oficina' as const] : []), ...(temLeilao(estado) && lotes(estado).length ? ['mercado' as const] : []), ...(estado.aves.some((a) => a.doenca && !a.doenca.alta) ? ['saude' as const] : []), 'portao']} /> : <div className="cena" />}
         <aside>
           <h2>Caderno da semana</h2>
           <Caderno estado={estado} aoAbrir={(id) => setTela({ ficha: id })} />
@@ -185,6 +187,7 @@ export function App() {
       {tela === 'ranking' && <Janela titulo="Ranking da temporada" aoFechar={fechar}><Ranking estado={estado} /></Janela>}
       {tela === 'oficina' && <Janela titulo="Oficina" aoFechar={fechar}><Oficina estado={estado} aoMudar={tentar} aoReformar={() => reformar('oficina')} /></Janela>}
       {tela === 'convite' && <Janela titulo="Proposta no portão" aoFechar={fechar}><ConviteDoSitio estado={estado} aoMudar={tentar} aoIr={(a) => setTela({ sitio: a.id })} aoRecusar={() => { setEstado(recusarConvite(estado)); fechar(); setAviso('Convite recusado') }} /></Janela>}
+      {tela === 'saude' && <Janela titulo="Enfermaria" aoFechar={fechar}><Saude estado={estado} aoMudar={tentar} aoReformar={() => reformar('enfermaria')} /></Janela>}
       {tela === 'metas' && <Janela titulo="Metas" aoFechar={fechar}><Metas estado={estado} /></Janela>}
       {ficha && (
         <Janela key={ficha.id} titulo={ficha.nome} aoFechar={fechar}>
@@ -231,8 +234,9 @@ export function App() {
           img={img}
           estado={estado}
           ave={naRoda}
+          aoVoltar={() => setTela('inscricao')}
           aoFim={(f) => {
-            const e = fecharTorneio(estado, naRoda.id, f)
+            const e = fecharTorneio(mudarAve(estado, naRoda.id, (a) => preparar(a, f.preparo ?? 'nada')), naRoda.id, f)
             const ganhou = e.patrociniosCumpridos > estado.patrociniosCumpridos && e.patrocinio
             setEstado(e)
             setTela(null)
@@ -249,6 +253,7 @@ export function App() {
           img={img}
           estado={estado}
           ave={nosCampeoes}
+          aoVoltar={() => setTela('inscricao')}
           aoFim={(f) => {
             setEstado(fecharCampeoes(estado, nosCampeoes, f.posicao))
             setTela(null)

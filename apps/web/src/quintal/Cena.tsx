@@ -8,7 +8,7 @@ import type { Imagens } from './imagens.ts'
 
 const L = 480
 const A = 270
-export type Lugar = 'casa' | 'aves' | 'avo' | 'viveiro' | 'voadeira' | 'escuta' | 'mercado' | 'torneio' | 'cachorro' | 'ranking' | 'oficina' | 'portao'
+export type Lugar = 'casa' | 'aves' | 'avo' | 'viveiro' | 'voadeira' | 'escuta' | 'mercado' | 'torneio' | 'cachorro' | 'ranking' | 'oficina' | 'portao' | 'saude'
 
 /** Áreas de toque, em pixels da arte. `placa` é a altura do letreiro. */
 const LUGARES: { id: Lugar; nome: string; x: number; y: number; l: number; a: number; placa?: number }[] = [
@@ -20,17 +20,18 @@ const LUGARES: { id: Lugar; nome: string; x: number; y: number; l: number; a: nu
   { id: 'avo', nome: 'Vô Tonico', x: 98, y: 182, l: 48, a: 60, placa: 172 },
   { id: 'ranking', nome: 'Ranking', x: 20, y: 190, l: 50, a: 50, placa: 178 },
   { id: 'oficina', nome: 'Oficina', x: 288, y: 190, l: 70, a: 50, placa: 185 },
+  { id: 'saude', nome: 'Saúde', x: 436, y: 126, l: 42, a: 36, placa: 122 },
   { id: 'portao', nome: 'Portão', x: 436, y: 212, l: 40, a: 44, placa: 206 },
   { id: 'cachorro', nome: 'Caramelo', x: 166, y: 210, l: 40, a: 22 },
   { id: 'mercado', nome: 'Mercado', x: 218, y: 186, l: 64, a: 54, placa: 224 },
-  { id: 'torneio', nome: 'Torneio', x: 360, y: 164, l: 102, a: 56, placa: 152 },
+  { id: 'torneio', nome: 'Torneio', x: 352, y: 164, l: 102, a: 56, placa: 152 },
 ]
 const POLEIROS = [[236, 126], [272, 147], [254, 148], [246, 125], [280, 146], [268, 169], [238, 169], [254, 169], [282, 169], [228, 169]] as const
 const ALTOS = [[230, 104], [246, 101]] as const
 
 /** Construção de cada reforma. A casa cresce com as gaiolas, e a cabine só existe depois da obra. */
 const CONSTRUCOES: [Reforma, string][] = [
-  ['gaiolas', 'casa'], ['viveiro', 'viveiro'], ['voadeira', 'voadeira'], ['escuta', 'escuta'], ['cabine', 'cabine'], ['oficina', 'oficina'],
+  ['gaiolas', 'casa'], ['viveiro', 'viveiro'], ['voadeira', 'voadeira'], ['escuta', 'escuta'], ['cabine', 'cabine'], ['oficina', 'oficina'], ['enfermaria', 'enfermaria'],
 ]
 const ondeFica = (nome: string) => (lugares as unknown as Record<string, [number, number]>)[nome]
 /** O letreiro sobe junto com a construção. */
@@ -98,6 +99,7 @@ function pintar(g: CanvasRenderingContext2D, img: Imagens, e: Estado, t: number)
   s('galinha', 392 + (Math.floor(t / 9) % 4) * 3, 226, t % 9 < 4 ? 1 : 0, 2)
   s('galinha', 236, 248, t % 7 < 3 ? 1 : 0, 2)
   s('kombi', 364, 162)
+  if (e.obras.enfermaria.semanas) s('icone-obra', 452, 146 - (t % 2))
   if (e.obras.oficina.semanas) s('icone-obra', 318, 224 - (t % 2))
   if (e.obras.viveiro.semanas) s('icone-obra', 187, 166 - (t % 2))
   if (e.obras.gaiolas.semanas) s('icone-obra', 126, 156 - (t % 2))

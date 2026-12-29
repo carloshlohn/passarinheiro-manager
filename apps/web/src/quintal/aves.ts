@@ -4,6 +4,7 @@ import type { Estado } from './estado.ts'
 export type Atributos = Concorrente['atributos']
 export type Campo = keyof Atributos
 
+export type Doenca = 'coccidiose' | 'acaro' | 'rouquidao' | 'asa'
 export interface Ave {
   id: string
   nome: string
@@ -36,6 +37,17 @@ export interface Ave {
   exame?: true
   /** Nunca se regulariza, e os filhotes herdam a falta de registro. */
   semRegistro?: true
+  doenca?: {
+    tipo: Doenca
+    desde: number
+    /** Semana absoluta da alta. Sem ela, a ave ainda não está em tratamento. */
+    alta?: number
+    sequela?: true
+  }
+  /** Semana absoluta em que veio de fora. */
+  chegou?: number
+  /** Saiu da quarentena antes da hora. */
+  solta?: true
 }
 /** O que fica de quem saiu do quintal: serve ao pedigree. */
 export type Lembranca = Pick<Ave, 'id' | 'nome' | 'especie' | 'sexo' | 'pai' | 'mae' | 'paiId' | 'maeId' | 'consanguinidade'> & {
@@ -60,11 +72,16 @@ export const ehAdulta = (a: Ave, e: Estado) => idade(a, e) >= ADULTA
 export const desmamada = (a: Ave, e: Estado) => idade(a, e) >= DESMAME
 export const emMuda = (a: Ave, e: Estado) =>
   a.muda !== undefined && abs(e) >= a.muda && abs(e) < a.muda + DURACAO_DA_MUDA
+export const QUARENTENA = 2
+export const recemChegada = (a: Ave, e: Estado) => a.chegou !== undefined && abs(e) < a.chegou + QUARENTENA
+export const emQuarentena = (a: Ave, e: Estado) => recemChegada(a, e) && !a.solta
+/** Doente ou em quarentena: não treina, não compete e não cruza. */
+export const deMolho = (a: Ave, e: Estado) => !!a.doenca || emQuarentena(a, e)
 export const noNinho = (a: Ave, e: Estado) =>
   e.ninhadas.some((n) => n.maeId === a.id && abs(e) - n.inicio < 8)
 export const noQuintal = (e: Estado) => e.aves.filter((a) => desmamada(a, e))
 export const podeCompetir = (a: Ave, e: Estado) =>
-  a.sexo === 'macho' && !a.semRegistro && ehAdulta(a, e) && !emMuda(a, e) && a.namorou !== abs(e)
+  a.sexo === 'macho' && !a.semRegistro && !deMolho(a, e) && ehAdulta(a, e) && !emMuda(a, e) && a.namorou !== abs(e)
 
 export function textoDaIdade(a: Ave, e: Estado): string {
   const s = idade(a, e)

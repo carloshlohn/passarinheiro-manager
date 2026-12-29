@@ -2,7 +2,7 @@ import {
   criarSorteio, simularClassificatoria, simularFinal, type Concorrente, type Especie, type LinhaApuracao, type Sorteio,
 } from '@passarinheiro/motor'
 import { AVES, CRIADOUROS, ROMANOS } from '../rivais/aves-ficticias.ts'
-import { CAMPOS, ESPECIES, abs, type Atributos, type Ave } from './aves.ts'
+import { CAMPOS, ESPECIES, abs, deMolho, type Atributos, type Ave } from './aves.ts'
 import type { Estado } from './estado.ts'
 
 export type Divisao = 'bairro' | 'estadual' | 'nacional'
@@ -180,7 +180,7 @@ export const minhasNosCampeoes = (e: Estado): Ave[] =>
   e.semana !== 48 ? [] : especiesAbertas(e).flatMap((especie) => {
     if (e.divisao[especie] !== 'nacional' || e.disputadas[especie] !== abs(e) || e.campeoes.includes(chaveDosCampeoes(e, especie))) return []
     const ids = new Set(classificadas(e, especie).filter((a) => a.pontos > 0).map((a) => a.id))
-    return e.aves.filter((a) => ids.has(a.id) && !a.semRegistro).slice(0, 1)
+    return e.aves.filter((a) => ids.has(a.id) && !a.semRegistro && !deMolho(a, e)).slice(0, 1)
   })
 export function rivaisDosCampeoes(e: Estado, especie: Especie): Inscrita[] {
   const s = criarSorteio(e.semente, 'campeoes', e.ano, especie)

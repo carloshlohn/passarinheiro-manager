@@ -2,7 +2,7 @@ import {
   aprenderCanto, criarSorteio, semanaDeMuda, treinarSemana, type Especie, type LinhaApuracao,
 } from '@passarinheiro/motor'
 import {
-  CAMPOS, CANTO_PADRAO, abs, ehAdulta, emMuda, idade, iniciais, noNinho, noQuintal, podeCompetir, type Ave, type Lembranca, type Oferta,
+  CAMPOS, CANTO_PADRAO, abs, deMolho, ehAdulta, emMuda, idade, iniciais, noNinho, noQuintal, podeCompetir, type Ave, type Lembranca, type Oferta,
 } from './aves.ts'
 import { andarNinhadas, crescer, criando, ensina, qualidadeDoProfessor, type Evento, type Ninhada } from './cruza.ts'
 import {
@@ -10,12 +10,13 @@ import {
   type Divisao, type Inscrita, type Rival, type Tabela, type Titulo,
 } from './liga.ts'
 import { andarClandestina, suspenso, type Convite } from './clandestina.ts'
+import { RACOES, andarSaude, type Preparo, type Racao } from './saude.ts'
 import { EQUIPE, LICENCA, andarNegocio, licenciado, type Anuncio, type Papel } from './negocio.ts'
 import { andarEncomendas, bancadaVazia, passarFolga, type Bancada, type Encomenda, type Folga } from './oficina.ts'
 import { SITIO, andarSitio } from './sitio.ts'
 import { contarParaContrato, proposta, type Contrato } from './patrocinio.ts'
 
-export type Reforma = 'voadeira' | 'escuta' | 'cabine' | 'viveiro' | 'gaiolas' | 'oficina'
+export type Reforma = 'voadeira' | 'escuta' | 'cabine' | 'viveiro' | 'gaiolas' | 'oficina' | 'enfermaria'
 /** `semanas` conta o que falta para a obra terminar. */
 type Obra = { nivel: Nivel; semanas: number }
 export type Nivel = 0 | 1 | 2 | 3
@@ -32,7 +33,7 @@ export interface Resultado {
   pontos: number
 }
 export interface Estado {
-  versao: 7
+  versao: 8
   semente: string
   ano: number
   /** Semana do ano, de 1 a 48. O ano começa em fevereiro. */
@@ -88,6 +89,10 @@ export interface Estado {
   /** Ano da última Copa do Sítio. */
   copaEm: number
   copas: number
+  racao: Racao
+  /** Semana absoluta em que a prevenção do plantel acaba. */
+  prevenidoAte: number
+  curadas: number
 }
 
 export const MESES = ['Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro', 'Janeiro']
@@ -111,6 +116,7 @@ const semObras = (): Record<Reforma, Obra> => ({
   viveiro: { nivel: 0, semanas: 0 },
   gaiolas: { nivel: 0, semanas: 0 },
   oficina: { nivel: 0, semanas: 0 },
+  enfermaria: { nivel: 0, semanas: 0 },
 })
 
 const semLiga = (semente: string) => ({
@@ -147,13 +153,16 @@ const semClandestina = () => ({ convite: null as Convite | null, suspeita: 0, su
 
 const semSitio = () => ({ sitio: false, campeoes: [] as string[], copaEm: 0, copas: 0 })
 
+const semSaude = () => ({ racao: 'simples' as Racao, prevenidoAte: 0, curadas: 0 })
+
 export const novaCarreira = (semente: string): Estado => ({
   ...semLiga(semente),
   ...semOficina(),
   ...semNegocio(),
   ...semClandestina(),
   ...semSitio(),
-  versao: 7,
+  ...semSaude(),
+  versao: 8,
   semente,
   ano: 1,
   semana: 21,
@@ -192,7 +201,7 @@ export function contasDaSemana(e: Estado) {
   const linhas: [string, number][] = [
     ['Emprego', 400],
     ['Casa e criadouro', -150 - 20 * obras],
-    [`Trato de ${aves.length} aves`, -aves.reduce((s, a) => s + trato(a), 0)],
+    [`Trato de ${aves.length} aves`, -aves.reduce((s, a) => s + trato(a) + RACOES[e.racao].custo, 0)],
     ...(e.patrocinio ? [[e.patrocinio.marca, e.patrocinio.semanal] as [string, number]] : []),
     ...(e.sitio ? [['Sítio', -SITIO.semanal] as [string, number]] : []),
     ...(licenciado(e) ? [['Licença comercial', -LICENCA.semanal] as [string, number]] : []),
@@ -217,6 +226,13 @@ function semanaDaAve(a: Ave, e: Estado): Ave {
     const semanas = idade(a, e)
     if (semanas < 4 || semanas > 32) return a
     return { ...a, canto: aprenderCanto(a.canto, qualidadeDoProfessor(a, e), GANHO_CABINE[e.obras.cabine.nivel]) }
+  }
+  const comida = RACOES[e.racao].energia
+  if (comida) a = { ...a, estados: { ...a.estados, energia: Math.min(100, a.estados.energia + comida) } }
+  if (deMolho(a, e)) {
+    const parada = treinarSemana(a, ['descanso', 'descanso'])
+    // Sem tratamento, a doença derruba a ave.
+    return a.doenca && !a.doenca.alta ? { ...parada, estados: { ...parada.estados, forma: Math.max(0, a.estados.forma - 6), energia: Math.max(5, a.estados.energia - 12) } } : parada
   }
   if (emMuda(a, e)) return semanaDeMuda(a)
   if (noNinho(a, e)) return treinarSemana(a, ['descanso', 'descanso'])
@@ -299,7 +315,7 @@ export function avancarSemana(atual: Estado): { estado: Estado; eventos: Evento[
     semana: virou ? 1 : antes.semana + 1,
   }
   const eventos: Evento[] = [...folga.eventos]
-  for (const passo of [...(virou ? [virarAno] : []), andarNinhadas, crescer, andarNegocio, andarEncomendas, andarClandestina, andarSitio]) {
+  for (const passo of [...(virou ? [virarAno] : []), andarNinhadas, crescer, andarNegocio, andarEncomendas, andarClandestina, andarSitio, andarSaude]) {
     const r = passo(estado)
     estado = r.estado
     eventos.push(...r.eventos)
@@ -320,7 +336,7 @@ const pagar = (e: Estado, valor: number): Estado | string =>
 export function comprar(e: Estado, o: Oferta): Estado | string {
   if (noQuintal(e).length >= vagas(e)) return 'Não cabe mais gaiola na varanda.'
   const pago = pagar(e, o.preco)
-  return typeof pago === 'string' ? pago : { ...pago, aves: [...e.aves, o.ave], comprados: [...e.comprados, o.ave.id] }
+  return typeof pago === 'string' ? pago : { ...pago, aves: [...e.aves, { ...o.ave, chegou: abs(e) }], comprados: [...e.comprados, o.ave.id] }
 }
 
 export function comecarObra(e: Estado, qual: Reforma): Estado | string {
@@ -368,6 +384,7 @@ export interface FimDeTorneio {
   cantos: number
   minutosFrios: number
   foiFinal: boolean
+  preparo?: Preparo
   linhas: readonly LinhaApuracao[]
   inscritas: readonly Inscrita[]
 }
@@ -426,14 +443,18 @@ interface EstadoV1 {
   resultados: Omit<Resultado, 'ano' | 'aveId' | 'especie' | 'divisao'>[]
   comprados: string[]
 }
+/** Sétima versão: ainda sem saúde. */
+type EstadoV7 = Omit<Estado, 'versao' | 'obras' | keyof ReturnType<typeof semSaude>> & { versao: 7; obras: Omit<Estado['obras'], 'enfermaria'> }
+const daV7 = (v: EstadoV7): Estado => ({ ...v, ...semSaude(), versao: 8, obras: { ...semObras(), ...v.obras } })
+
 /** Sexta versão: duas espécies, duas divisões e nenhum sítio. */
-type EstadoV6 = Omit<Estado, 'versao' | keyof ReturnType<typeof semSitio>> & { versao: 6 }
+type EstadoV6 = Omit<EstadoV7, 'versao' | keyof ReturnType<typeof semSitio>> & { versao: 6 }
 function daV6(v: EstadoV6): Estado {
   const novo = semLiga(v.semente)
-  return {
+  return daV7({
     ...v, ...semSitio(), versao: 7, rivais: completarLiga(v.semente, v.rivais),
     divisao: { ...novo.divisao, ...v.divisao }, tabela: { ...novo.tabela, ...v.tabela }, disputadas: { ...novo.disputadas, ...v.disputadas },
-  }
+  })
 }
 
 /** Quinta versão: já tinha negócio, ainda sem roda clandestina. */
@@ -447,7 +468,7 @@ const daV4 = (v: EstadoV4): Estado => daV5({ ...v, ...semNegocio(), versao: 5 })
 /** Terceira versão: já tinha liga, ainda sem oficina. */
 type EstadoV3 = Omit<EstadoV4, 'versao' | 'obras' | keyof ReturnType<typeof semOficina>> & {
   versao: 3
-  obras: Omit<Estado['obras'], 'oficina'>
+  obras: Omit<Estado['obras'], 'oficina' | 'enfermaria'>
 }
 const daV3 = (v: EstadoV3): Estado => daV4({ ...v, ...semOficina(), versao: 4, obras: { ...semObras(), ...v.obras } })
 
@@ -497,10 +518,10 @@ function daV2(v: EstadoV2): Estado {
 /** Lê um save de qualquer versão. Devolve nada se o texto não for uma carreira. */
 export function lerCarreira(texto: string): Estado | null {
   try {
-    const e = JSON.parse(texto) as Estado | EstadoV1 | EstadoV2 | EstadoV3 | EstadoV4 | EstadoV5 | EstadoV6 | null
+    const e = JSON.parse(texto) as Estado | EstadoV1 | EstadoV2 | EstadoV3 | EstadoV4 | EstadoV5 | EstadoV6 | EstadoV7 | null
     if (!e || !Array.isArray(e.aves)) return null
     if (e.versao === 1) return daV2(daV1(e))
-    return e.versao === 2 ? daV2(e) : e.versao === 3 ? daV3(e) : e.versao === 4 ? daV4(e) : e.versao === 5 ? daV5(e) : e.versao === 6 ? daV6(e) : e.versao === 7 ? e : null
+    return e.versao === 2 ? daV2(e) : e.versao === 3 ? daV3(e) : e.versao === 4 ? daV4(e) : e.versao === 5 ? daV5(e) : e.versao === 6 ? daV6(e) : e.versao === 7 ? daV7(e) : e.versao === 8 ? e : null
   } catch {
     return null
   }

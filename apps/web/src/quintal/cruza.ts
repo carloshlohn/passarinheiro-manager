@@ -2,12 +2,13 @@ import {
   chanceDeVingar, criarSorteio, gerarFilhote, parentesco, sortearOvos, type Especie,
 } from '@passarinheiro/motor'
 import {
-  ADULTA, CAMPOS, PODE_CRUZAR, abs, desmamada, ehAdulta, emMuda, faixa, idade, noNinho, pedigreeDe,
+  ADULTA, CAMPOS, PODE_CRUZAR, abs, deMolho, desmamada, ehAdulta, emMuda, faixa, idade, noNinho, pedigreeDe,
   type Ave, type Campo,
 } from './aves.ts'
 import type { EventoClandestino } from './clandestina.ts'
 import { mudarAve, type Estado } from './estado.ts'
 import { licenciado, type EventoDoNegocio } from './negocio.ts'
+import type { EventoDeSaude } from './saude.ts'
 import type { EventoDoSitio } from './sitio.ts'
 import type { EventoDaOficina } from './oficina.ts'
 import type { FimDeTemporada } from './liga.ts'
@@ -30,6 +31,7 @@ export type Evento =
   | EventoDoNegocio
   | EventoClandestino
   | EventoDoSitio
+  | EventoDeSaude
   | { tipo: 'ano' }
   | { tipo: 'temporada'; fim: FimDeTemporada }
   | { tipo: 'proposta'; marca: string }
@@ -60,7 +62,7 @@ export const casaisPossiveis = (e: Estado) => 1 + e.obras.viveiro.nivel
 export const cruzaAberta = (e: Estado) => e.semana >= ABRE_CRUZA && e.semana <= FECHA_CRUZA
 
 const prontaParaCruzar = (a: Ave, e: Estado) =>
-  a.sexoConhecido && idade(a, e) >= PODE_CRUZAR && !emMuda(a, e) && !noNinho(a, e)
+  a.sexoConhecido && idade(a, e) >= PODE_CRUZAR && !emMuda(a, e) && !noNinho(a, e) && !deMolho(a, e)
 export const pais = (e: Estado, sexo: Ave['sexo'], especie?: Especie) =>
   e.aves.filter((a) => a.sexo === sexo && (!especie || a.especie === especie) && prontaParaCruzar(a, e))
 /** Há um casal possível agora mesmo? */

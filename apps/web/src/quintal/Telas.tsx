@@ -1,7 +1,7 @@
 import type { Atividade } from '@passarinheiro/motor'
 import { useState } from 'react'
 import {
-  CAMPOS, DESMAME, ESPECIES, arteDe, ehAdulta, emMuda, faixa, idade, noNinho, noQuintal, textoDaIdade, textoDoSexo,
+  CAMPOS, DESMAME, ESPECIES, arteDe, deMolho, ehAdulta, emMuda, emQuarentena, faixa, idade, noNinho, noQuintal, textoDaIdade, textoDoSexo,
   type Ave, type Campo,
 } from './aves.ts'
 import { ensina, mestres } from './cruza.ts'
@@ -31,6 +31,8 @@ export const descreve = (a: Ave, e: Estado) => `${ESPECIES[a.especie]}, ${textoD
 /** O que a ave está fazendo nesta semana. */
 export function situacao(a: Ave, e: Estado): string {
   if (!ehAdulta(a, e)) return `Filhote, ${textoDaIdade(a, e)}`
+  if (a.doenca) return a.doenca.alta ? 'Em tratamento' : 'Doente!'
+  if (emQuarentena(a, e)) return 'Em quarentena'
   if (emMuda(a, e)) return 'Trocando as penas'
   if (noNinho(a, e)) return 'Cuidando do ninho'
   if (a.sexo === 'femea') return 'Livre para o viveiro'
@@ -53,7 +55,7 @@ export function Caderno({ estado, aoAbrir }: { estado: Estado; aoAbrir: (id: str
             <span className="dados">
               <b>{a.nome}</b>
               <small className="especie">{ESPECIES[a.especie]}{a.semRegistro && <span className="selo">Sem registro</span>}</small>
-              <small>{situacao(a, estado)}</small>
+              <small className={a.doenca && !a.doenca.alta ? 'alerta-texto' : ''}>{situacao(a, estado)}</small>
               {ehAdulta(a, estado) ? (
                 <>
                   <Barra nome="Energia" valor={a.estados.energia} cor={a.estados.energia < 45 ? 'telha' : 'mata'} />
@@ -172,7 +174,7 @@ function Escola({ ave, estado, acoes }: { ave: Ave; estado: Estado; acoes: Acoes
 export function Ficha({ ave, estado, acoes }: { ave: Ave; estado: Estado; acoes: AcoesDaFicha }) {
   const adulta = ehAdulta(ave, estado)
   const macho = ave.sexoConhecido && ave.sexo === 'macho'
-  const parada = emMuda(ave, estado) || noNinho(ave, estado)
+  const parada = emMuda(ave, estado) || noNinho(ave, estado) || deMolho(ave, estado)
   const outras = estado.aves.filter((o) => o.id !== ave.id && o.especie === ave.especie && ehAdulta(o, estado))
   const pode = (a: Atividade) => {
     if (a === 'parelha') return outras.some((o) => o.sexo === 'macho')
@@ -235,7 +237,7 @@ export function Ficha({ ave, estado, acoes }: { ave: Ave; estado: Estado; acoes:
           ))}
           <small>A faixa listrada é o potencial estimado.{adulta && !macho && ' Cada filho adulto mostra melhor o valor da mãe.'}</small>
         </div>
-        {adulta && parada && <p>{emMuda(ave, estado) ? 'Na muda, só descansa.' : 'Está com filhotes e só descansa por enquanto.'}</p>}
+        {adulta && parada && <p>{deMolho(ave, estado) ? `${situacao(ave, estado)}. Os cuidados ficam na enfermaria.` : emMuda(ave, estado) ? 'Na muda, só descansa.' : 'Está com filhotes e só descansa por enquanto.'}</p>}
         {adulta && !macho && !parada && <p>Fêmea não treina para a roda. O lugar dela é no viveiro, a partir de setembro.</p>}
         {macho && adulta && !parada && ([0, 1] as const).map((t) => (
           <fieldset key={t}>
@@ -334,6 +336,11 @@ const REFORMAS: Record<Reforma, { obras: string[]; hoje: string; ganhos: string[
     obras: ['Mais gaiolas', 'Casa com sótão', 'Sobrado'],
     hoje: 'A varanda tem lugar para 6 aves.',
     ganhos: ['cabem 12 aves', 'cabem 20 aves', 'cabem 30 aves'],
+  },
+  enfermaria: {
+    obras: ['Enfermaria', 'Enfermaria equipada', 'Clínica'],
+    hoje: 'Só uma caixa de primeiros socorros.',
+    ganhos: ['a chance de doença cai 30%', 'a chance de doença cai pela metade, e o tratamento dura 1 semana a menos', 'a chance de doença cai 70%, e o tratamento dura 1 semana a menos'],
   },
   oficina: {
     obras: ['Telhado na bancada', 'Painel de ferramentas', 'Marcenaria'],

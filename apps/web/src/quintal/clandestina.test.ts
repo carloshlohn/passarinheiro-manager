@@ -6,6 +6,7 @@ import {
 } from './clandestina.ts'
 import { juntarCasal, type Evento } from './cruza.ts'
 import { avancarSemana, carregar, novaCarreira, podemIr, proximaEtapa, type Estado } from './estado.ts'
+import { liberar } from './saude.ts'
 import { naoVende } from './negocio.ts'
 
 const base: Estado = { ...novaCarreira('sitio'), ano: 2, semana: 27, dinheiro: 9000, reputacao: 40, avisos: ['licenca'] }
@@ -107,7 +108,7 @@ test('suspeita sobe o risco até o teto e baixa com o tempo', () => {
 
 test('ave sem registro não compete, não se vende e passa isso aos filhotes', () => {
   const oferta = { ave: irregular, preco: 700 }
-  const e = comprarSemOrigem({ ...convidado, convite: { especie: 'coleiro', oferta } }) as Estado
+  const e = liberar(comprarSemOrigem({ ...convidado, convite: { especie: 'coleiro', oferta } }) as Estado, 'breu')
   expect(e).toMatchObject({ dinheiro: 8300, suspeita: 5, convite: { oferta: null } })
   const breu = e.aves.at(-1)!
   expect(podeCompetir(breu, e)).toBe(false)
@@ -123,7 +124,7 @@ test('ave sem registro não compete, não se vende e passa isso aos filhotes', (
 
 test('save da quinta versão continua', () => {
   const e = novaCarreira('v5')
-  const novos = ['convite', 'suspeita', 'suspensoAte', 'autuadoEm', 'clandestinas', 'sitio', 'campeoes', 'copaEm', 'copas']
+  const novos = ['convite', 'suspeita', 'suspensoAte', 'autuadoEm', 'clandestinas', 'sitio', 'campeoes', 'copaEm', 'copas', 'racao', 'prevenidoAte', 'curadas']
   localStorage.setItem('passarinheiro.carreira', JSON.stringify({ ...Object.fromEntries(Object.entries(e).filter(([k]) => !novos.includes(k))), versao: 5 }))
   expect(carregar()).toEqual(e)
 })

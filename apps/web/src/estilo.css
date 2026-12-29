@@ -66,6 +66,7 @@ aside > button { flex: none; }
 .campeonato { display: grid; gap: 0.8rem; padding-top: 0.2rem; } .campeonato header { display: grid; gap: 0.15rem; justify-items: start; padding: 0.6rem 0.8rem; background: var(--azul); color: #fff; border: 0; } .campeonato header h1, .campeonato header p { margin: 0; line-height: 1.12; font-size: 1.25rem; } .escada { list-style: none; display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.2rem 0; padding: 0; } .escada li { padding: 0.05rem 0.55rem 0.15rem; background: #16264f; color: #b9c8e6; } .escada .aqui { background: var(--manga); color: var(--tinta); } .escada small { color: inherit; font-size: 1.0625rem; }
 .campeonato .vitrine { grid-template-columns: repeat(auto-fill, minmax(min(19rem, 100%), 1fr)); } .campeonato article { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.35rem 0.9rem; align-items: center; } .campeonato article .retrato-ave { grid-row: 1 / span 3; padding: 0.4rem; } .campeonato .sprite { zoom: 0.8; }
 .faixa-da-roda { position: absolute; top: 0; left: 0; padding: 0.3rem 0.8rem; background: var(--manga); color: var(--tinta); font: 400 1.5rem/1 'Jersey 10', system-ui, sans-serif; } .abas button small { display: block; font-size: 1.0625rem; line-height: 1; padding-bottom: 0.3rem; color: inherit; opacity: 0.8; } .abas button { padding-block: 0.3rem 0.4rem; }
+.preparos { display: grid; gap: 0.7rem; } .preparos button { text-align: left; padding-block: 0.35rem 0.5rem; } .preparos small { display: block; line-height: 1.05; color: inherit; opacity: 0.8; }
 .contrato { display: grid; gap: 0.4rem; padding: 0.8rem 0.9rem; background: #e6eefb; } .feita { color: var(--suave); }
 nav { display: none; }
 
@@ -89,6 +90,7 @@ dialog { border: 0; padding: 0; margin: auto; width: min(56rem, calc(100vw - 1.5
 dialog.larga { width: min(78rem, calc(100vw - 1.5rem)); background: var(--noite); }
 dialog::backdrop { background: #1a1423cc; }
 .topo { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.6rem; padding: 0.4rem 0.9rem; background: var(--azul); color: #fff; border-bottom: 4px solid var(--tinta); }
+.topo button { flex: none; }
 .miolo { display: grid; gap: 1.1rem; padding: 1.1rem; justify-items: start; }
 .miolo > * { width: 100%; } .miolo > button { width: auto; }
 .larga .miolo { padding: 0; gap: 0; }

@@ -1,7 +1,7 @@
 import { criarSorteio, simularProva, type Concorrente, type Especie } from '@passarinheiro/motor'
 import { narrar } from '../narracao/narrar.ts'
 import { gerarRoda } from '../rivais/aves-ficticias.ts'
-import { CAMPOS, abs, deFora, ehAdulta, emMuda, noQuintal, precoPorGeral, type Atributos, type Ave } from './aves.ts'
+import { CAMPOS, abs, deFora, deMolho, ehAdulta, emMuda, noQuintal, precoPorGeral, type Atributos, type Ave } from './aves.ts'
 import { lembrar, mudarAve, reais, vagas, type Estado } from './estado.ts'
 import type { Prova } from './torneio.ts'
 
@@ -27,7 +27,7 @@ export const riscoEmPalavras = (e: Estado) => {
 /** Aves que aguentam a roda clandestina: aqui ninguém pede anilha. */
 export const podemIrAoSitio = (e: Estado) =>
   e.convite
-    ? e.aves.filter((a) => a.especie === e.convite!.especie && a.sexo === 'macho' && a.sexoConhecido && ehAdulta(a, e) && !emMuda(a, e) && a.namorou !== abs(e))
+    ? e.aves.filter((a) => a.especie === e.convite!.especie && a.sexo === 'macho' && a.sexoConhecido && ehAdulta(a, e) && !deMolho(a, e) && !emMuda(a, e) && a.namorou !== abs(e))
     : []
 
 export function comprarSemOrigem(e: Estado): Estado | string {
@@ -35,7 +35,7 @@ export function comprarSemOrigem(e: Estado): Estado | string {
   if (!o) return 'A oferta já se foi.'
   if (e.dinheiro < o.preco) return `Faltam ${reais(o.preco - e.dinheiro)}.`
   if (noQuintal(e).length >= vagas(e)) return 'Não cabe mais gaiola na varanda.'
-  return { ...e, dinheiro: e.dinheiro - o.preco, aves: [...e.aves, o.ave], suspeita: Math.min(100, e.suspeita + 5), convite: { ...e.convite!, oferta: null } }
+  return { ...e, dinheiro: e.dinheiro - o.preco, aves: [...e.aves, { ...o.ave, chegou: abs(e) }], suspeita: Math.min(100, e.suspeita + 5), convite: { ...e.convite!, oferta: null } }
 }
 
 function novoConvite(e: Estado): Convite | null {

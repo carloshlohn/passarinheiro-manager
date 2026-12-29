@@ -56,6 +56,7 @@ export function naoVende(a: Ave, e: Estado): string | null {
   if (a.semRegistro) return 'Ave sem registro não pode ser vendida.'
   if (!a.paiId) return 'Só se vende ave nascida no seu criadouro.'
   if (idade(a, e) < DESMAME) return 'Ainda não saiu do ninho.'
+  if (a.doenca) return 'Está doente.'
   if (criando(a, e)) return 'Está com ninhada.'
   if (noQuintal(e).length <= 1) return 'É a sua última ave.'
   return null
@@ -170,7 +171,7 @@ export const respostaDoRival = (l: Lote, meu: number) => (proximoLance(meu) <= l
 export function arrematar(e: Estado, l: Lote, preco: number): Estado | string {
   if (e.dinheiro < preco) return `Faltam ${reais(preco - e.dinheiro)}.`
   if (noQuintal(e).length >= vagas(e)) return 'Não cabe mais gaiola na varanda.'
-  return { ...e, dinheiro: e.dinheiro - preco, aves: [...e.aves, l.ave], comprados: [...e.comprados, l.ave.id], arremates: e.arremates + 1 }
+  return { ...e, dinheiro: e.dinheiro - preco, aves: [...e.aves, { ...l.ave, chegou: abs(e) }], comprados: [...e.comprados, l.ave.id], arremates: e.arremates + 1 }
 }
 export const perderLote = (e: Estado, l: Lote): Estado => ({ ...e, comprados: [...e.comprados, l.ave.id] })
 

@@ -10,7 +10,7 @@ def s(n,im):
 def lado(*q):return np.concatenate(q,1)
 s('fundo',cena.fundo())
 lugar={}
-for k in('casa','viveiro','voadeira','escuta','cabine','oficina'):
+for k in('casa','viveiro','voadeira','escuta','cabine','oficina','enfermaria'):
     for q in range(4):
         if k=='cabine' and not q:continue
         im,x,y=predios.corta(getattr(predios,k)(q));s(f'{k}-{q}',im);lugar[f'{k}-{q}']=[x,y]

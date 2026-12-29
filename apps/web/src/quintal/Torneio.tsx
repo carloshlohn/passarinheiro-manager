@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ESPECIES, arteDe, marca, nomeDaEspecie, type Ave } from './aves.ts'
 import { numeroDaEtapa, podemIr, reais, type Estado, type FimDeTorneio } from './estado.ts'
 import type { Imagens } from './imagens.ts'
-import { Janela, Sprite } from './pecas.tsx'
+import { PREPAROS, acompanhante, conselhoDoFogo, preparar, type Preparo } from './saude.ts'
+import { Barra, Janela, Sprite } from './pecas.tsx'
 import { DIVISOES, EU, ORDEM, PREMIOS_DOS_CAMPEOES, campeonato, custoDaEtapa, especiesAbertas, minhaPosicao, minhasNosCampeoes, type Divisao } from './liga.ts'
 import { montarTorneio, type Prova } from './torneio.ts'
 
@@ -235,15 +236,52 @@ export function Assistir({ img, prova, ave, nomes, arena, aoAcabar, fim = 'Ver a
   )
 }
 
-export function Torneio({ img, estado, ave, campeoes = false, aoFim }: {
-  campeoes?: boolean; img: Imagens; estado: Estado; ave: Ave; aoFim: (f: FimDeTorneio) => void
+function PreparoDaAve({ ave, estado, escolha, aoEscolher, aoIr }: {
+  ave: Ave; estado: Estado; escolha: Preparo; aoEscolher: (p: Preparo) => void; aoIr: () => void
+}) {
+  const femea = acompanhante(ave, estado)
+  const pronta = preparar(ave, escolha)
+  return (
+    <div className="ficha">
+      <div className="lado">
+        <div className="retrato-ave"><Sprite nome={`ave-${arteDe(ave, estado)}`} largura={72} altura={60} escala={3} /></div>
+        <h3>{ave.nome}</h3>
+        <div className="barras">
+          <Barra nome="Forma" valor={pronta.estados.forma} cor="azul" />
+          <Barra nome="Energia" valor={pronta.estados.energia} cor={pronta.estados.energia < 45 ? 'telha' : 'mata'} />
+          <Barra nome="Fogo" valor={pronta.estados.fogo} cor="telha" faixa={[50, 85]} />
+        </div>
+        <small>{conselhoDoFogo(pronta.estados.fogo)}</small>
+      </div>
+      <div className="lado">
+        <h3>Chegamos cedo. Como preparar?</h3>
+        <div className="preparos">
+          {(Object.keys(PREPAROS) as Preparo[]).map((p) => {
+            const falta = p === 'femea' && !femea
+            return (
+              <button key={p} type="button" aria-pressed={escolha === p} disabled={falta} onClick={() => aoEscolher(p)}>
+                {p === 'femea' && femea ? `Levar ${femea.nome}` : PREPAROS[p].nome}
+                <small>{falta ? 'Pede uma fêmea da mesma espécie, livre e saudável.' : PREPAROS[p].faz}</small>
+              </button>
+            )
+          })}
+        </div>
+        <button type="button" className="principal" onClick={aoIr}>Colocar na estaca</button>
+      </div>
+    </div>
+  )
+}
+
+export function Torneio({ img, estado, ave, campeoes = false, aoVoltar, aoFim }: {
+  aoVoltar: () => void;  campeoes?: boolean; img: Imagens; estado: Estado; ave: Ave; aoFim: (f: FimDeTorneio) => void
 }) {
   const [inicio] = useState({ estado, ave })
+  const [preparo, setPreparo] = useState<Preparo>('nada')
   const t = useMemo(
-    () => montarTorneio(inicio.ave, inicio.estado, campeoes),
-    [inicio, campeoes],
+    () => montarTorneio(preparar(inicio.ave, preparo), inicio.estado, campeoes),
+    [inicio, campeoes, preparo],
   )
-  const [fase, setFase] = useState<'classificatoria' | 'intervalo' | 'final' | 'poupar' | 'resultado'>('classificatoria')
+  const [fase, setFase] = useState<'preparo' | 'classificatoria' | 'intervalo' | 'final' | 'poupar' | 'resultado'>('preparo')
   const poupou = useRef(false)
   const final = useMemo(() => t.correrFinal(fase === 'poupar'), [t, fase])
   const { nome: torneio, premios: daEtapa } = DIVISOES[inicio.estado.divisao[ave.especie]]
@@ -251,6 +289,13 @@ export function Torneio({ img, estado, ave, campeoes = false, aoFim }: {
   const titulo = campeoes ? `Campeões de ${ESPECIES[ave.especie]}` : `${campeonato(ave.especie)}, ${torneio}, etapa ${numeroDaEtapa(inicio.estado.semana)}`
   const lugar = t.lugarNaClassificatoria
 
+  if (fase === 'preparo') {
+    return (
+      <Janela titulo={titulo} aoFechar={aoVoltar}>
+        <PreparoDaAve ave={ave} estado={inicio.estado} escolha={preparo} aoEscolher={setPreparo} aoIr={() => setFase('classificatoria')} />
+      </Janela>
+    )
+  }
   if (fase === 'classificatoria' || fase === 'final') {
     const prova = fase === 'final' ? final.prova : t.classificatoria
     return (
@@ -309,7 +354,7 @@ export function Torneio({ img, estado, ave, campeoes = false, aoFim }: {
           aoFim({
             posicao: minha.posicao, pontos: minha.pontos, cantos: minha.cantosFinal ?? minha.cantosClassificatoria,
             minutosFrios: Math.max(naFinal?.minutosFrios ?? 0, d(t.classificatoria)?.minutosFrios ?? 0), foiFinal: !!naFinal,
-            linhas: final.linhas, inscritas: t.inscritas,
+            linhas: final.linhas, inscritas: t.inscritas, preparo,
           })
         }}
       >

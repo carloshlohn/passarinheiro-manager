@@ -46,6 +46,7 @@ export const METAS: readonly Meta[] = [
     id: 'netos', texto: 'Crie um neto adulto da sua própria linhagem', premio: 1000,
     feita: (e) => e.aves.some((a) => idade(a, e) >= ADULTA && [a.paiId, a.maeId].some((id) => id && cria(e, id))),
   },
+  { id: 'saude', texto: 'Cure uma ave doente e previna o plantel', premio: 400, feita: (e) => e.prevenidoAte > 0 && e.curadas > 0 },
   { id: 'mestre', texto: 'Faça uma gaiola de exposição', premio: 1000, feita: (e) => e.bancada.prontas.some((g) => g.modelo === 'exposicao') },
   { id: 'leilao', texto: 'Arremate uma ave em leilão', premio: 500, feita: (e) => e.arremates > 0 },
   { id: 'licenca', texto: 'Tire a licença comercial', premio: 1500, feita: (e) => e.licenca?.semanas === 0 },

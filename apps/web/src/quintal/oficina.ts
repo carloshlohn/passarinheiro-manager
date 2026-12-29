@@ -1,5 +1,5 @@
 import { criarSorteio, type Especie } from '@passarinheiro/motor'
-import { CAMPOS, ESPECIES, abs, ehAdulta, emMuda, faixa, noNinho, precoPorGeral, type Ave, type Campo } from './aves.ts'
+import { CAMPOS, ESPECIES, abs, deMolho, ehAdulta, emMuda, faixa, noNinho, precoPorGeral, type Ave, type Campo } from './aves.ts'
 import { especiesAbertas } from './liga.ts'
 import { licenciado, naoVende, referencia, vender } from './negocio.ts'
 import { mudarAve, reais, type Estado } from './estado.ts'
@@ -195,15 +195,15 @@ export function quemAtende(e: Estado, p: Exclude<Pedido, { tipo: 'gaiola' | 'ave
   if (p.tipo === 'cobertura') {
     const campeoes = e.aves.filter((a) => a.especie === p.especie && !a.semRegistro && e.resultados.some((r) => r.aveId === a.id && r.posicao !== null && r.posicao <= 3))
     if (!campeoes.length) return 'Só serve macho seu que já subiu ao pódio.'
-    return campeoes.find((a) => !emMuda(a, e) && a.estados.energia >= 30) ?? `${campeoes[0]!.nome} precisa estar fora da muda e com energia 30 ou mais.`
+    return campeoes.find((a) => !deMolho(a, e) && !emMuda(a, e) && a.estados.energia >= 30) ?? `${campeoes[0]!.nome} precisa estar com saúde, fora da muda e com energia 30 ou mais.`
   }
   const valor = (a: Ave) => (p.tipo === 'gravacao' ? a.canto : media(a))
   const boas = e.aves
     .filter((a) => a.especie === p.especie && !a.semRegistro && a.sexo === 'macho' && ehAdulta(a, e) && Math.round(valor(a)) >= p.minimo)
     .sort((a, b) => b.estados.energia - a.estados.energia)
   if (!boas.length) return 'Nenhuma ave sua chega lá ainda.'
-  const livre = boas.find((a) => !emMuda(a, e) && !noNinho(a, e) && a.estados.energia >= 30)
-  return livre ?? `${boas[0]!.nome} precisa estar fora da muda e com energia 30 ou mais.`
+  const livre = boas.find((a) => !deMolho(a, e) && !emMuda(a, e) && !noNinho(a, e) && a.estados.energia >= 30)
+  return livre ?? `${boas[0]!.nome} precisa estar com saúde, fora da muda e com energia 30 ou mais.`
 }
 /** Aves suas que servem para o pedido, da mais barata para a mais valiosa. */
 export const candidatas = (e: Estado, p: Extract<Pedido, { tipo: 'ave' }>): Ave[] =>

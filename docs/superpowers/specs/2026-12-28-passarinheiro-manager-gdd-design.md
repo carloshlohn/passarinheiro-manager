@@ -568,6 +568,12 @@ Como ficou a entrega 5: o sítio pede licença, reputação 30 e R$ 25.000, cust
 
 Medido em 24 carreiras automáticas de 20 anos: nenhuma travou. Medianas: Estadual no 6º ano, sítio no 7º, Nacional no 11º, campeão estadual no 13º (16 de 24), primeira vitória no Nacional no 13º (16 de 24) e campeão nacional no 15º (3 de 24). Nenhuma venceu o Torneio dos Campeões; com ave de nível 75, a chance medida é de 6 em 25. Pendência: depois do 12º ano o dinheiro volta a acumular, até cerca de R$ 120 mil no 20º.
 
+**29/12/2026, campeonatos e saúde (entrega 6).** Cada espécie tem o seu campeonato e a sua divisão, e as telas mostram a escada Bairro, Estadual e Nacional de cada uma: ave de espécie que está no Bairro não entra no Nacional, mesmo que outra espécie do criador esteja lá.
+
+Saúde: quatro doenças (coccidiose, ácaro, rouquidão e asa dolorida), com risco base de 0,5% por semana, multiplicado por cansaço, muda, lotação e ave recém-chegada, e reduzido por alimentação, prevenção e enfermaria (sétima reforma, de 3 níveis). Coccidiose e ácaro passam para as outras. Sem tratamento, a cada semana há 20% de chance de sarar e 18% de sequela, que tira 4 de um atributo, uma vez por doença. Nenhuma ave morre. Ave de fora passa 2 semanas em quarentena. No dia da roda, o jogador escolhe um preparo: levar a fêmea, encapar, ambientar ou não mexer. Os números são de jogo, não de veterinária. Save na versão 8.
+
+Medido em 12 carreiras automáticas de 20 anos: quem ignora a saúde tem 16 doenças e 7,5 sequelas por ano; quem só trata, 2,3 e 0,2; quem previne e alimenta bem, 1,0 e 0,1.
+
 Cada fase termina com algo que se pode jogar ou medir.
 
 | Fase | Entrega | Pronta quando |

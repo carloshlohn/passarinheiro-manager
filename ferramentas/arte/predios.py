@@ -140,3 +140,19 @@ def oficina(n):
     cola(b,gaiolinha(None,0,24,22),300,194);pinta(b,ret(b,328,211,11,4),R['telha'][2]);pinta(b,ret(b,339,212,5,2),R['metal'][3])
     for i in range(3):linha(b,[(330-i*2,229-i*3),(352-i,229-i*3)],R['madeira'][4-i%2],2)
     borda(b);return b
+def enfermaria(n):
+    """Atrás da Kombi, à direita da mangueira: só a metade de cima aparece."""
+    b=tela(480,270)
+    if n==0:
+        forma(b,ret(b,444,140,26,44),'madeira',5);pinta(b,ret(b,447,143,20,14),R['cal'][3])
+        x,y,k=455,146,'mata'
+    else:
+        T=[0,138,134,126][n];W=[0,38,40,44][n];X=478-W
+        pinta(b,ret(b,X,T,W,184-T),R['cal'][2]);pinta(b,ret(b,X,T,W,3),R['cal'][1]);pinta(b,ret(b,X+W-5,T,5,184-T),R['cal'][1])
+        pinta(b,ret(b,X+4,T+7,11,13),INK);pinta(b,ret(b,X+5,T+8,9,11),R['agua'][3 if n>1 else 2]);linha(b,[(X+9,T+8),(X+9,T+18)],R['cal'][3])
+        telhado(b,X-4,480,T-12,T,4);troca(b,telha=['','agua','mata','azul'][n])
+        x,y,k=X+22,T+7,'mata'
+        if n==3:
+            for q in(X+5,X+W-10):pinta(b,ret(b,q,T+24,5,4),R['telha'][2]);forma(b,elip(b,q+2.5,T+22,4,3),'mata',2)
+    pinta(b,ret(b,x+3,y,4,10),R[k][2]);pinta(b,ret(b,x,y+3,10,4),R[k][2]);pinta(b,ret(b,x+3,y,1,10),R[k][3]);pinta(b,ret(b,x,y+3,10,1),R[k][3])
+    borda(b);return b

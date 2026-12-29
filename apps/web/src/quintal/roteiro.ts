@@ -2,6 +2,7 @@ import { idade, nomeDaEspecie, type Ave } from './aves.ts'
 import type { Evento } from './cruza.ts'
 import { mudarAve, reais, type Estado, type Resultado } from './estado.ts'
 import { DIVISOES, minhaPosicao } from './liga.ts'
+import { DOENCAS, tratar } from './saude.ts'
 import { recusarConvite, textoDoBalanco } from './clandestina.ts'
 import { MODELOS, QUALIDADES, mudarFolga, textoDoPedido } from './oficina.ts'
 import { MARCAS, assinar, recusar, textoDaMeta } from './patrocinio.ts'
@@ -16,7 +17,7 @@ export const NOMES: Record<Quem, string> = {
   valdir: 'Valdir, representante',
   fiscal: 'Fiscal Moreira',
 }
-export type Destino = 'inscricao' | 'viveiro' | 'casa' | 'oficina' | 'mercado' | 'vender' | 'leilao' | 'convite' | 'sitio' | 'copa' | 'bagagem' | 'ranking' | 'metas' | { nascimento: string } | { ficha: string }
+export type Destino = 'inscricao' | 'viveiro' | 'casa' | 'oficina' | 'mercado' | 'vender' | 'leilao' | 'convite' | 'sitio' | 'copa' | 'bagagem' | 'saude' | 'ranking' | 'metas' | { nascimento: string } | { ficha: string }
 export interface Opcao {
   texto: string
   vai?: Fala
@@ -95,6 +96,7 @@ const PRIMEIRO_ANO: Record<number, Fala> = {
   29: avo('Setembro! Agora o viveiro abre. Junta um macho com uma fêmea e, com sorte, em três semanas tem filhote. Mas quem namora perde fogo e não compete na semana.', {
     texto: 'Ver os casais', abre: 'viveiro',
   }, 'Vou pensar no par'),
+  31: lucia('Montei um cantinho de saúde ali perto da mangueira. Ave cansada, apertada ou mal alimentada adoece. Dá uma passada lá de vez em quando.', { texto: 'Ver a enfermaria', abre: 'saude' }, 'Obrigado, doutora'),
 }
 const OUTROS_ANOS: Record<number, Fala> = {
   22: fala('nestor', 'Ouvi dizer que agora você cria em casa. Quero ver esses filhotes na estaca, longe da saia da mãe.', 'Vai ver em agosto'),
@@ -107,11 +109,24 @@ export function cenaDaSemana(e: Estado, temTorneio: boolean): Fala | null {
   return temTorneio ? avo('Semana de torneio! Tem roda para cada espécie. Quem vai para a estaca?', { ...DIA_DE_RODA, texto: 'Escolher a ave' }, 'Depois eu vejo') : null
 }
 
+const ATRIBUTO = { fibra: 'fibra', ritmo: 'ritmo', folego: 'fôlego', regularidade: 'regularidade', temperamento: 'temperamento' }
 const NUMERO = ['', 'um', 'dois', 'três']
 const eMais = (nomes: string[]) => nomes.join(', ').replace(/, ([^,]*)$/, ' e $1')
 export function falaDoEvento(ev: Evento, e: Estado): Fala {
   const nome = (id: string) => [...e.aves, ...e.arquivo].find((a) => a.id === id)?.nome ?? 'a ave'
   switch (ev.tipo) {
+    case 'adoeceu': {
+      const d = DOENCAS[ev.ave.doenca!.tipo]
+      return lucia(
+        `${ev.ave.nome} ${d.sinal}. É ${d.nome.toLowerCase()}. ${d.pega ? 'Pega nas outras, então quanto antes tratar, melhor.' : 'Não pega nas outras, mas precisa de cuidado.'}`,
+        { texto: `Tratar agora, ${reais(d.custo)}`, efeito: { aviso: `${ev.ave.nome} foi para o tratamento`, aplicar: (x) => { const r = tratar(x, ev.ave.id); return typeof r === 'string' ? x : r } } },
+        { texto: 'Ver a enfermaria', abre: 'saude' }, 'Vou esperar',
+      )
+    }
+    case 'sarou':
+      return lucia(`${ev.nome} está de alta! Já pode voltar à rotina, com calma.`, 'Que alívio')
+    case 'sequela':
+      return lucia(`${ev.nome} piorou por falta de tratamento e ficou com sequela: perdeu 4 de ${ATRIBUTO[ev.campo]}. Não deixa passar de novo, por favor.`, { texto: 'Ir à enfermaria', abre: 'saude' }, 'Entendi')
     case 'podeSitio':
       return avo('Lembra do sítio do seu bisavô, depois da ponte? Está à venda. Lá tem açude, ipê e espaço de verdade. E dá para criar curió e bicudo, que era o sonho dele.', { texto: 'Ver o sítio', abre: 'sitio' }, 'Um dia, vô')
     case 'copa':
@@ -244,6 +259,8 @@ export function conselho(e: Estado): Fala {
   const adultas = e.aves.filter((a) => idade(a, e) >= 36)
   const cansada = adultas.find((a) => a.estados.energia < 45)
   if (cansada) return avo(`${cansada.nome} está com a energia lá embaixo. Dá uma semana de descanso, senão esfria na estaca.`)
+  const doente = e.aves.find((a) => a.doenca && !a.doenca.alta)
+  if (doente) return avo(`${doente.nome} não está bem. Fala com a Lúcia antes de pensar em roda.`, { texto: 'Ir à enfermaria', abre: 'saude' })
   const aluno = e.aves.find((a: Ave) => a.professor === 'nenhum' && idade(a, e) >= 5 && idade(a, e) < 32)
   if (aluno) return avo(`${aluno.nome} está sem professor. Filhote sem aula canta de qualquer jeito, e o marcador não conta.`, { texto: 'Escolher professor', abre: { ficha: aluno.id } })
   const quente = adultas.find((a) => a.estados.fogo > 85)
