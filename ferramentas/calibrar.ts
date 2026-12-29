@@ -1,5 +1,5 @@
 import { simularClassificatoria, simularFinal, type Especie } from '@passarinheiro/motor'
-import { gerarRoda, minhaAve } from './aves-ficticias.ts'
+import { gerarRoda, minhaAve } from '../apps/web/src/teste/aves-ficticias.ts'
 
 interface Cenario {
   especie: Especie

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { gerarRoda } from './aves-ficticias.ts'
+import { gerarRoda } from '../apps/web/src/teste/aves-ficticias.ts'
 import { rodarNoTerminal } from './roda.ts'
 
 test('roda gerada tem nomes e ids únicos, mesmo grande', () => {

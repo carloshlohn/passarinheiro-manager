@@ -8,7 +8,7 @@ import {
   type ResultadoProva,
 } from '@passarinheiro/motor'
 import { narrar } from '../apps/web/src/narracao/narrar.ts'
-import { gerarRoda, minhaAve } from './aves-ficticias.ts'
+import { gerarRoda, minhaAve } from '../apps/web/src/teste/aves-ficticias.ts'
 
 const USO = `Uso: npm run roda -- [opções]
   --especie coleiro|trinca   espécie da roda (coleiro)
