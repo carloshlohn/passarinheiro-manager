@@ -16,7 +16,7 @@ export const NOMES: Record<Quem, string> = {
   valdir: 'Valdir, representante',
   fiscal: 'Fiscal Moreira',
 }
-export type Destino = 'inscricao' | 'viveiro' | 'casa' | 'oficina' | 'mercado' | 'vender' | 'leilao' | 'convite' | 'sitio' | 'copa' | 'ranking' | 'metas' | { nascimento: string } | { ficha: string }
+export type Destino = 'inscricao' | 'viveiro' | 'casa' | 'oficina' | 'mercado' | 'vender' | 'leilao' | 'convite' | 'sitio' | 'copa' | 'bagagem' | 'ranking' | 'metas' | { nascimento: string } | { ficha: string }
 export interface Opcao {
   texto: string
   vai?: Fala
@@ -42,6 +42,7 @@ export const avo = (texto: string, ...o: (Opcao | string)[]) => fala('avo', text
 export const valdir = (texto: string) => fala('valdir', texto, 'Foi um prazer')
 const lucia = (texto: string, ...o: (Opcao | string)[]) => fala('lucia', texto, ...o)
 
+const JA_TENHO: Opcao = { texto: 'Já tenho uma carreira', abre: 'bagagem' }
 export const ABERTURA = avo('Chegou, hein? Senta aí. Minhas pernas não aguentam mais madrugada de torneio, então o quintal agora é seu.', {
   texto: 'E os passarinhos, vô?',
   vai: avo('O Faísca é cria minha, neto de campeão. A Estrela é a mãe que o bairro inteiro queria ter. E tem o Trovão, um trinca novinho.', {
@@ -51,7 +52,7 @@ export const ABERTURA = avo('Chegou, hein? Senta aí. Minhas pernas não aguenta
       vai: avo('Aí ele chega cansado e esfria na estaca. Pássaro bom é pássaro descansado. Vai, dá uma volta pelo quintal.', 'Deixa comigo'),
     }),
   }),
-})
+}, JA_TENHO)
 
 const DIA_DE_RODA: Opcao = { texto: 'Vamos para a roda', abre: 'inscricao' }
 /** Cenas da primeira temporada, por semana. */

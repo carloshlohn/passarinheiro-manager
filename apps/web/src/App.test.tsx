@@ -193,3 +193,18 @@ test('convite do portão: recusar é simples, ir leva à roda e volta', async ()
   expect(carregar()).toMatchObject({ convite: null, clandestinas: 1, resultados: [] })
   expect(screen.getByRole('dialog', { name: 'Vô Tonico' })).toBeTruthy()
 })
+
+test('levar a carreira: o código de um lugar abre no outro', async () => {
+  const antiga: Estado = { ...novaCarreira('mudanca'), ano: 5, semana: 20, dinheiro: 7777 }
+  const { empacotar } = await import('./quintal/bagagem.ts')
+  const codigo = await empacotar(antiga)
+  render(<App />)
+  clicar('Já tenho uma carreira')
+  fireEvent.change(screen.getByLabelText('Código da carreira'), { target: { value: 'errado' } })
+  clicar('Conferir código')
+  expect(await screen.findByText(/não é um código de carreira/)).toBeTruthy()
+  fireEvent.change(screen.getByLabelText('Código da carreira'), { target: { value: codigo } })
+  clicar('Conferir código')
+  fireEvent.click(await screen.findByRole('button', { name: 'Continuar esta carreira' }))
+  expect(carregar()).toMatchObject({ semente: 'mudanca', ano: 5, dinheiro: 7777 })
+})

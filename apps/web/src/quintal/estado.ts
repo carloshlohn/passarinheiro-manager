@@ -494,12 +494,20 @@ function daV2(v: EstadoV2): Estado {
   return { ...e, semana: v.semana }
 }
 
-export function carregar(): Estado | null {
+/** Lê um save de qualquer versão. Devolve nada se o texto não for uma carreira. */
+export function lerCarreira(texto: string): Estado | null {
   try {
-    const e = JSON.parse(localStorage.getItem(CHAVE) ?? 'null') as Estado | EstadoV1 | EstadoV2 | EstadoV3 | EstadoV4 | EstadoV5 | EstadoV6 | null
+    const e = JSON.parse(texto) as Estado | EstadoV1 | EstadoV2 | EstadoV3 | EstadoV4 | EstadoV5 | EstadoV6 | null
     if (!e || !Array.isArray(e.aves)) return null
     if (e.versao === 1) return daV2(daV1(e))
     return e.versao === 2 ? daV2(e) : e.versao === 3 ? daV3(e) : e.versao === 4 ? daV4(e) : e.versao === 5 ? daV5(e) : e.versao === 6 ? daV6(e) : e.versao === 7 ? e : null
+  } catch {
+    return null
+  }
+}
+export function carregar(): Estado | null {
+  try {
+    return lerCarreira(localStorage.getItem(CHAVE) ?? 'null')
   } catch {
     return null
   }

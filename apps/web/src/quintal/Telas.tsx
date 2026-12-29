@@ -257,8 +257,8 @@ export function Ficha({ ave, estado, acoes }: { ave: Ave; estado: Estado; acoes:
   )
 }
 
-export function Contas({ estado, aoRecomecar, aoReformar, aoVerSitio, aoVerCopa }: {
-  estado: Estado; aoVerSitio: () => void; aoVerCopa: () => void; aoRecomecar: () => void; aoReformar: (r: Reforma) => void
+export function Contas({ estado, aoRecomecar, aoReformar, aoVerSitio, aoVerCopa, aoLevar }: {
+  estado: Estado; aoLevar: () => void; aoVerSitio: () => void; aoVerCopa: () => void; aoRecomecar: () => void; aoReformar: (r: Reforma) => void
 }) {
   const { linhas, sobra } = contasDaSemana(estado)
   const resultados = daTemporada(estado)
@@ -299,6 +299,7 @@ export function Contas({ estado, aoRecomecar, aoReformar, aoVerSitio, aoVerCopa 
         {podeCopa(estado) && <button type="button" onClick={aoVerCopa}>Organizar a Copa do Sítio</button>}
         <Obra qual="gaiolas" estado={estado} aoComecar={() => aoReformar('gaiolas')} />
         <p><small>O jogo se salva sozinho neste navegador.</small></p>
+        <button type="button" onClick={aoLevar}>Levar minha carreira</button>
         <button type="button" onClick={() => confirm('Apagar esta carreira e começar outra?') && aoRecomecar()}>
           Começar do zero
         </button>

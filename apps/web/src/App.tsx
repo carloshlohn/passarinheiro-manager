@@ -8,6 +8,7 @@ import {
 import { carregarImagens, type Imagens } from './quintal/imagens.ts'
 import { Metas, Ranking, Resumo } from './quintal/Liga.tsx'
 import { fecharCampeoes, minhasNosCampeoes } from './quintal/liga.ts'
+import { Bagagem } from './quintal/Bagagem.tsx'
 import { Copa, Sitio } from './quintal/Sitio.tsx'
 import { cumprirMetas } from './quintal/metas.ts'
 import { Oficina } from './quintal/Oficina.tsx'
@@ -35,6 +36,8 @@ export function App() {
   const [falas, setFalas] = useState<Fala[]>(salvo ? [] : [ABERTURA])
   const [aviso, setAviso] = useState('')
   const fala = falas[0]
+  /** Carreira que ainda não andou: não há nada a perder nem a levar. */
+  const recemCriada = estado.ano === 1 && estado.semana === 21 && !estado.resultados.length
 
   useEffect(() => void carregarImagens().then(setImg), [])
   useEffect(() => {
@@ -155,8 +158,21 @@ export function App() {
       </nav>
 
       {tela === 'aves' && <Janela titulo="Suas aves" aoFechar={fechar}><Caderno estado={estado} aoAbrir={(id) => setTela({ ficha: id })} /></Janela>}
-      {tela === 'casa' && <Janela titulo="Casa e contas" aoFechar={fechar}><Contas estado={estado} aoRecomecar={() => { setEstado(outra()); setTela(null); setFalas([ABERTURA]) }} aoReformar={reformar} aoVerSitio={() => setTela('sitio')} aoVerCopa={() => setTela('copa')} /></Janela>}
+      {tela === 'casa' && <Janela titulo="Casa e contas" aoFechar={fechar}><Contas estado={estado} aoRecomecar={() => { setEstado(outra()); setTela(null); setFalas([ABERTURA]) }} aoReformar={reformar} aoVerSitio={() => setTela('sitio')} aoVerCopa={() => setTela('copa')} aoLevar={() => setTela('bagagem')} /></Janela>}
       {tela === 'sitio' && <Janela titulo="Sítio do bisavô" aoFechar={fechar}><Sitio estado={estado} aoComprar={(r) => { if (tentar(r, 'O sítio é seu!')) { fechar(); setFalas([MUDANCA]) } }} /></Janela>}
+      {tela === 'bagagem' && (
+        <Janela titulo="Levar minha carreira" aoFechar={() => { fechar(); if (recemCriada) setFalas([ABERTURA]) }}>
+          <Bagagem
+            estado={estado}
+            soAbrir={recemCriada}
+            aoAbrir={(e) => {
+              setEstado(e)
+              fechar()
+              setFalas([avo('Você voltou! Está tudo como a gente deixou: as aves, o dinheiro, as taças.', 'Que saudade, vô')])
+            }}
+          />
+        </Janela>
+      )}
       {tela === 'copa' && <Janela titulo="Copa do Sítio" aoFechar={fechar}><Copa estado={estado} aoFazer={setEstado} /></Janela>}
       {(tela === 'mercado' || tela === 'vender' || tela === 'leilao') && <Janela titulo="Mercado" aoFechar={fechar}><Negocio estado={estado} inicio={ABA_DE[tela]} aoMudar={tentar} aoComprar={(o) => tentar(comprar(estado, o), `${o.ave.nome} chegou ao quintal`)} /></Janela>}
       {(tela === 'voadeira' || tela === 'escuta') && (
