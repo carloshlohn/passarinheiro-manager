@@ -9,6 +9,7 @@ import type { EventoClandestino } from './clandestina.ts'
 import { mudarAve, type Estado } from './estado.ts'
 import { licenciado, type EventoDoNegocio } from './negocio.ts'
 import type { EventoDeSaude } from './saude.ts'
+import type { EventoDoClube } from './clube.ts'
 import type { EventoDoSitio } from './sitio.ts'
 import type { EventoDaOficina } from './oficina.ts'
 import type { FimDeTemporada } from './liga.ts'
@@ -32,6 +33,7 @@ export type Evento =
   | EventoClandestino
   | EventoDoSitio
   | EventoDeSaude
+  | EventoDoClube
   | { tipo: 'ano' }
   | { tipo: 'temporada'; fim: FimDeTemporada }
   | { tipo: 'proposta'; marca: string }

@@ -146,3 +146,14 @@ input { font: inherit; color: inherit; min-height: 2.75rem; padding: 0 0.7rem; b
   dialog.larga { width: calc(100vw - 1rem); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+.escudo { display: block; flex: none; }
+.marca { display: flex; align-items: center; gap: 0.7rem; margin-right: auto; padding: 0; min-height: 0; text-align: left; } .marca, .marca:hover:not(:disabled), .marca:active:not(:disabled) { background: none; box-shadow: none; color: inherit; } .marca small { display: block; }
+.vitrine-do-escudo { display: grid; place-items: center; padding: 1.4rem; background: #84c6e8; border: 3px solid var(--tinta); }
+.cores button { width: 2.75rem; padding: 0.35rem; } .cores i { display: block; height: 1.7rem; border: 2px solid var(--tinta); }
+.jornal { padding: 1.1rem 1.2rem; background: #eeeade; border: 3px solid var(--tinta); display: grid; gap: 1rem; } .jornal h4 { margin: 0; font: 400 1.625rem/1 'Jersey 10', system-ui, sans-serif; }
+.cabeca { text-align: center; padding-bottom: 0.6rem; border-bottom: 6px double var(--tinta); } .cabeca h3 { font-size: 3rem; }
+.manchete { display: flex; gap: 1.1rem; align-items: center; padding-bottom: 1rem; border-bottom: 3px solid var(--tinta); } .manchete h3 { font-size: 2.5rem; margin-bottom: 0.35rem; }
+.colunas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap: 1.1rem 1.6rem; } .colunas > div { display: grid; gap: 0.9rem; align-content: start; } .colunas section { display: grid; gap: 0.25rem; } .colunas ul { margin: 0; padding-left: 1.1rem; list-style: square; }
+@media (max-width: 44rem) { .marca { display: none; } .cabeca h3 { font-size: 2.25rem; } .manchete { align-items: flex-start; } .manchete h3 { font-size: 2rem; } .manchete .escudo { width: 56px; height: 63px; } .vitrine-do-escudo .escudo { width: 96px; height: 108px; } .vitrine-do-escudo { padding: 0.8rem; } }
+.resumo span { flex: 1; } .resumo small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -68,7 +68,7 @@ test('Campeões: só depois da última etapa do Nacional, com as 30 melhores, um
   expect(minhasNosCampeoes(e).map((a) => a.id)).toEqual(['craque'])
   expect(minhasNosCampeoes({ ...e, divisao: { ...e.divisao, curio: 'estadual' } })).toEqual([])
   expect(rivaisDosCampeoes(e, 'curio')).toHaveLength(29)
-  const t = montarTorneio(e.aves.at(-1)!, e, true)
+  const t = montarTorneio(e.aves.at(-1)!, e, 'campeoes')
   expect(t.inscritas).toHaveLength(30)
   const s = fecharCampeoes(e, craque, 1)
   expect(s.dinheiro - e.dinheiro).toBe(20000)

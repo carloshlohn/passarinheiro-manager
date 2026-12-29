@@ -4,7 +4,7 @@ import {
 import { narrar, type Fala } from '../narracao/narrar.ts'
 import { abs, type Ave } from './aves.ts'
 import type { Estado } from './estado.ts'
-import { EU, rivaisDaEtapa, rivaisDosCampeoes, type Inscrita } from './liga.ts'
+import { EU, rivaisDaAnilha, rivaisDaEtapa, rivaisDosCampeoes, type Inscrita } from './liga.ts'
 
 export interface Prova {
   titulo: string
@@ -15,16 +15,18 @@ export interface Prova {
   falas: Fala[]
 }
 
-/** Com `campeoes`, a roda reúne as 30 melhores aves do Nacional. */
-export function montarTorneio(ave: Ave, estado: Estado, campeoes = false) {
+export type Evento = 'etapa' | 'campeoes' | 'anilha'
+const RIVAIS = { etapa: rivaisDaEtapa, campeoes: rivaisDosCampeoes, anilha: rivaisDaAnilha }
+/** Nos Campeões cantam as 30 melhores aves do Nacional; na Anilha de Ouro, só as jovens criadas em casa. */
+export function montarTorneio(ave: Ave, estado: Estado, evento: Evento = 'etapa') {
   if (!ave.atributos) throw new Error(`${ave.nome} não compete`)
   const { especie } = ave
-  const semente = `${estado.semente}/${abs(estado)}/${especie}${campeoes ? '/campeoes' : ''}`
+  const semente = `${estado.semente}/${abs(estado)}/${especie}${evento === 'etapa' ? '' : `/${evento}`}`
   const eu: Concorrente = {
-    id: ave.id, nome: ave.nome, criador: { nome: 'Criadouro do Avô', distanciaKm: 30, idade: 35 },
-    atributos: ave.atributos, estados: campeoes ? { ...ave.estados, energia: Math.min(100, ave.estados.energia + 20) } : ave.estados, canto: ave.canto,
+    id: ave.id, nome: ave.nome, criador: { nome: estado.clube.nome, distanciaKm: 30, idade: 35 },
+    atributos: ave.atributos, estados: evento === 'campeoes' ? { ...ave.estados, energia: Math.min(100, ave.estados.energia + 20) } : ave.estados, canto: ave.canto,
   }
-  const inscritas: Inscrita[] = [{ concorrente: eu, dono: EU }, ...(campeoes ? rivaisDosCampeoes : rivaisDaEtapa)(estado, especie)]
+  const inscritas: Inscrita[] = [{ concorrente: eu, dono: EU }, ...RIVAIS[evento](estado, especie)]
   const entrada: Entrada = { especie, semente, inscritos: inscritas.map((i) => i.concorrente) }
   const nomes = new Map(entrada.inscritos.map((a) => [a.id, a.nome]))
   const criadouros = new Map(entrada.inscritos.map((a) => [a.id, a.criador.nome]))

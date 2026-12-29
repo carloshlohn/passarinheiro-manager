@@ -201,7 +201,6 @@ export function Ficha({ ave, estado, acoes }: { ave: Ave; estado: Estado; acoes:
             {historico.length === 1 ? '1 etapa' : `${historico.length} etapas`} e {historico.reduce((s, r) => s + r.pontos, 0)} pontos na carreira.
           </p>
         )}
-        {ave.paiId && (
           <form
             className="batismo"
             onSubmit={(ev) => {
@@ -213,7 +212,6 @@ export function Ficha({ ave, estado, acoes }: { ave: Ave; estado: Estado; acoes:
             <input id="nome-da-ave" value={nome} maxLength={16} autoComplete="off" onChange={(ev) => setNome(ev.target.value)} />
             <button disabled={!nome.trim() || nome.trim() === ave.nome}>Trocar</button>
           </form>
-        )}
         {idade(ave, estado) >= DESMAME && (
           <button type="button" onClick={() => confirm(ave.semRegistro ? `Entregar ${ave.nome} ao centro de triagem? Quem entrega por vontade própria não paga multa. Não tem volta.` : `Doar ${ave.nome} para outro criador? Não tem volta.`) && acoes.aoDoar()}>
             {ave.semRegistro ? 'Entregar ao centro de triagem' : 'Doar para outro criador'}
@@ -260,8 +258,8 @@ export function Ficha({ ave, estado, acoes }: { ave: Ave; estado: Estado; acoes:
   )
 }
 
-export function Contas({ estado, aoRecomecar, aoReformar, aoVerSitio, aoVerCopa, aoLevar }: {
-  estado: Estado; aoLevar: () => void; aoVerSitio: () => void; aoVerCopa: () => void; aoRecomecar: () => void; aoReformar: (r: Reforma) => void
+export function Contas({ estado, aoRecomecar, aoReformar, aoVerSitio, aoVerCopa, aoVerClube, aoLevar }: {
+  estado: Estado; aoVerClube: () => void; aoLevar: () => void; aoVerSitio: () => void; aoVerCopa: () => void; aoRecomecar: () => void; aoReformar: (r: Reforma) => void
 }) {
   const { linhas, sobra } = contasDaSemana(estado)
   const resultados = daTemporada(estado)
@@ -298,6 +296,7 @@ export function Contas({ estado, aoRecomecar, aoReformar, aoVerSitio, aoVerCopa,
         ) : (
           <p>Nenhuma etapa disputada nesta temporada.</p>
         )}
+        <button type="button" onClick={aoVerClube}>Nome e escudo do criadouro</button>
         {!estado.sitio && licenciado(estado) && <button type="button" onClick={aoVerSitio}>Ver o sítio à venda</button>}
         {podeCopa(estado) && <button type="button" onClick={aoVerCopa}>Organizar a Copa do Sítio</button>}
         <Obra qual="gaiolas" estado={estado} aoComecar={() => aoReformar('gaiolas')} />

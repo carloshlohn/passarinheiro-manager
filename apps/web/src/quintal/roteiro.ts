@@ -2,6 +2,7 @@ import { idade, nomeDaEspecie, type Ave } from './aves.ts'
 import type { Evento } from './cruza.ts'
 import { mudarAve, reais, type Estado, type Resultado } from './estado.ts'
 import { DIVISOES, minhaPosicao } from './liga.ts'
+import { SEMANA_DA_ANILHA, minhasNaAnilha } from './liga.ts'
 import { DOENCAS, tratar } from './saude.ts'
 import { recusarConvite, textoDoBalanco } from './clandestina.ts'
 import { MODELOS, QUALIDADES, mudarFolga, textoDoPedido } from './oficina.ts'
@@ -17,7 +18,7 @@ export const NOMES: Record<Quem, string> = {
   valdir: 'Valdir, representante',
   fiscal: 'Fiscal Moreira',
 }
-export type Destino = 'inscricao' | 'viveiro' | 'casa' | 'oficina' | 'mercado' | 'vender' | 'leilao' | 'convite' | 'sitio' | 'copa' | 'bagagem' | 'saude' | 'ranking' | 'metas' | { nascimento: string } | { ficha: string }
+export type Destino = 'inscricao' | 'viveiro' | 'casa' | 'oficina' | 'mercado' | 'vender' | 'leilao' | 'convite' | 'sitio' | 'copa' | 'bagagem' | 'saude' | 'clube' | 'jornal' | 'ranking' | 'metas' | { nascimento: string } | { ficha: string }
 export interface Opcao {
   texto: string
   vai?: Fala
@@ -50,7 +51,7 @@ export const ABERTURA = avo('Chegou, hein? Senta aí. Minhas pernas não aguenta
     texto: 'Quando é o torneio?',
     vai: avo('Segunda semana de agosto. Até lá, abre o caderno e acerta o treino de cada um. Todo dia tem manhã e tarde.', {
       texto: 'E se eu puxar demais?',
-      vai: avo('Aí ele chega cansado e esfria na estaca. Pássaro bom é pássaro descansado. Vai, dá uma volta pelo quintal.', 'Deixa comigo'),
+      vai: avo('Aí ele chega cansado e esfria na estaca. Pássaro bom é pássaro descansado. Vai, dá uma volta pelo quintal.', { texto: 'Dar nome ao criadouro', abre: 'clube' }, 'Deixa comigo'),
     }),
   }),
 }, JA_TENHO)
@@ -102,8 +103,23 @@ const OUTROS_ANOS: Record<number, Fala> = {
   22: fala('nestor', 'Ouvi dizer que agora você cria em casa. Quero ver esses filhotes na estaca, longe da saia da mãe.', 'Vai ver em agosto'),
   29: avo('Setembro de novo. Olha a árvore antes de juntar: irmão com irmão dá filhote fraco.', { texto: 'Ver os casais', abre: 'viveiro' }, 'Depois eu vejo'),
 }
+/** As cenas citam as três primeiras aves, que podem ter mudado de nome. */
+function comNomesDeHoje<T>(x: T, e: Estado): T {
+  if (typeof x === 'string') {
+    return (['faisca', 'estrela', 'trovao'] as const).reduce((s: string, id, i) => {
+      const atual = [...e.aves, ...e.arquivo].find((a) => a.id === id)?.nome
+      return atual ? s.replaceAll(['Faísca', 'Estrela', 'Trovão'][i]!, atual) : s
+    }, x) as T
+  }
+  if (Array.isArray(x)) return x.map((y) => comNomesDeHoje(y, e)) as T
+  if (x && typeof x === 'object') return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, k === 'quem' || k === 'abre' ? v : comNomesDeHoje(v, e)])) as T
+  return x
+}
 export function cenaDaSemana(e: Estado, temTorneio: boolean): Fala | null {
-  const cena = (e.ano === 1 ? PRIMEIRO_ANO : OUTROS_ANOS)[e.semana]
+  const cena = comNomesDeHoje((e.ano === 1 ? PRIMEIRO_ANO : OUTROS_ANOS)[e.semana], e)
+  if (e.semana === SEMANA_DA_ANILHA && minhasNaAnilha(e).length) {
+    return fala('locutor', 'Chegou a Copa Anilha de Ouro! Hoje só canta quem nasceu no quintal do dono. Quem criou, traz. Quem comprou, assiste.', { texto: 'Ver quem pode ir', abre: 'inscricao' }, 'Já vou')
+  }
   if (cena) return cena
   if (e.semana === 48) return avo('Última etapa da temporada. Depois vem a muda, e passarinho nenhum compete trocando pena.', DIA_DE_RODA, 'Já vou')
   return temTorneio ? avo('Semana de torneio! Tem roda para cada espécie. Quem vai para a estaca?', { ...DIA_DE_RODA, texto: 'Escolher a ave' }, 'Depois eu vejo') : null
@@ -127,6 +143,8 @@ export function falaDoEvento(ev: Evento, e: Estado): Fala {
       return lucia(`${ev.nome} está de alta! Já pode voltar à rotina, com calma.`, 'Que alívio')
     case 'sequela':
       return lucia(`${ev.nome} piorou por falta de tratamento e ficou com sequela: perdeu 4 de ${ATRIBUTO[ev.campo]}. Não deixa passar de novo, por favor.`, { texto: 'Ir à enfermaria', abre: 'saude' }, 'Entendi')
+    case 'semNome':
+      return avo('Todo criadouro bom tem nome e escudo, e o nosso ainda leva só o meu apelido. Já é hora de você pôr a sua marca. A Kombi está esperando a pintura.', { texto: 'Escolher nome e escudo', abre: 'clube' }, 'Está bom assim, vô')
     case 'podeSitio':
       return avo('Lembra do sítio do seu bisavô, depois da ponte? Está à venda. Lá tem açude, ipê e espaço de verdade. E dá para criar curió e bicudo, que era o sonho dele.', { texto: 'Ver o sítio', abre: 'sitio' }, 'Um dia, vô')
     case 'copa':
@@ -246,6 +264,11 @@ export const MUDANCA = avo('Olha isso... O açude, o ipê florido. Trouxemos tud
 export function voltaDosCampeoes(nome: string, posicao: number | null): Fala {
   if (posicao === 1) return avo(`Eu... eu vi. ${nome}, campeão dos campeões. Setenta anos criando passarinho, e eu vi isso acontecer na nossa casa. Obrigado, meu neto.`, { texto: 'É nosso, vô', vai: fala('nestor', 'Vim apertar sua mão. Do meu Faraó eu não abro mão, mas hoje o bairro inteiro é ' + nome + '.', 'Valeu, Nestor') })
   return avo(posicao && posicao <= 3 ? `Pódio entre os melhores do Brasil! ${nome} fez a assistência ficar de pé.` : `Só de estar entre os 30 melhores, ${nome} já fez história. Ano que vem a gente volta.`, 'Que dia, vô')
+}
+
+export function voltaDaAnilha(nome: string, posicao: number | null): Fala {
+  if (posicao === 1) return avo(`Anilha de Ouro! E ${nome} nasceu aqui, na nossa frente. Isso não se compra, se cria.`, { texto: 'Ver o jornal', abre: 'jornal' }, 'É cria da casa, vô')
+  return avo(posicao && posicao <= 10 ? `${posicao}° entre as crias de todo mundo. ${nome} mostrou de que ninho saiu.` : `${nome} é novo ainda. Quem cria aprende a esperar. Ano que vem tem outra ninhada.`, 'Valeu a viagem')
 }
 
 /** O que se ouve na volta do sítio. */

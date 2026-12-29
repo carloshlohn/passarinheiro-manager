@@ -1,12 +1,12 @@
 import { medePorTempo, placarNoMinuto, type Especie } from '@passarinheiro/motor'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ESPECIES, arteDe, marca, nomeDaEspecie, type Ave } from './aves.ts'
-import { numeroDaEtapa, podemIr, reais, type Estado, type FimDeTorneio } from './estado.ts'
+import { ehEtapa, numeroDaEtapa, podemIr, reais, type Estado, type FimDeTorneio } from './estado.ts'
 import type { Imagens } from './imagens.ts'
 import { PREPAROS, acompanhante, conselhoDoFogo, preparar, type Preparo } from './saude.ts'
 import { Barra, Janela, Sprite } from './pecas.tsx'
-import { DIVISOES, EU, ORDEM, PREMIOS_DOS_CAMPEOES, campeonato, custoDaEtapa, especiesAbertas, minhaPosicao, minhasNosCampeoes, type Divisao } from './liga.ts'
-import { montarTorneio, type Prova } from './torneio.ts'
+import { DIVISOES, EU, ORDEM, PREMIOS_DA_ANILHA, PREMIOS_DOS_CAMPEOES, campeonato, custoDaEtapa, especiesAbertas, minhaPosicao, minhasNaAnilha, minhasNosCampeoes, type Divisao } from './liga.ts'
+import { montarTorneio, type Evento, type Prova } from './torneio.ts'
 
 const SEGUNDOS_POR_MINUTO = 6
 /** A fonte do jogo não distingue "º" de "o"; por isso as telas usam "°". */
@@ -28,11 +28,12 @@ export function Escada({ divisao }: { divisao: Divisao }) {
   )
 }
 
-export function Inscricao({ estado, aoLevar, aoIrAosCampeoes, aoPular }: {
-  estado: Estado; aoLevar: (a: Ave) => void; aoIrAosCampeoes: (a: Ave) => void; aoPular: () => void
+export function Inscricao({ estado, aoLevar, aoIrAosCampeoes, aoIrAnilha, aoPular }: {
+  estado: Estado; aoLevar: (a: Ave) => void; aoIrAosCampeoes: (a: Ave) => void; aoIrAnilha: (a: Ave) => void; aoPular: () => void
 }) {
   const livres = podemIr(estado)
   const eleitas = minhasNosCampeoes(estado)
+  const crias = minhasNaAnilha(estado)
   return (
     <>
       {eleitas.map((a) => (
@@ -42,8 +43,26 @@ export function Inscricao({ estado, aoLevar, aoIrAosCampeoes, aoPular }: {
           <button type="button" className="principal" onClick={() => aoIrAosCampeoes(a)}>Levar {a.nome} aos Campeões</button>
         </div>
       ))}
-      <p>Coleiro só canta contra coleiro, trinca só contra trinca. Cada espécie sobe de divisão por conta própria: um coleiro no Nacional não leva o seu trinca junto.</p>
-      {especiesAbertas(estado).map((especie) => {
+      {crias.length > 0 && (
+        <>
+          <div className="contrato campeoes">
+            <h3>Copa Anilha de Ouro</h3>
+            <p>Uma vez por ano, a roda é só de cria da casa: ave nascida no próprio criadouro, com menos de 4 anos. Não vale ponto no campeonato nem cobra inscrição. Uma ave por espécie.</p>
+          </div>
+          <div className="vitrine">
+            {crias.map((a) => (
+              <article key={a.id}>
+                <div className="retrato-ave"><Sprite nome={`ave-${arteDe(a, estado)}`} largura={72} altura={60} escala={2} /></div>
+                <h3>{a.nome}</h3>
+                <p>{ESPECIES[a.especie]}. Energia {Math.round(a.estados.energia)}, fogo {Math.round(a.estados.fogo)}. O campeão leva {reais(PREMIOS_DA_ANILHA[estado.divisao[a.especie]][0]!)}.</p>
+                <button type="button" className="principal" onClick={() => aoIrAnilha(a)}>Levar {a.nome}</button>
+              </article>
+            ))}
+          </div>
+        </>
+      )}
+      {ehEtapa(estado.semana) && <p>Coleiro só canta contra coleiro, trinca só contra trinca. Cada espécie sobe de divisão por conta própria: um coleiro no Nacional não leva o seu trinca junto.</p>}
+      {ehEtapa(estado.semana) && especiesAbertas(estado).map((especie) => {
         const divisao = estado.divisao[especie]
         const { nome, inscricao, viagem } = DIVISOES[divisao]
         const minhas = livres.filter((a) => a.especie === especie)
@@ -272,21 +291,22 @@ function PreparoDaAve({ ave, estado, escolha, aoEscolher, aoIr }: {
   )
 }
 
-export function Torneio({ img, estado, ave, campeoes = false, aoVoltar, aoFim }: {
-  aoVoltar: () => void;  campeoes?: boolean; img: Imagens; estado: Estado; ave: Ave; aoFim: (f: FimDeTorneio) => void
+export function Torneio({ img, estado, ave, evento = 'etapa', aoVoltar, aoFim }: {
+  aoVoltar: () => void;  evento?: Evento; img: Imagens; estado: Estado; ave: Ave; aoFim: (f: FimDeTorneio) => void
 }) {
   const [inicio] = useState({ estado, ave })
   const [preparo, setPreparo] = useState<Preparo>('nada')
   const t = useMemo(
-    () => montarTorneio(preparar(inicio.ave, preparo), inicio.estado, campeoes),
-    [inicio, campeoes, preparo],
+    () => montarTorneio(preparar(inicio.ave, preparo), inicio.estado, evento),
+    [inicio, evento, preparo],
   )
   const [fase, setFase] = useState<'preparo' | 'classificatoria' | 'intervalo' | 'final' | 'poupar' | 'resultado'>('preparo')
   const poupou = useRef(false)
   const final = useMemo(() => t.correrFinal(fase === 'poupar'), [t, fase])
   const { nome: torneio, premios: daEtapa } = DIVISOES[inicio.estado.divisao[ave.especie]]
-  const premios = campeoes ? PREMIOS_DOS_CAMPEOES : daEtapa
-  const titulo = campeoes ? `Campeões de ${ESPECIES[ave.especie]}` : `${campeonato(ave.especie)}, ${torneio}, etapa ${numeroDaEtapa(inicio.estado.semana)}`
+  const campeoes = evento === 'campeoes'
+  const premios = campeoes ? PREMIOS_DOS_CAMPEOES : evento === 'anilha' ? PREMIOS_DA_ANILHA[inicio.estado.divisao[ave.especie]] : daEtapa
+  const titulo = campeoes ? `Campeões de ${ESPECIES[ave.especie]}` : evento === 'anilha' ? `Copa Anilha de Ouro de ${ESPECIES[ave.especie]}` : `${campeonato(ave.especie)}, ${torneio}, etapa ${numeroDaEtapa(inicio.estado.semana)}`
   const lugar = t.lugarNaClassificatoria
 
   if (fase === 'preparo') {
@@ -332,7 +352,7 @@ export function Torneio({ img, estado, ave, campeoes = false, aoVoltar, aoFim }:
   return (
     <Janela titulo="Apuração">
       <p>
-        {minha.posicao === 1 ? campeoes ? `${ave.nome} é CAMPEÃO DOS CAMPEÕES!` : `${ave.nome} é campeão da etapa!` : minha.posicao ? `${ave.nome} terminou em ${minha.posicao}°.` : poupou.current ? `${ave.nome} foi poupado e volta descansado.` : `${ave.nome} não pontuou nesta etapa.`}{' '}
+        {minha.posicao === 1 ? campeoes ? `${ave.nome} é CAMPEÃO DOS CAMPEÕES!` : evento === 'anilha' ? `${ave.nome} é a Anilha de Ouro do ano!` : `${ave.nome} é campeão da etapa!` : minha.posicao ? `${ave.nome} terminou em ${minha.posicao}°.` : poupou.current ? `${ave.nome} foi poupado e volta descansado.` : `${ave.nome} não pontuou nesta etapa.`}{' '}
         {premio ? `Prêmio de ${reais(premio)}.` : 'Sem prêmio desta vez.'}
       </p>
       <table>

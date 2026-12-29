@@ -5,6 +5,9 @@ import { reais, type Estado } from './estado.ts'
 import { DIVISOES, EU, ORDEM, TROCAM, campeonato, especiesAbertas, minhaPosicao, ranking, rankingDasAves, type Divisao } from './liga.ts'
 import { METAS, proximasMetas } from './metas.ts'
 import { textoDaMeta } from './patrocinio.ts'
+import { Desafio, Escudo } from './Clube.tsx'
+import { desafioDaSemana } from './clube.ts'
+import { jornal } from './jornal.ts'
 import { Icone } from './pecas.tsx'
 
 const NOME: Record<Divisao, string> = { bairro: 'Bairro', estadual: 'Estadual', nacional: 'Nacional' }
@@ -12,10 +15,14 @@ const temPontos = (e: Estado, s: Especie) => Object.keys(e.tabela[s].criadores).
 /** Lugar no ranking, ou a divisão quando a temporada ainda não começou. */
 export const lugarNoRanking = (e: Estado, s: Especie) => (temPontos(e, s) ? `${minhaPosicao(e, s)}°` : '-')
 
-export function Resumo({ estado, aoVerRanking, aoVerMetas }: { estado: Estado; aoVerRanking: () => void; aoVerMetas: () => void }) {
+export function Resumo({ estado, aoVerRanking, aoVerMetas, aoVerJornal }: { estado: Estado; aoVerJornal: () => void; aoVerRanking: () => void; aoVerMetas: () => void }) {
   const meta = proximasMetas(estado)[0]
   return (
     <div className="resumo">
+      <button type="button" onClick={aoVerJornal}>
+        <Icone nome="jornal" />
+        <span>Jornal da semana<small>{jornal(estado).manchete.titulo}</small></span>
+      </button>
       <button type="button" onClick={aoVerRanking}>
         <Icone nome="trofeu" />
         <span>Campeonatos{especiesAbertas(estado).map((x) => <small key={x}>{ESPECIES[x]}, {NOME[estado.divisao[x]]}: {lugarNoRanking(estado, x)}</small>)}</span>
@@ -23,7 +30,7 @@ export function Resumo({ estado, aoVerRanking, aoVerMetas }: { estado: Estado; a
       {meta && (
         <button type="button" onClick={aoVerMetas}>
           <Icone nome="chapeu" />
-          <span>Meta do avô<small>{meta.texto}</small></span>
+          <span>Meta do avô<small>{meta.texto}</small><small>Desafio{desafioDaSemana(estado).feito(estado) ? ' cumprido' : `: ${desafioDaSemana(estado).texto.toLowerCase()}`}</small></span>
         </button>
       )}
     </div>
@@ -92,7 +99,7 @@ export function Ranking({ estado }: { estado: Estado }) {
   )
 }
 
-const TITULO = { ave: 'ave do ano', criadouro: 'Criadouro campeão', campeoes: 'vencedor dos Campeões' }
+const TITULO = { ave: 'ave do ano', criadouro: 'Criadouro campeão', campeoes: 'vencedor dos Campeões', anilha: 'Anilha de Ouro' }
 function Mural({ estado }: { estado: Estado }) {
   const { resultados: r } = estado
   const vitorias = r.filter((x) => x.posicao === 1)
@@ -109,7 +116,7 @@ function Mural({ estado }: { estado: Estado }) {
   return (
     <div className="ficha">
       <div className="lado">
-        <h3>Sua história</h3>
+        <h3 className="obra"><Escudo escudo={estado.clube.escudo} altura={54} />{estado.clube.nome}</h3>
         <table>
           <tbody>
             <tr><td>Temporadas</td><td>{estado.ano}</td></tr>
@@ -164,6 +171,7 @@ export function Metas({ estado }: { estado: Estado }) {
   const abertas = proximasMetas(estado)
   return (
     <>
+      <Desafio estado={estado} />
       {c && (
         <div className="contrato">
           <h3>{c.marca}</h3>

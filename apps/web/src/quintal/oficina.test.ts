@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { expect, test } from 'vitest'
+import { PREMIO_DO_DESAFIO } from './clube.ts'
 import { abs } from './aves.ts'
 import { avancarSemana, carregar, novaCarreira, type Estado } from './estado.ts'
 import {
@@ -19,9 +20,10 @@ const semana = (s: Estado) => avancarSemana(s).estado
 
 test('cada fim de semana rende uma coisa só', () => {
   const [aves, bico, parado] = (['aves', 'bico', 'oficina'] as const).map((f) => semana(mudarFolga(e, f)))
-  expect(bico!.dinheiro - aves!.dinheiro).toBe(bicoDaSemana(e).paga)
+  const semPremio = (s: Estado) => s.dinheiro - s.desafios * PREMIO_DO_DESAFIO
+  expect(semPremio(bico!) - semPremio(aves!)).toBe(bicoDaSemana(e).paga)
   expect(aves!.aves[0]!.estados.energia).toBeGreaterThan(bico!.aves[0]!.estados.energia)
-  expect(parado!.dinheiro).toBe(aves!.dinheiro)
+  expect(semPremio(parado!)).toBe(semPremio(aves!))
 })
 
 test('gaiola gasta material, leva o tempo do modelo e vende', () => {
@@ -115,6 +117,6 @@ test('save da terceira versão ganha a oficina e mantém as obras', () => {
   expect(oficina.nivel).toBe(0)
   localStorage.setItem('passarinheiro.carreira', JSON.stringify({ ...resto, versao: 3, obras: { ...obras, voadeira: { nivel: 1, semanas: 0 } } }))
   const s = carregar()!
-  expect(s).toMatchObject({ versao: 8, folga: 'aves', encomendas: [] })
+  expect(s).toMatchObject({ versao: 9, folga: 'aves', encomendas: [] })
   expect(s.obras).toMatchObject({ voadeira: { nivel: 1 }, oficina: { nivel: 0 } })
 })

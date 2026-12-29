@@ -57,7 +57,7 @@ test('viveiro sem reforma aceita um casal por vez, e dois depois', () => {
 
 test('ovos na primeira semana, nascimento na terceira, desmame na oitava', () => {
   const { e, eventos } = comFilhotes()
-  expect(eventos.map((x) => x.tipo).filter((t) => t !== 'encomenda')).toEqual(['ovos', 'nasceram'])
+  expect(eventos.map((x) => x.tipo).filter((t) => t !== 'encomenda' && t !== 'semNome')).toEqual(['ovos', 'nasceram'])
   for (const f of filhos(e)) {
     expect(idade(f, e)).toBe(0)
     expect(f).toMatchObject({ pai: 'Faísca', mae: 'Estrela', sexoConhecido: false, canto: 30, especie: 'coleiro' })

@@ -3,12 +3,13 @@ import { abs, arteDe, noQuintal } from './aves.ts'
 import { NASCE, ninhadasAtivas } from './cruza.ts'
 import type { Estado, Reforma } from './estado.ts'
 import lugares from './arte/lugares.json'
+import { pontosDoEscudo } from './clube.ts'
 import type { Papel } from './negocio.ts'
 import type { Imagens } from './imagens.ts'
 
 const L = 480
 const A = 270
-export type Lugar = 'casa' | 'aves' | 'avo' | 'viveiro' | 'voadeira' | 'escuta' | 'mercado' | 'torneio' | 'cachorro' | 'ranking' | 'oficina' | 'portao' | 'saude'
+export type Lugar = 'casa' | 'aves' | 'avo' | 'viveiro' | 'voadeira' | 'escuta' | 'mercado' | 'torneio' | 'cachorro' | 'ranking' | 'oficina' | 'portao' | 'saude' | 'jornal'
 
 /** Áreas de toque, em pixels da arte. `placa` é a altura do letreiro. */
 const LUGARES: { id: Lugar; nome: string; x: number; y: number; l: number; a: number; placa?: number }[] = [
@@ -22,6 +23,7 @@ const LUGARES: { id: Lugar; nome: string; x: number; y: number; l: number; a: nu
   { id: 'oficina', nome: 'Oficina', x: 288, y: 190, l: 70, a: 50, placa: 185 },
   { id: 'saude', nome: 'Saúde', x: 436, y: 126, l: 42, a: 36, placa: 122 },
   { id: 'portao', nome: 'Portão', x: 436, y: 212, l: 40, a: 44, placa: 206 },
+  { id: 'jornal', nome: 'Jornal', x: 142, y: 236, l: 42, a: 26, placa: 233 },
   { id: 'cachorro', nome: 'Caramelo', x: 166, y: 210, l: 40, a: 22 },
   { id: 'mercado', nome: 'Mercado', x: 218, y: 186, l: 64, a: 54, placa: 224 },
   { id: 'torneio', nome: 'Torneio', x: 352, y: 164, l: 102, a: 56, placa: 152 },
@@ -98,7 +100,13 @@ function pintar(g: CanvasRenderingContext2D, img: Imagens, e: Estado, t: number)
   s('cachorro', 168, 211, t % 10 < 5 ? 0 : 1, 2)
   s('galinha', 392 + (Math.floor(t / 9) % 4) * 3, 226, t % 9 < 4 ? 1 : 0, 2)
   s('galinha', 236, 248, t % 7 < 3 ? 1 : 0, 2)
+  s('jornal-no-chao', 152, 246)
   s('kombi', 364, 162)
+  pontosDoEscudo(e.clube.escudo).forEach((linha, y) => linha.forEach((cor, x) => {
+    if (!cor) return
+    g.fillStyle = cor
+    g.fillRect(402 + x, 187 + y, 1, 1)
+  }))
   if (e.obras.enfermaria.semanas) s('icone-obra', 452, 146 - (t % 2))
   if (e.obras.oficina.semanas) s('icone-obra', 318, 224 - (t % 2))
   if (e.obras.viveiro.semanas) s('icone-obra', 187, 166 - (t % 2))

@@ -574,6 +574,12 @@ Saúde: quatro doenças (coccidiose, ácaro, rouquidão e asa dolorida), com ris
 
 Medido em 12 carreiras automáticas de 20 anos: quem ignora a saúde tem 16 doenças e 7,5 sequelas por ano; quem só trata, 2,3 e 0,2; quem previne e alimenta bem, 1,0 e 0,1.
 
+**29/12/2026, clube e identidade (entrega 7).** O criadouro tem nome e escudo, montado com 4 formas, 4 fundos, 6 símbolos e 8 cores. O nome aparece no ranking, na apuração e no jornal, e o escudo é pintado na Kombi. Toda ave que chega (mercado, leilão ou portão) abre a tela de nome, e qualquer ave pode trocar de nome na ficha: a troca vale na árvore, na tabela e no histórico. Taças já ganhas guardam o nome da época. Nomes não se repetem no quintal.
+
+O jornal "A Voz do Poleiro" sai toda semana e é montado a partir da situação da carreira, sem ocupar o save. A Copa Anilha de Ouro acontece na primeira semana de novembro (semana 37), só para machos nascidos no próprio quintal e com menos de 4 anos, uma ave por espécie, contra aves jovens da mesma divisão; não vale ponto. Prêmio do campeão: R$ 1.200, R$ 4.000 ou R$ 10.000, conforme a divisão. O desafio da semana paga R$ 40, e cada 5 cumpridos dão 1 de reputação. Save na versão 9.
+
+Medido em 12 carreiras automáticas de 20 anos: nenhuma travou, 3 venceram a Anilha de Ouro. O saldo médio no ano 20 ficou perto de R$ 54 mil, então o dinheiro ainda sobra no fim e depende da entrega 9.
+
 Cada fase termina com algo que se pode jogar ou medir.
 
 | Fase | Entrega | Pronta quando |

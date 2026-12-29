@@ -2,7 +2,8 @@ import {
   criarSorteio, simularClassificatoria, simularFinal, type Concorrente, type Especie, type LinhaApuracao, type Sorteio,
 } from '@passarinheiro/motor'
 import { AVES, CRIADOUROS, ROMANOS } from '../rivais/aves-ficticias.ts'
-import { CAMPOS, ESPECIES, abs, deMolho, type Atributos, type Ave } from './aves.ts'
+import { CAMPOS, ESPECIES, abs, deMolho, idade, podeCompetir, type Atributos, type Ave } from './aves.ts'
+import { suspenso } from './clandestina.ts'
 import type { Estado } from './estado.ts'
 
 export type Divisao = 'bairro' | 'estadual' | 'nacional'
@@ -62,7 +63,7 @@ export interface Titulo {
   ano: number
   especie: Especie
   divisao: Divisao
-  tipo: 'criadouro' | 'ave' | 'campeoes'
+  tipo: 'criadouro' | 'ave' | 'campeoes' | 'anilha'
   nome: string
 }
 export const tabelaVazia = (): Record<Especie, Tabela> => ({
@@ -200,6 +201,39 @@ export function fecharCampeoes(e: Estado, ave: Ave, posicao: number | null): Est
   }
 }
 
+/* ---------- Copa Anilha de Ouro ---------- */
+/** Uma vez por ano, sem divisão a defender: só canta ave nascida no próprio criadouro, com menos de 4 anos. */
+export const SEMANA_DA_ANILHA = 37
+export const IDADE_DA_ANILHA = 4
+const VAGAS_DA_ANILHA = 30
+/** Prêmios por divisão: a copa reúne criadouros do mesmo nível do seu. */
+export const PREMIOS_DA_ANILHA: Record<Divisao, number[]> = {
+  bairro: [1200, 600, 300], estadual: [4000, 2000, 1000], nacional: [10000, 5000, 2500],
+}
+export const minhasNaAnilha = (e: Estado): Ave[] =>
+  e.semana !== SEMANA_DA_ANILHA || suspenso(e) ? [] : e.aves.filter((a) =>
+    a.paiId && idade(a, e) < IDADE_DA_ANILHA * 48 && podeCompetir(a, e) && especiesAbertas(e).includes(a.especie) && !e.anilhas.includes(chaveDosCampeoes(e, a.especie)))
+export function rivaisDaAnilha(e: Estado, especie: Especie): Inscrita[] {
+  const s = criarSorteio(e.semente, 'anilha', e.ano, especie)
+  const meus = new Set(e.aves.map((a) => a.nome))
+  const jovens = e.rivais
+    .filter((r) => r.especie === especie && r.divisao === e.divisao[especie])
+    .flatMap((r) => r.aves.filter((a) => e.ano - a.desde < IDADE_DA_ANILHA).map((a) => [r, a] as const))
+  return s.embaralhar(jovens).slice(0, VAGAS_DA_ANILHA - 1).map(([r, a]) => preparar(s, r, a, meus))
+}
+export function fecharAnilha(e: Estado, ave: Ave, posicao: number | null): Estado {
+  const { especie } = ave
+  const divisao = e.divisao[especie]
+  return {
+    ...e,
+    anilhas: [...e.anilhas, chaveDosCampeoes(e, especie)],
+    dinheiro: e.dinheiro + (posicao ? (PREMIOS_DA_ANILHA[divisao][posicao - 1] ?? 0) : 0),
+    reputacao: Math.min(100, e.reputacao + (posicao === 1 ? 4 : posicao && posicao <= 3 ? 2 : 0)),
+    aves: e.aves.map((a) => (a.id === ave.id ? { ...a, estudo: a.estudo + 1, estados: { ...a.estados, energia: Math.max(0, a.estados.energia - 22) } } : a)),
+    titulos: posicao === 1 ? [...e.titulos, { ano: e.ano, especie, divisao, tipo: 'anilha', nome: ave.nome }] : e.titulos,
+  }
+}
+
 /** Soma uma etapa à tabela da espécie e marca a semana como disputada. */
 export function registrarEtapa(e: Estado, especie: Especie, linhas: readonly LinhaApuracao[], inscritas: readonly Inscrita[]): Estado {
   const antes = e.tabela[especie]
@@ -240,7 +274,7 @@ const lado = (pontos: number) => (pontos > 0 ? -1 : 1)
 export function ranking(e: Estado, especie: Especie): LinhaRanking[] {
   const { criadores } = e.tabela[especie]
   return [
-    { id: EU, nome: 'Criadouro do Avô', cidade: 'Seu quintal' },
+    { id: EU, nome: e.clube.nome, cidade: 'Seu quintal' },
     ...e.rivais.filter((r) => r.especie === especie && r.divisao === e.divisao[especie]),
   ]
     .map(({ id, nome, cidade }) => ({ id, nome, cidade, pontos: criadores[id] ?? 0 }))

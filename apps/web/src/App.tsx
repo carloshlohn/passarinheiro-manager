@@ -3,11 +3,12 @@ import { Cena, type Lugar } from './quintal/Cena.tsx'
 import { escolherMestre, juntarCasal, temCasal, type Evento } from './quintal/cruza.ts'
 import {
   FIM_DA_MUDA, avancarSemana, carregar, comecarObra, comprar, comprarCd, data, doar, fecharTorneio, gravar,
-  impedimento, mudarAve, novaCarreira, pedirExame, podemIr, proximaEtapa, reais, type Estado, type Reforma,
+  impedimento, mudarAve, novaCarreira, pedirExame, podemIr, proximaEtapa, reais, renomear, type Estado, type Reforma,
 } from './quintal/estado.ts'
 import { carregarImagens, type Imagens } from './quintal/imagens.ts'
+import { Batizar, Clube, Escudo, Jornal } from './quintal/Clube.tsx'
 import { Metas, Ranking, Resumo } from './quintal/Liga.tsx'
-import { fecharCampeoes, minhasNosCampeoes } from './quintal/liga.ts'
+import { fecharAnilha, fecharCampeoes, minhasNaAnilha, minhasNosCampeoes } from './quintal/liga.ts'
 import { Bagagem } from './quintal/Bagagem.tsx'
 import { Copa, Sitio } from './quintal/Sitio.tsx'
 import { cumprirMetas } from './quintal/metas.ts'
@@ -20,12 +21,12 @@ import { Saude } from './quintal/Saude.tsx'
 import { preparar } from './quintal/saude.ts'
 import { Papo } from './quintal/Papo.tsx'
 import { Icone, Janela } from './quintal/pecas.tsx'
-import { ABERTURA, CACHORRO, avo, cenaDaSemana, conselho, falaDoEvento, valdir, voltaDaRoda, voltaDoSitio, voltaDosCampeoes, MUDANCA, type Destino, type Fala } from './quintal/roteiro.ts'
+import { ABERTURA, CACHORRO, avo, cenaDaSemana, conselho, falaDoEvento, valdir, voltaDaAnilha, voltaDaRoda, voltaDoSitio, voltaDosCampeoes, MUDANCA, type Destino, type Fala } from './quintal/roteiro.ts'
 import { Caderno, Contas, Ficha, Obra } from './quintal/Telas.tsx'
 import { Inscricao, Torneio } from './quintal/Torneio.tsx'
 import { Nascimento, Viveiro } from './quintal/Viveiro.tsx'
 
-type Tela = null | 'aves' | 'mercado' | 'voadeira' | 'escuta' | Destino | { roda: string } | { sitio: string } | { campeoes: string }
+type Tela = null | 'aves' | 'mercado' | 'voadeira' | 'escuta' | Destino | { roda: string } | { sitio: string } | { campeoes: string } | { anilha: string } | { batizar: string; volta: Tela }
 const ABA_DE: Record<'mercado' | 'vender' | 'leilao', Aba> = { mercado: 'comprar', vender: 'vender', leilao: 'leilao' }
 const outra = () => novaCarreira(Math.random().toString(36).slice(2, 10))
 const temTorneioEm = (e: Estado) => podemIr(e).length > 0
@@ -60,7 +61,7 @@ export function App() {
     return () => clearTimeout(id)
   }, [aviso])
 
-  const temTorneio = temTorneioEm(estado) || minhasNosCampeoes(estado).length > 0
+  const temTorneio = temTorneioEm(estado) || minhasNosCampeoes(estado).length > 0 || minhasNaAnilha(estado).length > 0
   const tentar = (r: Estado | string, ok: string) => {
     if (typeof r === 'string') {
       setAviso(r)
@@ -68,6 +69,8 @@ export function App() {
     }
     setEstado(r)
     setAviso(ok)
+    const nova = r.aves.find((a) => !estado.aves.some((x) => x.id === a.id))
+    if (nova) setTela({ batizar: nova.id, volta: tela })
     return true
   }
   const reformar = (qual: Reforma) => tentar(comecarObra(estado, qual), 'Obra começada')
@@ -102,12 +105,13 @@ export function App() {
       novas = [...r.eventos.filter((ev) => ev.tipo !== 'encomenda').map((ev) => falaDoEvento(ev, r.estado)), ...(cena ? [cena] : [])]
     } while (!novas.length && e.semana < ate)
     pedidos = pedidos.filter((p) => e.encomendas.some((x) => x.id === p.encomenda.id))
+    if (e.desafios > estado.desafios) setAviso(e.desafios - estado.desafios === 1 ? 'Desafio da semana cumprido!' : `${e.desafios - estado.desafios} desafios cumpridos!`)
     setEstado(e)
     setFalas([...pedidos.map((p) => falaDoEvento(p, e)), ...novas])
   }
   const seguir = () => (temTorneio ? setTela('inscricao') : avancar())
 
-  const achar = (chave: 'ficha' | 'roda' | 'sitio' | 'campeoes') => {
+  const achar = (chave: 'ficha' | 'roda' | 'sitio' | 'campeoes' | 'anilha' | 'batizar') => {
     const id = tela && typeof tela === 'object' && chave in tela ? (tela as Record<string, string>)[chave] : undefined
     return id ? estado.aves.find((a) => a.id === id) : undefined
   }
@@ -115,13 +119,19 @@ export function App() {
   const naRoda = achar('roda')
   const noSitio = achar('sitio')
   const nosCampeoes = achar('campeoes')
+  const naAnilha = achar('anilha')
+  const recemChegada = achar('batizar')
+  const voltar = () => setTela(tela && typeof tela === 'object' && 'batizar' in tela ? tela.volta : null)
   const berco = tela && typeof tela === 'object' && 'nascimento' in tela ? estado.ninhadas.find((n) => n.id === tela.nascimento) : undefined
   const fechar = () => setTela(null)
 
   return (
     <div className="jogo">
       <header>
-        <h1>Passarinheiro Manager</h1>
+        <button type="button" className="marca" title="Mudar nome e escudo" onClick={() => setTela('clube')}>
+          <Escudo escudo={estado.clube.escudo} altura={45} />
+          <span><h1>Passarinheiro Manager</h1><small>{estado.clube.nome}</small></span>
+        </button>
         <p><Icone nome="agenda" /><span><b>{data(estado.semana)}{estado.ano > 1 && `, ano ${estado.ano}`}</b><small>Torneio: {proximaEtapa(estado)}</small></span></p>
         <p><Icone nome="moeda" /><span><b>{reais(estado.dinheiro)}</b><small>Saldo</small></span></p>
         <p><Icone nome="estrela" /><span><b>{Math.floor(estado.reputacao)}</b><small>Reputação</small></span></p>
@@ -131,7 +141,7 @@ export function App() {
         <aside>
           <h2>Caderno da semana</h2>
           <Caderno estado={estado} aoAbrir={(id) => setTela({ ficha: id })} />
-          <Resumo estado={estado} aoVerRanking={() => setTela('ranking')} aoVerMetas={() => setTela('metas')} />
+          <Resumo estado={estado} aoVerRanking={() => setTela('ranking')} aoVerMetas={() => setTela('metas')} aoVerJornal={() => setTela('jornal')} />
           <button type="button" className="principal" onClick={seguir}>{temTorneio ? 'Ir ao torneio' : 'Avançar semana'}</button>
           {estado.semana <= FIM_DA_MUDA && <button type="button" onClick={() => avancar(FIM_DA_MUDA + 1)}>Avançar até maio</button>}
         </aside>
@@ -160,7 +170,7 @@ export function App() {
       </nav>
 
       {tela === 'aves' && <Janela titulo="Suas aves" aoFechar={fechar}><Caderno estado={estado} aoAbrir={(id) => setTela({ ficha: id })} /></Janela>}
-      {tela === 'casa' && <Janela titulo="Casa e contas" aoFechar={fechar}><Contas estado={estado} aoRecomecar={() => { setEstado(outra()); setTela(null); setFalas([ABERTURA]) }} aoReformar={reformar} aoVerSitio={() => setTela('sitio')} aoVerCopa={() => setTela('copa')} aoLevar={() => setTela('bagagem')} /></Janela>}
+      {tela === 'casa' && <Janela titulo="Casa e contas" aoFechar={fechar}><Contas estado={estado} aoRecomecar={() => { setEstado(outra()); setTela(null); setFalas([ABERTURA]) }} aoReformar={reformar} aoVerSitio={() => setTela('sitio')} aoVerCopa={() => setTela('copa')} aoVerClube={() => setTela('clube')} aoLevar={() => setTela('bagagem')} /></Janela>}
       {tela === 'sitio' && <Janela titulo="Sítio do bisavô" aoFechar={fechar}><Sitio estado={estado} aoComprar={(r) => { if (tentar(r, 'O sítio é seu!')) { fechar(); setFalas([MUDANCA]) } }} /></Janela>}
       {tela === 'bagagem' && (
         <Janela titulo="Levar minha carreira" aoFechar={() => { fechar(); if (recemCriada) setFalas([ABERTURA]) }}>
@@ -183,11 +193,18 @@ export function App() {
           {tela === 'escuta' && <Obra qual="cabine" estado={estado} aoComecar={() => reformar('cabine')} />}
         </Janela>
       )}
-      {tela === 'inscricao' && <Janela titulo="Dia de torneio" aoFechar={fechar}><Inscricao estado={estado} aoLevar={(a) => setTela({ roda: a.id })} aoIrAosCampeoes={(a) => setTela({ campeoes: a.id })} aoPular={() => { setTela(null); avancar() }} /></Janela>}
+      {tela === 'inscricao' && <Janela titulo="Dia de torneio" aoFechar={fechar}><Inscricao estado={estado} aoLevar={(a) => setTela({ roda: a.id })} aoIrAosCampeoes={(a) => setTela({ campeoes: a.id })} aoIrAnilha={(a) => setTela({ anilha: a.id })} aoPular={() => { setTela(null); avancar() }} /></Janela>}
       {tela === 'ranking' && <Janela titulo="Ranking da temporada" aoFechar={fechar}><Ranking estado={estado} /></Janela>}
       {tela === 'oficina' && <Janela titulo="Oficina" aoFechar={fechar}><Oficina estado={estado} aoMudar={tentar} aoReformar={() => reformar('oficina')} /></Janela>}
       {tela === 'convite' && <Janela titulo="Proposta no portão" aoFechar={fechar}><ConviteDoSitio estado={estado} aoMudar={tentar} aoIr={(a) => setTela({ sitio: a.id })} aoRecusar={() => { setEstado(recusarConvite(estado)); fechar(); setAviso('Convite recusado') }} /></Janela>}
       {tela === 'saude' && <Janela titulo="Enfermaria" aoFechar={fechar}><Saude estado={estado} aoMudar={tentar} aoReformar={() => reformar('enfermaria')} /></Janela>}
+      {tela === 'clube' && <Janela titulo="Nome e escudo" aoFechar={fechar}><Clube estado={estado} aoSalvar={(r) => tentar(r, 'Criadouro batizado') && fechar()} /></Janela>}
+      {tela === 'jornal' && <Janela titulo="Jornal da semana" aoFechar={fechar}><Jornal estado={estado} /></Janela>}
+      {recemChegada && (
+        <Janela titulo="Ave nova no quintal" aoFechar={voltar}>
+          <Batizar ave={recemChegada} estado={estado} aoManter={voltar} aoSalvar={(r, nome) => tentar(r, `Agora se chama ${nome}`) && voltar()} />
+        </Janela>
+      )}
       {tela === 'metas' && <Janela titulo="Metas" aoFechar={fechar}><Metas estado={estado} /></Janela>}
       {ficha && (
         <Janela key={ficha.id} titulo={ficha.nome} aoFechar={fechar}>
@@ -196,7 +213,7 @@ export function App() {
             estado={estado}
             acoes={{
               aoPlanejar: (t, a) => setEstado(mudarAve(estado, ficha.id, (x) => ({ ...x, plano: t ? [x.plano[0], a] : [a, x.plano[1]] }))),
-              aoRenomear: (nome) => tentar(mudarAve(estado, ficha.id, (x) => ({ ...x, nome })), `Agora se chama ${nome}`),
+              aoRenomear: (nome) => tentar(renomear(estado, ficha.id, nome), `Agora se chama ${nome}`),
               aoDoar: () => tentar(doar(estado, ficha.id), `${ficha.nome} foi para um novo quintal`) && fechar(),
               aoExaminar: () => tentar(pedirExame(estado, ficha.id), 'Exame enviado'),
               aoEscolherCd: (cd) =>
@@ -223,7 +240,14 @@ export function App() {
             ninhada={berco}
             estado={estado}
             aoBatizar={(nomes) => {
-              setEstado({ ...estado, aves: estado.aves.map((a) => (nomes[a.id] ? { ...a, nome: nomes[a.id]!.trim() } : a)) })
+              let e = estado
+              for (const [id, nome] of Object.entries(nomes)) {
+                if (nome.trim() === e.aves.find((a) => a.id === id)?.nome) continue
+                const r = renomear(e, id, nome)
+                if (typeof r === 'string') return setAviso(r)
+                e = r
+              }
+              setEstado(e)
               fechar()
             }}
           />
@@ -249,7 +273,7 @@ export function App() {
       )}
       {nosCampeoes && img && (
         <Torneio
-          campeoes
+          evento="campeoes"
           img={img}
           estado={estado}
           ave={nosCampeoes}
@@ -258,6 +282,20 @@ export function App() {
             setEstado(fecharCampeoes(estado, nosCampeoes, f.posicao))
             setTela(null)
             setFalas([voltaDosCampeoes(nosCampeoes.nome, f.posicao)])
+          }}
+        />
+      )}
+      {naAnilha && img && (
+        <Torneio
+          evento="anilha"
+          img={img}
+          estado={estado}
+          ave={naAnilha}
+          aoVoltar={() => setTela('inscricao')}
+          aoFim={(f) => {
+            setEstado(fecharAnilha(mudarAve(estado, naAnilha.id, (a) => preparar(a, f.preparo ?? 'nada')), naAnilha, f.posicao))
+            setTela(null)
+            setFalas([voltaDaAnilha(naAnilha.nome, f.posicao)])
           }}
         />
       )}

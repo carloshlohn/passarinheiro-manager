@@ -126,7 +126,7 @@ test('ranking e metas abrem pelo caderno', () => {
   render(<App />)
   clicar(/^Campeonatos/)
   expect(screen.getAllByText(/Campeonato de Coleiro, divisão Bairro/).length).toBeGreaterThan(0)
-  expect(screen.getByText(/Criadouro do Avô/)).toBeTruthy()
+  expect(screen.getByText(/° Criadouro do Avô/, { selector: 'td' })).toBeTruthy()
   expect(screen.getByText(/° Nestor Bico de Ouro/, { selector: 'td' })).toBeTruthy()
   clicar('Voltar')
   clicar(/^Meta do avô/)
@@ -174,6 +174,10 @@ test('mercado: contratar, disputar um lote e ver o lote sair', () => {
   while (!screen.queryByRole('button', { name: /^Pagar e levar/ })) clicar(/^Dar R/)
   clicar(/^Pagar e levar/)
   expect(carregar()).toMatchObject({ arremates: 1 })
+  // a ave nova ganha nome antes de voltar para os lotes
+  fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Trovoada' } })
+  clicar('Dar este nome')
+  expect(carregar()!.aves.at(-1)!.nome).toBe('Trovoada')
   expect(screen.getAllByRole('button', { name: /^Disputar/ })).toHaveLength(quantos - 1)
 })
 
@@ -220,4 +224,26 @@ test('cada espécie tem o seu campeonato na inscrição', () => {
   expect(secao('Campeonato de Coleiro').textContent).not.toContain('Trovão')
   expect(secao('Campeonato de Trinca-ferro').textContent).toContain('Levar Trovão')
   expect(screen.queryByText('Campeonato de Curió')).toBeNull()
+})
+
+test('nome e escudo do criadouro ficam salvos e aparecem no jornal', () => {
+  naSemana(28)
+  render(<App />)
+  clicar(/^Passarinheiro Manager/)
+  fireEvent.change(screen.getByLabelText('Nome do criadouro'), { target: { value: 'Canto da Serra' } })
+  clicar('Nota')
+  clicar('Fundo verde')
+  clicar('Salvar nome e escudo')
+  expect(carregar()!.clube).toMatchObject({ nome: 'Canto da Serra', escudo: { simbolo: 1, cor: 2 } })
+  clicar(/^Jornal da semana/)
+  expect(screen.getByRole('dialog', { name: 'Jornal da semana' }).textContent).toContain('Canto da Serra')
+})
+
+test('ave antiga também troca de nome na ficha', () => {
+  naSemana(21)
+  render(<App />)
+  clicar(/^Faísca/)
+  fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Raio' } })
+  clicar('Trocar')
+  expect(carregar()!.aves[0]!.nome).toBe('Raio')
 })

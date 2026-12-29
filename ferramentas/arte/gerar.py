@@ -29,7 +29,7 @@ s('ave-filhote',lado(n.filhote(0),n.filhote(1)))
 for q in(1,2,3):
     s(f'ninho-ninhego-{q}',lado(n.ninho(q,'ninhego',0),n.ninho(q,'ninhego',1)))
     for e in('coleiro','trinca'):s(f'ninho-{e}-{q}',n.ninho(q,e))
-s('mini-ovos',grade(n.MINI_OVOS,n.P));s('mini-ninhego',lado(*(grade(t,n.P) for t in n.MINI_FILHOTES)))
+s('jornal-no-chao',grade(n.JORNAL,n.P));s('mini-ovos',grade(n.MINI_OVOS,n.P));s('mini-ninhego',lado(*(grade(t,n.P) for t in n.MINI_FILHOTES)))
 s('mini-filhote',lado(*(np.array(Image.fromarray(n.filhote(b)).resize((14,12),Image.NEAREST)) for b in(0,1))))
 import gente
 for k in gente.G:s(f'gente-{k}',lado(gente.pessoa(k,0),gente.pessoa(k,1)))

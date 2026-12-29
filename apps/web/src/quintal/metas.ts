@@ -1,5 +1,6 @@
 import type { Especie } from '@passarinheiro/motor'
 import { ADULTA, idade } from './aves.ts'
+import { NOME_PADRAO } from './clube.ts'
 import { EU, ranking } from './liga.ts'
 import type { Estado, Resultado } from './estado.ts'
 
@@ -47,6 +48,9 @@ export const METAS: readonly Meta[] = [
     feita: (e) => e.aves.some((a) => idade(a, e) >= ADULTA && [a.paiId, a.maeId].some((id) => id && cria(e, id))),
   },
   { id: 'saude', texto: 'Cure uma ave doente e previna o plantel', premio: 400, feita: (e) => e.prevenidoAte > 0 && e.curadas > 0 },
+  { id: 'clube', texto: 'Dê nome e escudo ao criadouro', premio: 200, feita: (e) => e.clube.nome !== NOME_PADRAO },
+  { id: 'desafios', texto: 'Cumpra 10 desafios da semana', premio: 500, feita: (e) => e.desafios >= 10 },
+  { id: 'anilha', texto: 'Vença a Copa Anilha de Ouro', premio: 2500, feita: (e) => e.titulos.some((t) => t.tipo === 'anilha') },
   { id: 'mestre', texto: 'Faça uma gaiola de exposição', premio: 1000, feita: (e) => e.bancada.prontas.some((g) => g.modelo === 'exposicao') },
   { id: 'leilao', texto: 'Arremate uma ave em leilão', premio: 500, feita: (e) => e.arremates > 0 },
   { id: 'licenca', texto: 'Tire a licença comercial', premio: 1500, feita: (e) => e.licenca?.semanas === 0 },
