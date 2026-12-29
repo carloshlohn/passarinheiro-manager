@@ -159,7 +159,7 @@ function Mural({ estado }: { estado: Estado }) {
                 const destino = estado.arquivo.find((x) => x.id === a.id)?.destino
                 return (
                   <tr key={a.id}>
-                    <td>{i + 1}° {a.nome}<small>{ESPECIES[a.especie]}{destino ? `, ${destino === 'solta' ? 'livre na natureza' : destino}` : ', no quintal'}</small></td>
+                    <td>{i + 1}° {a.nome}<small>{ESPECIES[a.especie]}{destino ? `, ${destino === 'solta' ? 'livre na natureza' : destino === 'trocada' ? 'saiu num rolo' : destino}` : ', no quintal'}</small></td>
                     <td>{a.pontos}<small>{a.vitorias === 1 ? '1 vitória' : `${a.vitorias} vitórias`}</small></td>
                   </tr>
                 )

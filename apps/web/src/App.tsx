@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Cena, type Lugar } from './quintal/Cena.tsx'
 import { escolherMestre, juntarCasal, temCasal, type Evento } from './quintal/cruza.ts'
 import {
@@ -12,6 +12,7 @@ import { ehClassico, podemApresentar } from './quintal/classico.ts'
 import { Reserva } from './quintal/Reserva.tsx'
 import { prontosParaSoltar } from './quintal/reserva.ts'
 import { Amigos } from './quintal/Amigos.tsx'
+import { Familia } from './quintal/Casa.tsx'
 import { Metas, Ranking, Resumo } from './quintal/Liga.tsx'
 import { fecharAnilha, fecharCampeoes, minhasNaAnilha, minhasNosCampeoes } from './quintal/liga.ts'
 import { Bagagem } from './quintal/Bagagem.tsx'
@@ -26,13 +27,13 @@ import { Saude } from './quintal/Saude.tsx'
 import { preparar } from './quintal/saude.ts'
 import { Papo } from './quintal/Papo.tsx'
 import { Icone, Janela } from './quintal/pecas.tsx'
-import { ABERTURA, CACHORRO, avo, cenaDaSemana, conselho, falaDoEvento, valdir, voltaDaAnilha, voltaDaRoda, voltaDoClassico, voltaDoSitio, voltaDosCampeoes, MUDANCA, type Destino, type Fala } from './quintal/roteiro.ts'
+import { ABERTURA, CACHORRO, avo, cenaDaSemana, conselho, falaDoEvento, perguntaDaRenata, valdir, voltaDaAnilha, voltaDaRoda, voltaDoClassico, voltaDoSitio, voltaDosCampeoes, MUDANCA, type Destino, type Fala } from './quintal/roteiro.ts'
 import { Caderno, Contas, Ficha, Obra } from './quintal/Telas.tsx'
 import { Inscricao, Torneio } from './quintal/Torneio.tsx'
 import { Nascimento, Viveiro } from './quintal/Viveiro.tsx'
 
 type Tela = null | 'aves' | 'mercado' | 'voadeira' | 'escuta' | Destino | { roda: string } | { sitio: string } | { campeoes: string } | { anilha: string } | { classico: string } | { batizar: string; volta: Tela }
-const ABA_DE: Record<'mercado' | 'vender' | 'leilao', Aba> = { mercado: 'comprar', vender: 'vender', leilao: 'leilao' }
+const ABA_DE: Record<'mercado' | 'rolo' | 'vender' | 'leilao', Aba> = { mercado: 'comprar', rolo: 'rolo', vender: 'vender', leilao: 'leilao' }
 const outra = () => novaCarreira(Math.random().toString(36).slice(2, 10))
 const temTorneioEm = (e: Estado) => podemIr(e).length > 0
 
@@ -45,7 +46,8 @@ export function App() {
   const [tela, setTela] = useState<Tela>(mensagem ? 'amigos' : null)
   const [falas, setFalas] = useState<Fala[]>(salvo ? [] : [ABERTURA])
   const [aviso, setAviso] = useState('')
-  const fala = falas[0]
+  const pergunta = useMemo(() => perguntaDaRenata(estado), [estado])
+  const fala = falas[0] ?? pergunta
   /** Carreira que ainda não andou: não há nada a perder nem a levar. */
   const recemCriada = estado.ano === 1 && estado.semana === 21 && !estado.resultados.length
 
@@ -149,7 +151,7 @@ export function App() {
         <p><Icone nome="estrela" /><span><b>{Math.floor(estado.reputacao)}</b><small>Reputação</small></span></p>
       </header>
       <main>
-        {img ? <Cena img={img} estado={estado} aoIr={ir} alertas={[...(temTorneio ? ['torneio' as const] : []), ...(temCasal(estado) ? ['viveiro' as const] : []), ...(estado.encomendas.some((x) => !x.aceita) ? ['oficina' as const] : []), ...(temLeilao(estado) && lotes(estado).length ? ['mercado' as const] : []), ...(prontosParaSoltar(estado).length ? ['reserva' as const] : []), ...(estado.aves.some((a) => a.doenca && !a.doenca.alta) ? ['saude' as const] : []), 'portao']} /> : <div className="cena" />}
+        {img ? <Cena img={img} estado={estado} aoIr={ir} alertas={[...(temTorneio ? ['torneio' as const] : []), ...(temCasal(estado) ? ['viveiro' as const] : []), ...(estado.encomendas.some((x) => !x.aceita) ? ['oficina' as const] : []), ...(temLeilao(estado) && lotes(estado).length ? ['mercado' as const] : []), ...(prontosParaSoltar(estado).length ? ['reserva' as const] : []), ...(estado.aves.some((a) => a.doenca && !a.doenca.alta) ? ['saude' as const] : []), ...(!estado.casa.separado && (estado.casa.ultimato || estado.casa.perguntas.length) ? ['renata' as const] : []), 'portao', 'rolo']} /> : <div className="cena" />}
         <aside>
           <h2>Caderno da semana</h2>
           <Caderno estado={estado} aoAbrir={(id) => setTela({ ficha: id })} />
@@ -198,7 +200,7 @@ export function App() {
         </Janela>
       )}
       {tela === 'copa' && <Janela titulo="Copa do Sítio" aoFechar={fechar}><Copa estado={estado} aoFazer={setEstado} /></Janela>}
-      {(tela === 'mercado' || tela === 'vender' || tela === 'leilao') && <Janela titulo="Mercado" aoFechar={fechar}><Negocio estado={estado} inicio={ABA_DE[tela]} aoMudar={tentar} aoComprar={(o) => tentar(comprar(estado, o), `${o.ave.nome} chegou ao quintal`)} /></Janela>}
+      {(tela === 'mercado' || tela === 'rolo' || tela === 'vender' || tela === 'leilao') && <Janela titulo="Mercado" aoFechar={fechar}><Negocio estado={estado} inicio={ABA_DE[tela]} aoMudar={tentar} aoComprar={(o) => tentar(comprar(estado, o), `${o.ave.nome} chegou ao quintal`)} /></Janela>}
       {(tela === 'voadeira' || tela === 'escuta') && (
         <Janela titulo={tela === 'voadeira' ? 'Voadeira' : 'Sala de escuta'} aoFechar={fechar}>
           <Obra qual={tela} estado={estado} aoComecar={() => reformar(tela)} />
@@ -212,6 +214,7 @@ export function App() {
       {tela === 'saude' && <Janela titulo="Enfermaria" aoFechar={fechar}><Saude estado={estado} aoMudar={tentar} aoReformar={() => reformar('enfermaria')} /></Janela>}
       {tela === 'reserva' && img && <Janela titulo="Reserva do bicudo" aoFechar={fechar}><Reserva img={img} estado={estado} aoMudar={tentar} /></Janela>}
       {tela === 'amigos' && img && <Amigos estado={estado} img={img} mensagem={mensagem} aoBatizar={() => setTela('clube')} aoFechar={() => { setMensagem(''); fechar() }} />}
+      {tela === 'renata' && <Janela titulo="Você e a Renata" aoFechar={fechar}><Familia estado={estado} aoMudar={tentar} /></Janela>}
       {tela === 'clube' && <Janela titulo="Nome e escudo" aoFechar={fechar}><Clube estado={estado} aoSalvar={(r) => { if (tentar(r, 'Criadouro batizado')) setTela(mensagem ? 'amigos' : null) }} /></Janela>}
       {tela === 'jornal' && <Janela titulo="Jornal da semana" aoFechar={fechar}><Jornal estado={estado} /></Janela>}
       {recemChegada && (

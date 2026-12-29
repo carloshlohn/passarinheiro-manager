@@ -2,6 +2,7 @@ import { criarSorteio, simularProva, type Concorrente, type Especie } from '@pas
 import { narrar } from '../narracao/narrar.ts'
 import { gerarRoda } from '../rivais/aves-ficticias.ts'
 import { CAMPOS, abs, deFora, deMolho, ehAdulta, emMuda, noQuintal, precoPorGeral, type Atributos, type Ave } from './aves.ts'
+import { anotarCompra } from './casa.ts'
 import { lembrar, mudarAve, reais, vagas, type Estado } from './estado.ts'
 import type { Prova } from './torneio.ts'
 
@@ -35,7 +36,10 @@ export function comprarSemOrigem(e: Estado): Estado | string {
   if (!o) return 'A oferta já se foi.'
   if (e.dinheiro < o.preco) return `Faltam ${reais(o.preco - e.dinheiro)}.`
   if (noQuintal(e).length >= vagas(e)) return 'Não cabe mais gaiola na varanda.'
-  return { ...e, dinheiro: e.dinheiro - o.preco, aves: [...e.aves, { ...o.ave, chegou: abs(e) }], suspeita: Math.min(100, e.suspeita + 5), convite: { ...e.convite!, oferta: null } }
+  return anotarCompra(
+    { ...e, dinheiro: e.dinheiro - o.preco, aves: [...e.aves, { ...o.ave, chegou: abs(e) }], suspeita: Math.min(100, e.suspeita + 5), convite: { ...e.convite!, oferta: null } },
+    o.ave.nome, o.preco, e.dinheiro,
+  )
 }
 
 function novoConvite(e: Estado): Convite | null {

@@ -46,7 +46,7 @@ test('save da versão 11 ganha as ligas novas, e as antigas ficam como estavam',
     divisao: { ...semNovas(base.divisao), coleiro: 'estadual' }, tabela: semNovas(base.tabela), disputadas: semNovas(base.disputadas),
   }
   const e = lerCarreira(JSON.stringify(velho))!
-  expect(e).toMatchObject({ versao: 12, divisao: { coleiro: 'estadual', canario: 'bairro', azulao: 'bairro' } })
+  expect(e).toMatchObject({ versao: 13, divisao: { coleiro: 'estadual', canario: 'bairro', azulao: 'bairro' } })
   expect(e.rivais).toHaveLength(base.rivais.length)
   expect(avancarSemana({ ...e, avisos: ['canario', 'azulao'], semana: 26 }).estado.disputadas.canario).toBeGreaterThan(0)
 })

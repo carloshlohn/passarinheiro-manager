@@ -5,7 +5,7 @@ import { licenciado, naoVende, referencia, vender } from './negocio.ts'
 import { mudarAve, reais, type Estado } from './estado.ts'
 
 /** O que o jogador faz no fim de semana. */
-export type Folga = 'aves' | 'bico' | 'oficina'
+export type Folga = 'aves' | 'bico' | 'oficina' | 'familia'
 export type Modelo = 'simples' | 'torneio' | 'exposicao'
 export type Qualidade = 0 | 1 | 2
 

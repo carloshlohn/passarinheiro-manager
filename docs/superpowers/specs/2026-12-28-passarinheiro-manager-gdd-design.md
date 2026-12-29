@@ -606,6 +606,16 @@ Cartão recebido é dado de fora: tipo, limite e soma de conferência são checa
 
 Ainda falta para um online de verdade: contas, save na nuvem, ranking público e proteção contra trapaça. Isso pede servidor e decisões de custo e privacidade.
 
+**29/12/2026, as lendas, o rolo e a Renata (entrega 12).** Pedido do Carlos. Os nomes das lendas são dele; o jeito de cada uma, os rostos e o nome da esposa são invenção do jogo e podem mudar.
+
+As cinco lendas têm vaga fixa no Nacional da sua espécie: Geraldo e Keko no coleiro, Sérgio no trinca-ferro, Divila no bicudo e Pescão no curió. Elas visitam o quintal por 2 semanas (12% de chance por semana, fora da muda) e podem ser chamadas a cada 6 semanas. No ano 5, o Keko morre de infarto, se já for conhecido há pelo menos 24 semanas: o avô conta, o Geraldo se despede, e o criador herda o Parceiro, coleiro dele. A família assume a vaga na liga.
+
+No rolo, troca-se uma ave por outra, com volta em dinheiro para qualquer lado. A lenda fecha, faz contraproposta ou se ofende; oferta ofensiva gasta a paciência. O Sérgio pede 15% a mais, o Keko aceita 15% a menos e o Divila só escuta duas ofertas ruins. Cada rolo fechado baixa a exigência em 2%, até 5 vezes.
+
+A Renata pergunta o preço de cada ave comprada. Dá para dizer a verdade, dizer metade ou dizer que foi presente. A verdade custa confiança conforme a parte do dinheiro gasta; a mentira custa menos na hora, mas pode ser descoberta por 24 semanas (2,5% por semana na metade, 5% no presente) e aí custa mais, sobretudo na reincidência. Dá para confessar antes, jantar fora ou folgar com a família. Com confiança 20 ela dá um ultimato; em zero, vai embora com metade do dinheiro (até R$ 20 mil), e acaba o salário dela (R$ 100 por semana). Há uma única chance de reconquista, depois de 24 semanas. Save na versão 13.
+
+Medido em 40 casamentos simulados de 4 anos: quem compra uma ave por mês e não cuida da relação separa em 40 de 40, com ou sem mentira. Cuidando, separa em 0 de 40 com a verdade, 3 com a metade e 34 com o "presente". Comprando a cada 3 meses sem cuidar: 0, 31 e 40. Em 12 carreiras automáticas de 20 anos: nenhuma travou, nenhuma separação (o robô diz a verdade), e 11% das semanas no vermelho.
+
 Cada fase termina com algo que se pode jogar ou medir.
 
 | Fase | Entrega | Pronta quando |

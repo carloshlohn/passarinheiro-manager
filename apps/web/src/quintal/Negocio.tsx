@@ -7,11 +7,12 @@ import {
   pedirLicenca, perderLote, proximoLance, referencia, respostaDoRival, retirarAnuncio, type Lote, type Papel,
 } from './negocio.ts'
 import { Barra, Icone, Sprite } from './pecas.tsx'
+import { Rolo } from './Rolo.tsx'
 import { ATRIBUTOS, Retrato, descreve } from './Telas.tsx'
 
 type Mudar = (r: Estado | string, ok: string) => void
-export type Aba = 'comprar' | 'vender' | 'leilao' | 'equipe'
-const ABAS: Record<Aba, string> = { comprar: 'Comprar', vender: 'Vender', leilao: 'Leilão', equipe: 'Equipe' }
+export type Aba = 'comprar' | 'rolo' | 'vender' | 'leilao' | 'equipe'
+const ABAS: Record<Aba, string> = { comprar: 'Comprar', rolo: 'Rolo', vender: 'Vender', leilao: 'Leilão', equipe: 'Equipe' }
 
 export function Negocio({ estado, inicio, aoMudar, aoComprar }: {
   estado: Estado; inicio: Aba; aoMudar: Mudar; aoComprar: (o: Oferta) => void
@@ -26,6 +27,7 @@ export function Negocio({ estado, inicio, aoMudar, aoComprar }: {
         ))}
       </div>
       {aba === 'comprar' && <Comprar estado={estado} aoComprar={aoComprar} />}
+      {aba === 'rolo' && <Rolo estado={estado} aoMudar={aoMudar} />}
       {aba === 'vender' && (licenciado(estado) ? <Vender estado={estado} aoMudar={aoMudar} /> : <Licenca estado={estado} aoMudar={aoMudar} />)}
       {aba === 'leilao' && <Leilao estado={estado} aoMudar={aoMudar} aoDisputar={setPregao} />}
       {aba === 'equipe' && <Equipe estado={estado} aoMudar={aoMudar} />}

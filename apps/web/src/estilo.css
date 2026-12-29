@@ -166,3 +166,6 @@ input { font: inherit; color: inherit; min-height: 2.75rem; padding: 0 0.7rem; b
 .censo { list-style: none; margin: 0; padding: 0; display: flex; gap: 0.6rem; align-items: flex-end; } .censo li { flex: 1; max-width: 4.5rem; display: grid; justify-items: center; } .censo i { width: 100%; background: var(--mata); box-shadow: inset 0 4px #74b743; border: 2px solid var(--tinta); } .censo b { font-weight: 400; } .censo small { font-size: 1.0625rem; }
 @media (max-width: 44rem) { .numeros { grid-template-columns: 1fr 1fr; } }
 .convidados { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.8rem; } .convidados li { display: flex; align-items: center; gap: 0.8rem; } .convidados li > span { flex: 1; } .convidados small, .colocado small { display: block; } .colocado { display: flex; align-items: center; gap: 0.7rem; }
+.volta { display: grid; grid-template-columns: auto auto 1fr auto auto; gap: 0.4rem; align-items: center; } .volta b { text-align: center; font-weight: 400; font-size: 1.375rem; } .volta button { padding-inline: 0.6rem; white-space: nowrap; }
+.cara-da-lenda { flex: none; background: #2f6cc0; border: 3px solid var(--tinta); height: 78px; } .cara-da-lenda.sombra .sprite { filter: brightness(0); opacity: 0.55; }
+@media (max-width: 44rem) { .volta { grid-template-columns: 1fr 1fr; } .volta b { grid-column: 1 / -1; grid-row: 1; } }

@@ -14,6 +14,11 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 const clicar = (nome: string | RegExp) => fireEvent.click(screen.getAllByRole('button', { name: nome })[0]!)
+/** Responde às falas da frente até chegar a vez de quem interessa. */
+const ate = (nome: RegExp) => {
+  for (let i = 0; i < 12 && !screen.queryByRole('dialog', { name: nome }); i++) fireEvent.click(document.querySelector('.opcoes button:last-child')!)
+  return screen.getByRole('dialog', { name: nome })
+}
 const naSemana = (n: number) => {
   let e: Estado = novaCarreira('teste')
   while (e.semana < n) e = avancarSemana(e).estado
@@ -32,7 +37,7 @@ test('avançar a semana abre a cena do rival e a escolha muda a ave', () => {
   naSemana(21)
   render(<App />)
   clicar('Avançar semana')
-  expect(screen.getByRole('dialog', { name: /Nestor/ })).toBeTruthy()
+  expect(ate(/Nestor/)).toBeTruthy()
   const antes = carregar()!.aves[0]!.estados.fogo
   clicar(/Canta aí/)
   expect(screen.getByRole('status').textContent).toContain('fogo')
@@ -139,7 +144,7 @@ test('proposta de patrocínio vira contrato', () => {
   render(<App />)
   clicar('Ir ao torneio')
   clicar(/Seguir sem competir/)
-  expect(screen.getByRole('dialog', { name: /Valdir/ })).toBeTruthy()
+  expect(ate(/Valdir/)).toBeTruthy()
   clicar(/2 vitórias/)
   expect(carregar()!.patrocinio).toMatchObject({ marca: 'Ração Canta Galo', alvo: 2 })
 })
@@ -304,4 +309,35 @@ test('roda entre amigos: o link traz o cartão, e a roda vai até o campeão', a
   expect(screen.getByRole('heading', { name: /venceu!/ })).toBeTruthy()
   expect((screen.getByLabelText('Texto para mandar') as HTMLTextAreaElement).value).toContain('#RODA1.')
   expect(carregar()).toEqual(antes)
+})
+
+test('comprar ave: batiza, e a Renata pergunta quanto custou', async () => {
+  gravar({ ...novaCarreira('re'), avisos: ['renata'] })
+  render(<App />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Mercado' }))
+  clicar('Comprar por R$ 980')
+  clicar('Manter Pingo')
+  clicar('Voltar')
+  expect(ate(/Renata/).textContent).toContain('Quanto você pagou?')
+  clicar(/Ganhei de presente/)
+  expect(carregar()!.casa).toMatchObject({ confianca: 70, segredos: [{ ave: 'Pingo', dito: 0 }] })
+  clicar('Pois é...')
+  clicar('Renata')
+  clicar(/Contar a verdade/)
+  expect(carregar()!.casa).toMatchObject({ confianca: 65, segredos: [] })
+})
+
+test('rolo com o Keko: escolhe a ave, ajusta a volta e fecha', async () => {
+  const n = novaCarreira('ro')
+  gravar({ ...n, dinheiro: 90000, avisos: ['renata'], lendas: { ...n.lendas, conheceu: { keko: 69 }, visita: { quem: 'keko', desde: 69, paciencia: 5 } } })
+  render(<App />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Rolo' }))
+  fireEvent.click(screen.getAllByRole('button', { name: /^Trovão/ }).at(-1)!)
+  for (let i = 0; i < 12; i++) clicar('Mais 500')
+  clicar(/^Propor/)
+  const e = carregar()!
+  expect(e.lendas.rolos.keko).toBe(1)
+  expect(e.aves.map((a) => a.id)).not.toContain('trovao')
+  expect(e.dinheiro).toBe(90000 - 6000 + 200) // a primeira meta do rolo paga 200
+  expect(screen.getByRole('dialog', { name: 'Ave nova no quintal' })).toBeTruthy()
 })

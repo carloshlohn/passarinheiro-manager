@@ -15,6 +15,8 @@ import { EQUIPE, LICENCA, andarNegocio, licenciado, type Anuncio, type Papel } f
 import { andarEncomendas, bancadaVazia, passarFolga, type Bancada, type Encomenda, type Folga } from './oficina.ts'
 import { andarClassico, aulaDeCurio, fecharCircuito, type ResultadoClassico } from './classico.ts'
 import { RESERVA, andarReserva, type Reserva } from './reserva.ts'
+import { CONFIANCA_ALTA, ECONOMIA_DELA, SALARIO_DELA, andarCasa, anotarCompra, semCasa, type Casa } from './casa.ts'
+import { andarLendas, porLendas, semLendas, type EstadoDasLendas } from './lendas.ts'
 import { andarEspecies } from './especies.ts'
 import { andarClube, clubePadrao, pagarDesafio, type Clube } from './clube.ts'
 import { SITIO, andarSitio } from './sitio.ts'
@@ -37,7 +39,7 @@ export interface Resultado {
   pontos: number
 }
 export interface Estado {
-  versao: 12
+  versao: 13
   semente: string
   ano: number
   /** Semana do ano, de 1 a 48. O ano começa em fevereiro. */
@@ -107,6 +109,8 @@ export interface Estado {
   classicos: ResultadoClassico[]
   /** Projeto de soltura do bicudo, quando já começou. */
   reserva: Reserva | null
+  casa: Casa
+  lendas: EstadoDasLendas
 }
 
 export const MESES = ['Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro', 'Janeiro']
@@ -134,7 +138,7 @@ const semObras = (): Record<Reforma, Obra> => ({
 })
 
 const semLiga = (semente: string) => ({
-  rivais: novaLiga(semente),
+  rivais: porLendas(novaLiga(semente)),
   divisao: { coleiro: 'bairro', trinca: 'bairro', curio: 'bairro', bicudo: 'bairro', canario: 'bairro', azulao: 'bairro' } as Record<Especie, Divisao>,
   tabela: tabelaVazia(),
   disputadas: { coleiro: 0, trinca: 0, curio: 0, bicudo: 0, canario: 0, azulao: 0 },
@@ -188,7 +192,9 @@ export const novaCarreira = (semente: string): Estado => ({
   ...semClube(),
   ...semClassico(),
   ...semReserva(),
-  versao: 12,
+  ...semCasa(),
+  ...semLendas(),
+  versao: 13,
   semente,
   ano: 1,
   semana: 21,
@@ -225,7 +231,9 @@ export function contasDaSemana(e: Estado) {
   const aves = noQuintal(e)
   const obras = Object.values(e.obras).reduce((s, o) => s + o.nivel, 0)
   const linhas: [string, number][] = [
-    ['Emprego', 400],
+    ['Seu emprego', 400 - SALARIO_DELA],
+    ...(e.casa.separado ? [] : [['Salário da Renata', SALARIO_DELA] as [string, number]]),
+    ...(!e.casa.separado && e.casa.confianca >= CONFIANCA_ALTA ? [['Economia da Renata nas contas', ECONOMIA_DELA] as [string, number]] : []),
     ['Casa e criadouro', -150 - 20 * obras],
     [`Trato de ${aves.length} aves`, -aves.reduce((s, a) => s + trato(a) + RACOES[e.racao].custo, 0)],
     ...(e.patrocinio ? [[e.patrocinio.marca, e.patrocinio.semanal] as [string, number]] : []),
@@ -345,7 +353,7 @@ export function avancarSemana(atual: Estado): { estado: Estado; eventos: Evento[
     semana: virou ? 1 : antes.semana + 1,
   }
   const eventos: Evento[] = [...folga.eventos]
-  for (const passo of [...(virou ? [virarAno] : []), andarNinhadas, crescer, andarNegocio, andarEncomendas, andarClandestina, andarSitio, andarSaude, andarClube, andarClassico, andarReserva, andarEspecies]) {
+  for (const passo of [...(virou ? [virarAno] : []), andarNinhadas, crescer, andarNegocio, andarEncomendas, andarClandestina, andarSitio, andarSaude, andarClube, andarClassico, andarReserva, andarEspecies, andarCasa, andarLendas]) {
     const r = passo(estado)
     estado = r.estado
     eventos.push(...r.eventos)
@@ -389,7 +397,7 @@ const pagar = (e: Estado, valor: number): Estado | string =>
 export function comprar(e: Estado, o: Oferta): Estado | string {
   if (noQuintal(e).length >= vagas(e)) return 'Não cabe mais gaiola na varanda.'
   const pago = pagar(e, o.preco)
-  return typeof pago === 'string' ? pago : { ...pago, aves: [...e.aves, { ...o.ave, chegou: abs(e) }], comprados: [...e.comprados, o.ave.id] }
+  return typeof pago === 'string' ? pago : anotarCompra({ ...pago, aves: [...e.aves, { ...o.ave, chegou: abs(e) }], comprados: [...e.comprados, o.ave.id] }, o.ave.nome, o.preco, e.dinheiro)
 }
 
 export function comecarObra(e: Estado, qual: Reforma): Estado | string {
@@ -424,7 +432,7 @@ export function doar(e: Estado, id: string): Estado | string {
   if (noQuintal(e).length <= 1) return 'É a sua última ave.'
   return tirarDoQuintal(e, id, 'doada')
 }
-export const tirarDoQuintal = (e: Estado, id: string, destino: 'doada' | 'vendida' | 'solta'): Estado => ({
+export const tirarDoQuintal = (e: Estado, id: string, destino: 'doada' | 'vendida' | 'solta' | 'trocada'): Estado => ({
   ...e,
   aves: e.aves.filter((x) => x.id !== id),
   anuncios: e.anuncios.filter((x) => x.aveId !== id),
@@ -496,14 +504,18 @@ interface EstadoV1 {
   resultados: Omit<Resultado, 'ano' | 'aveId' | 'especie' | 'divisao'>[]
   comprados: string[]
 }
+/** Décima segunda versão: ainda sem a Renata e sem as lendas. */
+type EstadoV12 = Omit<Estado, 'versao' | 'casa' | 'lendas'> & { versao: 12 }
+const daV12 = (v: EstadoV12): Estado => ({ ...v, ...semCasa(), ...semLendas(), versao: 13, rivais: porLendas(v.rivais) })
+
 /** Décima primeira versão: ainda sem canário e azulão. */
-type EstadoV11 = Omit<Estado, 'versao'> & { versao: 11 }
+type EstadoV11 = Omit<EstadoV12, 'versao'> & { versao: 11 }
 function daV11(v: EstadoV11): Estado {
   const novo = semLiga(v.semente)
-  return {
+  return daV12({
     ...v, versao: 12, rivais: completarLiga(v.semente, v.rivais),
     divisao: { ...novo.divisao, ...v.divisao }, tabela: { ...novo.tabela, ...v.tabela }, disputadas: { ...novo.disputadas, ...v.disputadas },
-  }
+  })
 }
 
 /** Décima versão: ainda sem a reserva. */
@@ -593,10 +605,10 @@ function daV2(v: EstadoV2): Estado {
 /** Lê um save de qualquer versão. Devolve nada se o texto não for uma carreira. */
 export function lerCarreira(texto: string): Estado | null {
   try {
-    const e = JSON.parse(texto) as Estado | EstadoV1 | EstadoV2 | EstadoV3 | EstadoV4 | EstadoV5 | EstadoV6 | EstadoV7 | EstadoV8 | EstadoV9 | EstadoV10 | EstadoV11 | null
+    const e = JSON.parse(texto) as Estado | EstadoV1 | EstadoV2 | EstadoV3 | EstadoV4 | EstadoV5 | EstadoV6 | EstadoV7 | EstadoV8 | EstadoV9 | EstadoV10 | EstadoV11 | EstadoV12 | null
     if (!e || !Array.isArray(e.aves)) return null
     if (e.versao === 1) return daV2(daV1(e))
-    return e.versao === 2 ? daV2(e) : e.versao === 3 ? daV3(e) : e.versao === 4 ? daV4(e) : e.versao === 5 ? daV5(e) : e.versao === 6 ? daV6(e) : e.versao === 7 ? daV7(e) : e.versao === 8 ? daV8(e) : e.versao === 9 ? daV9(e) : e.versao === 10 ? daV10(e) : e.versao === 11 ? daV11(e) : e.versao === 12 ? e : null
+    return e.versao === 2 ? daV2(e) : e.versao === 3 ? daV3(e) : e.versao === 4 ? daV4(e) : e.versao === 5 ? daV5(e) : e.versao === 6 ? daV6(e) : e.versao === 7 ? daV7(e) : e.versao === 8 ? daV8(e) : e.versao === 9 ? daV9(e) : e.versao === 10 ? daV10(e) : e.versao === 11 ? daV11(e) : e.versao === 12 ? daV12(e) : e.versao === 13 ? e : null
   } catch {
     return null
   }

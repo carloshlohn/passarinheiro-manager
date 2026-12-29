@@ -34,6 +34,7 @@ for q in(1,2,3):
     for e in('coleiro','trinca'):s(f'ninho-{e}-{q}',n.ninho(q,e))
 s('jornal-no-chao',grade(n.JORNAL,n.P));s('mini-ovos',grade(n.MINI_OVOS,n.P));s('mini-ninhego',lado(*(grade(t,n.P) for t in n.MINI_FILHOTES)))
 s('mini-filhote',lado(*(np.array(Image.fromarray(n.filhote(b)).resize((14,12),Image.NEAREST)) for b in(0,1))))
-import gente
+import gente,lendas
+for q in lendas.F:s(f'rosto-{q}',lado(lendas.busto(q,0),lendas.busto(q,1)))
 for k in gente.G:s(f'gente-{k}',lado(gente.pessoa(k,0),gente.pessoa(k,1)))
 s('placa-licenca',gente.licenca())

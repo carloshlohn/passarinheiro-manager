@@ -5,6 +5,7 @@ import { AVES, CRIADOUROS, ROMANOS } from '../rivais/aves-ficticias.ts'
 import { CAMPOS, ESPECIES, abs, deMolho, especiesAbertas, idade, podeCompetir, type Atributos, type Ave } from './aves.ts'
 import { suspenso } from './clandestina.ts'
 import type { Estado } from './estado.ts'
+import { ehLenda } from './lendas.ts'
 
 export type Divisao = 'bairro' | 'estadual' | 'nacional'
 /** Da base para o topo. */
@@ -328,13 +329,14 @@ export function fecharLiga(e: Estado): { estado: Estado; fins: FimDeTemporada[] 
       const alvo = DIVISOES[nova].nivel
       const passo = nova === r.divisao ? s.normal(0, 1.5) : Math.sign(alvo - r.nivel) * Math.min(10, Math.abs(alvo - r.nivel))
       // O Nestor não se acomoda: melhora um pouco todo ano.
-      const nivel = limitar(r.nivel + passo + (r.id.startsWith('nestor') ? 2 : (alvo - r.nivel) * 0.1), 10, 92)
+      // Lenda não envelhece no ranking: o nível dela é sempre o mesmo.
+      const nivel = ehLenda(r) ? r.nivel : limitar(r.nivel + passo + (r.id.startsWith('nestor') ? 2 : (alvo - r.nivel) * 0.1), 10, 92)
       return {
         ...r,
         divisao: nova,
         nivel,
         aves: r.aves.map((a, v) => {
-          if (r.id.startsWith('nestor')) return { ...novaAve(e.semente, { ...r, nivel }, proximoAno, v), nome: a.nome }
+          if (r.id.startsWith('nestor') || (ehLenda(r) && v === 0)) return { ...novaAve(e.semente, { ...r, nivel }, proximoAno, v), nome: a.nome }
           const cansou = proximoAno - a.desde >= 5 || s.uniforme() < 0.2
           return cansou ? novaAve(e.semente, { ...r, nivel }, proximoAno, v) : { ...a, valores: a.valores.map((x) => limitar(x + s.normal(1, 2), 5, 97)) }
         }),
@@ -367,7 +369,7 @@ export function fecharLiga(e: Estado): { estado: Estado; fins: FimDeTemporada[] 
   }
 }
 function semRepetirMenosNestor(rivais: Rival[]): Rival[] {
-  const nestor = new Map(rivais.filter((r) => r.id.startsWith('nestor')).map((r) => [r.id, r]))
+  const nestor = new Map(rivais.filter((r) => r.id.startsWith('nestor') || ehLenda(r)).map((r) => [r.id, r]))
   return semRepetir(rivais).map((r) => nestor.get(r.id) ?? r)
 }
 

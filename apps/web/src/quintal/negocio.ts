@@ -1,5 +1,6 @@
 import { criarSorteio } from '@passarinheiro/motor'
 import { CAMPOS, DESMAME, abs, deFora, faixa, idade, noQuintal, precoPorGeral, type Atributos, type Ave } from './aves.ts'
+import { anotarCompra } from './casa.ts'
 import { criando } from './cruza.ts'
 import { AUGE, reais, tirarDoQuintal, vagas, type Estado } from './estado.ts'
 import { especiesAbertas } from './liga.ts'
@@ -171,7 +172,10 @@ export const respostaDoRival = (l: Lote, meu: number) => (proximoLance(meu) <= l
 export function arrematar(e: Estado, l: Lote, preco: number): Estado | string {
   if (e.dinheiro < preco) return `Faltam ${reais(preco - e.dinheiro)}.`
   if (noQuintal(e).length >= vagas(e)) return 'Não cabe mais gaiola na varanda.'
-  return { ...e, dinheiro: e.dinheiro - preco, aves: [...e.aves, { ...l.ave, chegou: abs(e) }], comprados: [...e.comprados, l.ave.id], arremates: e.arremates + 1 }
+  return anotarCompra(
+    { ...e, dinheiro: e.dinheiro - preco, aves: [...e.aves, { ...l.ave, chegou: abs(e) }], comprados: [...e.comprados, l.ave.id], arremates: e.arremates + 1 },
+    l.ave.nome, preco, e.dinheiro,
+  )
 }
 export const perderLote = (e: Estado, l: Lote): Estado => ({ ...e, comprados: [...e.comprados, l.ave.id] })
 

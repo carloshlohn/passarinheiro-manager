@@ -100,5 +100,5 @@ test('a Iara aparece uma vez, e o ano inteiro roda com falas completas', () => {
 test('save da versão 10 abre sem reserva', () => {
   const velho: Partial<Estado> = { ...base, dinheiro: 777 }
   delete velho.reserva
-  expect(lerCarreira(JSON.stringify({ ...velho, versao: 10 }))).toMatchObject({ versao: 12, dinheiro: 777, reserva: null })
+  expect(lerCarreira(JSON.stringify({ ...velho, versao: 10 }))).toMatchObject({ versao: 13, dinheiro: 777, reserva: null })
 })

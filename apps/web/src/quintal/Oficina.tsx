@@ -8,7 +8,7 @@ import {
 import { Barra } from './pecas.tsx'
 import { Obra } from './Telas.tsx'
 
-const FOLGAS: Record<Folga, string> = { aves: 'Cuidar das aves', bico: 'Fazer um bico', oficina: 'Trabalhar na oficina' }
+const FOLGAS: Record<Folga, string> = { aves: 'Cuidar das aves', bico: 'Fazer um bico', oficina: 'Trabalhar na oficina', familia: 'Ficar com a Renata' }
 const MODELOS_EM_ORDEM = Object.keys(MODELOS) as Modelo[]
 
 function Cartao({ x, estado, aoMudar }: { x: Encomenda; estado: Estado; aoMudar: (r: Estado | string, ok: string) => void }) {
@@ -68,13 +68,15 @@ export function Oficina({ estado, aoMudar, aoReformar }: {
         <fieldset>
           <legend>Seu fim de semana</legend>
           <div className="fichas">
-            {(Object.keys(FOLGAS) as Folga[]).map((f) => (
+            {(Object.keys(FOLGAS) as Folga[]).filter((f) => f !== 'familia' || !estado.casa.separado || estado.avisos.includes('renata-liga')).map((f) => (
               <button key={f} type="button" aria-pressed={folga === f} onClick={() => aoMudar(mudarFolga(estado, f), `Fim de semana: ${FOLGAS[f].toLowerCase()}`)}>{FOLGAS[f]}</button>
             ))}
           </div>
           <small>
             {folga === 'aves'
               ? 'Cada ave adulta recupera 4 de energia a mais.'
+              : folga === 'familia'
+                ? estado.casa.separado ? 'Você procura a Renata para conversar.' : 'A confiança da Renata sobe 3 por semana.'
               : folga === 'bico'
                 ? `Nesta semana: ${bico.texto.toLowerCase()}, por ${reais(bico.paga)}. O bico muda toda semana.`
                 : obra ? 'A gaiola da bancada anda.' : 'A bancada está vazia. Escolha um modelo para começar.'}

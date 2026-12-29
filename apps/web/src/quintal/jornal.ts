@@ -3,6 +3,7 @@ import { abs, nomeDaEspecie, noQuintal } from './aves.ts'
 import { DIALETOS, ETAPAS_CLASSICAS } from './classico.ts'
 import { ehEtapa, reais, type Estado } from './estado.ts'
 import { DIVISOES, EU, SEMANA_DA_ANILHA, campeonato, especiesAbertas, ranking, rankingDasAves } from './liga.ts'
+import { LENDAS } from './lendas.ts'
 import { LEILOES, temLeilao } from './negocio.ts'
 import { podeCopa } from './sitio.ts'
 
@@ -57,6 +58,11 @@ export function jornal(e: Estado): Edicao {
   } else if (reserva?.povo) {
     noticias.push({ titulo: 'Bicudo solto na vereda', texto: `${reserva.povo === 1 ? 'Uma ave vive livre' : `São ${reserva.povo} aves livres`} na reserva, graças aos casais do ${nome}.` })
   }
+  const { adeusKeko, visita } = e.lendas
+  if (adeusKeko && abs(e) - adeusKeko <= 1) {
+    noticias.unshift({ titulo: 'Adeus, Keko', texto: 'O coração do passarinheiro mais querido da região parou neste fim de semana. As rodas fazem um minuto de silêncio, e ninguém vai conseguir ficar quieto sem lembrar da risada dele.' })
+  }
+  if (visita) noticias.push({ titulo: `${LENDAS[visita.quem].nome} na cidade`, texto: `Lenda do passarinho foi vista entrando no ${nome}. Vem rolo por aí.` })
   if (e.semana <= 2) {
     const ano = e.titulos.filter((t) => t.ano === e.ano - 1)
     if (ano.length) noticias.push({ titulo: `Ano de taça para ${nome}`, texto: `Foram ${ano.length === 1 ? 'uma conquista' : `${ano.length} conquistas`} na temporada que passou.` })

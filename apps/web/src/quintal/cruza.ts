@@ -10,6 +10,8 @@ import { mudarAve, type Estado } from './estado.ts'
 import { licenciado, type EventoDoNegocio } from './negocio.ts'
 import type { EventoDeSaude } from './saude.ts'
 import type { EventoClassico } from './classico.ts'
+import type { EventoDaCasa } from './casa.ts'
+import type { EventoDasLendas } from './lendas.ts'
 import type { EventoDeEspecie } from './especies.ts'
 import type { EventoDaReserva } from './reserva.ts'
 import type { EventoDoClube } from './clube.ts'
@@ -40,6 +42,8 @@ export type Evento =
   | EventoClassico
   | EventoDaReserva
   | EventoDeEspecie
+  | EventoDaCasa
+  | EventoDasLendas
   | { tipo: 'ano' }
   | { tipo: 'temporada'; fim: FimDeTemporada }
   | { tipo: 'proposta'; marca: string }
