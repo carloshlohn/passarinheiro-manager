@@ -355,7 +355,7 @@ Moeda: reais fictícios. Início: R$ 2.500.
 
 **Licença comercial:** reputação 40, R$ 12.000 e nenhum saldo negativo. Leva 8 semanas e passa a custar R$ 250 por semana (responsável técnico). Libera venda e 35 filhotes por temporada.
 
-**Reputação (0 a 100):** vitória +4, pódio +2, top 10 +1, título de temporada +10, desclassificação −1. No Estadual, os ganhos dobram. Cai 0,25 por semana. Só vale o melhor resultado de cada ave na etapa.
+**Reputação (0 a 100):** vitória +4, pódio +2, top 10 +1, título de temporada +10, desclassificação −1. No Estadual, os ganhos dobram. Cai 0,15 por semana. Só vale o melhor resultado de cada ave na etapa.
 
 **Aperto financeiro:** saldo negativo bloqueia inscrição, compra e obra. Após 4 semanas seguidas no vermelho, a família cobre a dívida e o saldo volta a zero, com reputação −10. Não há fim de jogo.
 
@@ -540,6 +540,17 @@ O motor roda igual em Node. As tabelas migram para Postgres. Uma liga entre amig
 **Mudança em 28/12/2026, a pedido do Carlos:** a interface vem antes. As fases 2 e 3 passam a andar juntas, e cada regra nova entra já com sua tela. Prontos no quintal: treino semanal, calendário até janeiro, torneio de Bairro, mercado inicial, duas obras, cenas de história e save simples no `localStorage` (vai para o IndexedDB quando o histórico crescer). Faltam: muda, virada de ano, rivais persistentes, ranking e as fases 4 a 7.
 
 **29/12/2026:** entraram a cruza, os filhotes, o encarte, o exame de DNA, o pedigree, a muda, a virada de ano, a aposentadoria e três reformas (cabine, viveiro e gaiolas). Diferenças em relação às seções 4.4 a 4.7: fêmea não tem plano de treino, porque a forma dela não tinha efeito; o limite é de 10 filhotes registrados por temporada, sem a opção de filhote sem anilha, que chega com a roda clandestina; cada reforma tem um nível só; nutrição, veterinário e doença ainda não existem. Faltam: rivais persistentes, ranking, Estadual, patrocínio, venda, licença e roda clandestina.
+
+**29/12/2026, progressão aprovada.** O jogo é longo, com cinco fases de carreira: Quintal; Conhecido no bairro (patrocínio, encomendas, funcionário, roda clandestina); Criador de nome (Estadual, licença, venda); Criadouro (sítio, equipe, curió e bicudo); Lenda (Nacional, Campeões, sediar torneio, Mural da Fama). Ordem das entregas:
+1. Ranking, rivais fixos, Estadual, patrocínio e metas do avô. **Feita.**
+2. Oficina de gaiolas, bicos, encomendas e reformas em 3 níveis que mudam o desenho do quintal.
+3. Licença, venda, leilão e funcionários.
+4. Roda clandestina e fiscalização.
+5. Curió, bicudo, sítio, Nacional e Campeões.
+
+Como ficou a entrega 1: coleiro e trinca têm rodas e rankings separados, e o jogador leva uma ave de cada espécie por etapa. A etapa acontece mesmo sem o jogador. A divisão que ele não disputa é decidida pelo nível dos criadouros, com sorte. São 17 metas com prêmio. O patrocínio aparece entre agosto e novembro, em três marcas (reputação 4, 20 e 40; R$ 80, 200 e 380 por semana), cada uma com uma meta segura e uma ousada; não cumprir custa 3 de reputação. O save passou à versão 3 e converte as anteriores.
+
+Medido em 25 carreiras automáticas de 12 anos: nenhuma travou; 20 chegaram ao Estadual, em geral no 6º ano (a meta da seção de balanceamento é da 2ª à 4ª, para um jogador razoável; o robô não compra aves boas nem escolhe o descanso com cuidado). Só com o nível da ave inicial, a chance de subir no 1º ano é de 12% com atributos 40, 68% com 45 e 92% com 50. O dinheiro ainda sobra, cerca de R$ 28 mil no 12º ano, e isso é assunto das entregas 2 e 3.
 
 Cada fase termina com algo que se pode jogar ou medir.
 

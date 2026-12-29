@@ -1,16 +1,19 @@
 import { idade, type Ave } from './aves.ts'
 import type { Evento } from './cruza.ts'
-import { mudarAve, type Estado } from './estado.ts'
+import { mudarAve, reais, type Estado, type Resultado } from './estado.ts'
+import { DIVISOES, minhaPosicao } from './liga.ts'
+import { MARCAS, assinar, recusar, textoDaMeta } from './patrocinio.ts'
 
-export type Quem = 'avo' | 'nestor' | 'lucia' | 'portao' | 'locutor'
+export type Quem = 'avo' | 'nestor' | 'lucia' | 'portao' | 'locutor' | 'valdir'
 export const NOMES: Record<Quem, string> = {
   avo: 'Vô Tonico',
   nestor: 'Nestor Bico de Ouro',
   lucia: 'Dra. Lúcia, veterinária',
   portao: 'Desconhecido no portão',
   locutor: 'Edmilson, locutor',
+  valdir: 'Valdir, representante',
 }
-export type Destino = 'inscricao' | 'viveiro' | 'casa' | { nascimento: string } | { ficha: string }
+export type Destino = 'inscricao' | 'viveiro' | 'casa' | 'ranking' | 'metas' | { nascimento: string } | { ficha: string }
 export interface Opcao {
   texto: string
   vai?: Fala
@@ -33,6 +36,7 @@ const estados = (id: string, campo: 'forma' | 'fogo', n: number) => (e: Estado) 
   mudarAve(e, id, (a) => ({ ...a, estados: { ...a.estados, [campo]: Math.min(100, a.estados[campo] + n) } }))
 
 export const avo = (texto: string, ...o: (Opcao | string)[]) => fala('avo', texto, ...o)
+export const valdir = (texto: string) => fala('valdir', texto, 'Foi um prazer')
 const lucia = (texto: string, ...o: (Opcao | string)[]) => fala('lucia', texto, ...o)
 
 export const ABERTURA = avo('Chegou, hein? Senta aí. Minhas pernas não aguentam mais madrugada de torneio, então o quintal agora é seu.', {
@@ -99,6 +103,39 @@ const eMais = (nomes: string[]) => nomes.join(', ').replace(/, ([^,]*)$/, ' e $1
 export function falaDoEvento(ev: Evento, e: Estado): Fala {
   const nome = (id: string) => [...e.aves, ...e.arquivo].find((a) => a.id === id)?.nome ?? 'a ave'
   switch (ev.tipo) {
+    case 'temporada': {
+      const { especie, divisao, posicao, destino, titulos } = ev.fim
+      const roda = especie === 'trinca' ? 'trinca-ferro' : 'coleiro'
+      const taca = titulos.length
+        ? ` ${titulos.map((t) => (t.tipo === 'ave' ? `${t.nome} é a ave do ano` : 'O título de criadouro do ano é nosso')).join(', e ')}!`
+        : ''
+      if (destino === 'sobe')
+        return avo(
+          `Fechamos o ano em ${posicao}° na roda de ${roda}. Subimos para o Estadual!${taca} Lá o nível é outro: ave melhor, viagem e prêmio de ${reais(DIVISOES.estadual.premios[0]!)}.`,
+          'Pode esperar a gente',
+        )
+      if (destino === 'desce')
+        return avo(`Ficamos em ${posicao}° no Estadual de ${roda} e caímos para o Bairro.${taca} Já caí três vezes. A gente treina e volta.`, 'Ano que vem a gente sobe')
+      return avo(
+        `A temporada de ${roda} acabou: ${posicao}° no ${divisao === 'bairro' ? 'Bairro' : 'Estadual'}.${taca}${divisao === 'bairro' ? ' Os 4 primeiros sobem. Ano que vem tem mais.' : ' Continuamos no Estadual.'}`,
+        'Vamos em frente',
+      )
+    }
+    case 'proposta': {
+      const m = MARCAS.find((x) => x.nome === ev.marca)!
+      const opcao = (tipo: 'segura' | 'ousada'): Opcao => ({
+        texto: `${textoDaMeta(m[tipo])}, bônus de ${reais(m[tipo].bonus)}`,
+        efeito: { aviso: `Contrato assinado com ${m.nome}`, aplicar: (x) => assinar(x, m.nome, tipo) },
+      })
+      return fala(
+        'valdir',
+        `Bom dia! Represento ${m.nome}. Pagamos ${reais(m.semanal)} por semana até janeiro, e mais um bônus se você cumprir a meta. Qual delas você encara?`,
+        opcao('segura'), opcao('ousada'),
+        { texto: 'Este ano, não', efeito: { aviso: 'Proposta recusada', aplicar: recusar } },
+      )
+    }
+    case 'contratoFalhou':
+      return fala('valdir', `A meta de ${ev.marca} não saiu. Contrato encerrado, e o pessoal ficou chateado. Você perdeu 3 de reputação.`, 'Eu entendo')
     case 'ano':
       return avo('Fevereiro: começou a muda. Eles trocam pena, ficam quietos e a forma cai. Não adianta forçar. Em maio a gente volta a treinar.', 'Paciência, então')
     case 'aposentou':
@@ -128,6 +165,16 @@ export function falaDoEvento(ev: Evento, e: Estado): Fala {
         ? avo(`${ev.ave.nome} virou adulto. Já pode treinar e ir para a estaca. Esse é cria da casa!`, { texto: 'Montar o treino', abre: { ficha: ev.ave.id } }, 'Depois eu monto')
         : avo(`${ev.ave.nome} virou adulta. Em mais um mês já pode ir para o viveiro.`)
   }
+}
+
+/** O que se ouve na volta da roda. */
+export function voltaDaRoda(e: Estado, r: Resultado, nestorFoi: boolean): Fala {
+  const roda = `No ranking de ${r.especie === 'trinca' ? 'trinca' : 'coleiro'}, estamos em ${minhaPosicao(e, r.especie)}°.`
+  const ver: Opcao = { texto: 'Ver o ranking', abre: 'ranking' }
+  if (r.posicao === 1 && nestorFoi) return fala('nestor', `Sorte de principiante. Na próxima etapa a gente conversa.`, { texto: 'Até lá, Nestor', vai: avo(`Você viu a cara dele? ${roda}`, ver, 'Vi sim, vô') })
+  if (r.posicao === 1) return avo(`Primeiro lugar no Estadual! Vou ligar para a família inteira. ${roda}`, ver, 'Liga mesmo, vô')
+  if (r.posicao && r.posicao <= 10) return avo(`${r.posicao}° lugar! Tô orgulhoso. ${roda}`, ver, 'Valeu, vô')
+  return avo(`Hoje não foi o dia. Descansa ele, mexe no treino e volta. ${roda}`, ver, 'Na próxima tem mais')
 }
 
 export function conselho(e: Estado): Fala {

@@ -2,20 +2,22 @@ import { useEffect, useState } from 'react'
 import { Cena, type Lugar } from './quintal/Cena.tsx'
 import { escolherMestre, juntarCasal, temCasal } from './quintal/cruza.ts'
 import {
-  FIM_DA_MUDA, avancarSemana, carregar, comecarObra, comprar, comprarCd, data, doar, ehEtapa, fecharTorneio, gravar,
-  impedimento, jaCompetiu, mudarAve, novaCarreira, pedirExame, proximaEtapa, reais, type Estado, type Reforma,
+  FIM_DA_MUDA, avancarSemana, carregar, comecarObra, comprar, comprarCd, data, doar, fecharTorneio, gravar,
+  impedimento, mudarAve, novaCarreira, pedirExame, podemIr, proximaEtapa, reais, type Estado, type Reforma,
 } from './quintal/estado.ts'
 import { carregarImagens, type Imagens } from './quintal/imagens.ts'
+import { Metas, Ranking, Resumo } from './quintal/Liga.tsx'
+import { cumprirMetas } from './quintal/metas.ts'
 import { Papo } from './quintal/Papo.tsx'
 import { Icone, Janela } from './quintal/pecas.tsx'
-import { ABERTURA, CACHORRO, avo, cenaDaSemana, conselho, falaDoEvento, type Destino, type Fala } from './quintal/roteiro.ts'
+import { ABERTURA, CACHORRO, avo, cenaDaSemana, conselho, falaDoEvento, valdir, voltaDaRoda, type Destino, type Fala } from './quintal/roteiro.ts'
 import { Caderno, Contas, Ficha, Mercado, Obra } from './quintal/Telas.tsx'
 import { Inscricao, Torneio } from './quintal/Torneio.tsx'
 import { Nascimento, Viveiro } from './quintal/Viveiro.tsx'
 
 type Tela = null | 'aves' | 'mercado' | 'voadeira' | 'escuta' | Destino | { roda: string }
 const outra = () => novaCarreira(Math.random().toString(36).slice(2, 10))
-const temTorneioEm = (e: Estado) => ehEtapa(e.semana) && !jaCompetiu(e)
+const temTorneioEm = (e: Estado) => podemIr(e).length > 0
 
 export function App() {
   const [salvo] = useState(carregar)
@@ -27,6 +29,15 @@ export function App() {
   const fala = falas[0]
 
   useEffect(() => void carregarImagens().then(setImg), [])
+  useEffect(() => {
+    const { estado: novo, novas } = cumprirMetas(estado)
+    if (!novas.length) return
+    setEstado(novo)
+    const recados = novas.map((m) =>
+      avo(`Meta cumprida: ${m.texto.toLowerCase()}. Prometi ${reais(m.premio)}, e promessa é dívida. Já está na sua conta.`, { texto: 'Ver as próximas metas', abre: 'metas' }, 'Obrigado, vô'),
+    )
+    setFalas((f) => [...f, ...recados.filter((r) => !f.some((x) => x.texto === r.texto))])
+  }, [estado])
   useEffect(() => {
     if (!gravar(estado)) setAviso('Este navegador não está guardando o jogo.')
   }, [estado])
@@ -48,7 +59,10 @@ export function App() {
   }
   const reformar = (qual: Reforma) => tentar(comecarObra(estado, qual), 'Obra começada')
   const ir = (l: Lugar) => {
-    if (l === 'avo') setFalas([conselho(estado)])
+    if (l === 'avo') {
+      const c = conselho(estado)
+      setFalas([{ ...c, opcoes: [...c.opcoes, { texto: 'O que falta fazer?', abre: 'metas' }] }])
+    }
     else if (l === 'cachorro') setFalas([CACHORRO])
     else if (l !== 'torneio') setTela(l)
     else if (temTorneio) setTela('inscricao')
@@ -96,6 +110,7 @@ export function App() {
         <aside>
           <h2>Caderno da semana</h2>
           <Caderno estado={estado} aoAbrir={(id) => setTela({ ficha: id })} />
+          <Resumo estado={estado} aoVerRanking={() => setTela('ranking')} aoVerMetas={() => setTela('metas')} />
           <button type="button" className="principal" onClick={seguir}>{temTorneio ? 'Ir ao torneio' : 'Avançar semana'}</button>
           {estado.semana <= FIM_DA_MUDA && <button type="button" onClick={() => avancar(FIM_DA_MUDA + 1)}>Avançar até maio</button>}
         </aside>
@@ -116,7 +131,8 @@ export function App() {
       <nav>
         <button type="button" onClick={() => setTela('aves')}><Icone nome="ave" />Aves</button>
         <button type="button" onClick={() => ir('mercado')}><Icone nome="mural" />Mercado</button>
-        <button type="button" onClick={() => ir('torneio')}><Icone nome="trofeu" />Torneio</button>
+        <button type="button" onClick={() => ir('torneio')}><Icone nome="estrela" />Torneio</button>
+        <button type="button" onClick={() => setTela('ranking')}><Icone nome="trofeu" />Ranking</button>
         <button type="button" className="principal" onClick={estado.semana <= FIM_DA_MUDA ? () => avancar(FIM_DA_MUDA + 1) : seguir}>
           {temTorneio ? 'Competir' : estado.semana <= FIM_DA_MUDA ? 'Ir até maio' : 'Avançar'}
         </button>
@@ -131,7 +147,9 @@ export function App() {
           {tela === 'escuta' && <Obra qual="cabine" estado={estado} aoComecar={() => reformar('cabine')} />}
         </Janela>
       )}
-      {tela === 'inscricao' && <Janela titulo="Torneio de Bairro" aoFechar={fechar}><Inscricao estado={estado} aoLevar={(a) => setTela({ roda: a.id })} aoPular={() => { setTela(null); avancar() }} /></Janela>}
+      {tela === 'inscricao' && <Janela titulo="Dia de torneio" aoFechar={fechar}><Inscricao estado={estado} aoLevar={(a) => setTela({ roda: a.id })} aoPular={() => { setTela(null); avancar() }} /></Janela>}
+      {tela === 'ranking' && <Janela titulo="Ranking da temporada" aoFechar={fechar}><Ranking estado={estado} /></Janela>}
+      {tela === 'metas' && <Janela titulo="Metas" aoFechar={fechar}><Metas estado={estado} /></Janela>}
       {ficha && (
         <Janela key={ficha.id} titulo={ficha.nome} aoFechar={fechar}>
           <Ficha
@@ -178,14 +196,13 @@ export function App() {
           estado={estado}
           ave={naRoda}
           aoFim={(f) => {
-            setEstado(fecharTorneio(estado, naRoda.id, f))
+            const e = fecharTorneio(estado, naRoda.id, f)
+            const ganhou = e.patrociniosCumpridos > estado.patrociniosCumpridos && e.patrocinio
+            setEstado(e)
             setTela(null)
             setFalas([
-              f.posicao === 1
-                ? { quem: 'nestor', texto: 'Sorte de principiante. Na próxima etapa a gente conversa.', opcoes: [{ texto: 'Até lá, Nestor' }] }
-                : f.posicao && f.posicao <= 10
-                  ? avo(`${f.posicao}° lugar! Seu bisavô nem passou da classificatória na estreia dele. Tô orgulhoso.`, 'Valeu, vô')
-                  : avo('Hoje não foi o dia. Descansa ele, mexe no treino e volta. Roda é assim.', 'Semana que vem tem mais'),
+              voltaDaRoda(e, e.resultados.at(-1)!, f.inscritas.some((x) => x.dono.startsWith('nestor'))),
+              ...(ganhou ? [valdir(`Meta batida! ${ganhou.marca} acaba de depositar ${reais(ganhou.bonus)} de bônus.`)] : []),
             ])
           }}
         />

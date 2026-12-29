@@ -59,14 +59,18 @@ test('torneio vai da inscrição ao resultado e não se repete na semana', async
   clicar('Ver a apuração')
   clicar('Voltar para o quintal')
   expect(carregar()!.resultados).toHaveLength(1)
-  expect(screen.queryByRole('button', { name: 'Ir ao torneio' })).toBeNull()
+  // a roda de trinca continua aberta; a de coleiro, não
+  clicar('Ir ao torneio')
+  expect(screen.queryByRole('button', { name: 'Levar Faísca' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Levar Trovão' })).toBeTruthy()
+  expect(carregar()!.metas).toContain('final')
 })
 
 test('dá para pular a etapa', () => {
   naSemana(26)
   render(<App />)
   clicar('Ir ao torneio')
-  clicar(/Pular esta etapa/)
+  clicar(/Seguir sem competir/)
   expect(carregar()!.semana).toBe(27)
 })
 
@@ -96,7 +100,7 @@ test('do casal ao batismo e ao professor', async () => {
   clicar('Voltar')
   for (let k = 0; k < 3; k++) {
     clicar(/^(Avançar semana|Ir ao torneio)$/)
-    if (screen.queryByRole('button', { name: /Pular esta etapa/ })) clicar(/Pular esta etapa/)
+    if (screen.queryByRole('button', { name: /Seguir sem competir/ })) clicar(/Seguir sem competir/)
     while (!screen.queryAllByLabelText(/^Filhote/).length && screen.queryByRole('dialog')) {
       const d = screen.getByRole('dialog')
       fireEvent.click(d.querySelector('.opcoes button:last-child')!)
@@ -114,4 +118,25 @@ test('na muda dá para avançar até maio de uma vez', () => {
   render(<App />)
   clicar(/até maio/)
   expect(carregar()).toMatchObject({ ano: 2, semana: 13 })
+})
+
+test('ranking e metas abrem pelo caderno', () => {
+  naSemana(28)
+  render(<App />)
+  clicar(/^Ranking\s*Coleiro \d/)
+  expect(screen.getByText(/Criadouro do Avô/)).toBeTruthy()
+  expect(screen.getByText(/° Nestor Bico de Ouro/, { selector: 'td' })).toBeTruthy()
+  clicar('Voltar')
+  clicar(/^Meta do avô/)
+  expect(screen.getByText(/Cumpridas: 0 de/)).toBeTruthy()
+})
+
+test('proposta de patrocínio vira contrato', () => {
+  gravar({ ...novaCarreira('p'), semana: 26, reputacao: 30 })
+  render(<App />)
+  clicar('Ir ao torneio')
+  clicar(/Seguir sem competir/)
+  expect(screen.getByRole('dialog', { name: /Valdir/ })).toBeTruthy()
+  clicar(/2 vitórias/)
+  expect(carregar()!.patrocinio).toMatchObject({ marca: 'Ração Canta Galo', alvo: 2 })
 })

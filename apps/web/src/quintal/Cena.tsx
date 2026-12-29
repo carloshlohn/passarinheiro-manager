@@ -6,7 +6,7 @@ import type { Imagens } from './imagens.ts'
 
 const L = 480
 const A = 270
-export type Lugar = 'casa' | 'aves' | 'avo' | 'viveiro' | 'voadeira' | 'escuta' | 'mercado' | 'torneio' | 'cachorro'
+export type Lugar = 'casa' | 'aves' | 'avo' | 'viveiro' | 'voadeira' | 'escuta' | 'mercado' | 'torneio' | 'cachorro' | 'ranking'
 
 /** Áreas de toque, em pixels da arte. `placa` é a altura do letreiro. */
 const LUGARES: { id: Lugar; nome: string; x: number; y: number; l: number; a: number; placa?: number }[] = [
@@ -16,6 +16,7 @@ const LUGARES: { id: Lugar; nome: string; x: number; y: number; l: number; a: nu
   { id: 'voadeira', nome: 'Voadeira', x: 222, y: 90, l: 82, a: 92, placa: 78 },
   { id: 'escuta', nome: 'Sala de escuta', x: 310, y: 102, l: 50, a: 82, placa: 90 },
   { id: 'avo', nome: 'Vô Tonico', x: 98, y: 182, l: 48, a: 60, placa: 172 },
+  { id: 'ranking', nome: 'Ranking', x: 20, y: 190, l: 50, a: 50, placa: 178 },
   { id: 'cachorro', nome: 'Caramelo', x: 166, y: 210, l: 40, a: 22 },
   { id: 'mercado', nome: 'Mercado', x: 218, y: 186, l: 64, a: 54, placa: 224 },
   { id: 'torneio', nome: 'Torneio', x: 360, y: 164, l: 102, a: 56, placa: 152 },
@@ -57,6 +58,9 @@ function pintar(g: CanvasRenderingContext2D, img: Imagens, e: Estado, t: number)
     else if (n.filhotes.length) s('mini-ninhego', 180, y + 11, t % 4 < 2 ? 0 : 1, 2)
     if (mae && semanas) s(`mini-${arteDe(mae, e)}`, 192, y + 7, 0, 2)
   })
+  s('lousa', 20, 190)
+  // cada título ganha uma taça ao pé da lousa
+  e.titulos.slice(-6).forEach((_, i) => s('icone-trofeu', 10 + i * 13, 240))
   s('avo-quintal', 98, 182, t % 14 < 7 ? 0 : 1, 2)
   s('cachorro', 168, 211, t % 10 < 5 ? 0 : 1, 2)
   s('galinha', 306 + (Math.floor(t / 9) % 4) * 3, 226, t % 9 < 4 ? 1 : 0, 2)

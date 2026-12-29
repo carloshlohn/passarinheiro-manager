@@ -1,8 +1,15 @@
-import { aprenderCanto, semanaDeMuda, treinarSemana, criarSorteio } from '@passarinheiro/motor'
 import {
-  CAMPOS, CANTO_PADRAO, abs, ehAdulta, emMuda, idade, iniciais, noNinho, noQuintal, type Ave, type Lembranca, type Oferta,
+  aprenderCanto, criarSorteio, semanaDeMuda, treinarSemana, type Especie, type LinhaApuracao,
+} from '@passarinheiro/motor'
+import {
+  CAMPOS, CANTO_PADRAO, abs, ehAdulta, emMuda, idade, iniciais, noNinho, noQuintal, podeCompetir, type Ave, type Lembranca, type Oferta,
 } from './aves.ts'
 import { andarNinhadas, crescer, criando, ensina, qualidadeDoProfessor, type Evento, type Ninhada } from './cruza.ts'
+import {
+  DIVISOES, ESPECIES_DA_LIGA, EU, custoDaEtapa, etapaSemMim, fecharLiga, novaLiga, registrarEtapa, tabelaVazia,
+  type Divisao, type Inscrita, type Rival, type Tabela, type Titulo,
+} from './liga.ts'
+import { contarParaContrato, proposta, type Contrato } from './patrocinio.ts'
 
 export type Reforma = 'voadeira' | 'escuta' | 'cabine' | 'viveiro' | 'gaiolas'
 /** `semanas` conta o que falta para a obra terminar. */
@@ -11,6 +18,8 @@ type Obra = { nivel: 0 | 1; semanas: number }
 export interface Resultado {
   ano: number
   semana: number
+  especie: Especie
+  divisao: Divisao
   aveId: string
   ave: string
   posicao: number | null
@@ -18,7 +27,7 @@ export interface Resultado {
   pontos: number
 }
 export interface Estado {
-  versao: 2
+  versao: 3
   semente: string
   ano: number
   /** Semana do ano, de 1 a 48. O ano começa em fevereiro. */
@@ -35,17 +44,28 @@ export interface Estado {
   cds: string[]
   resultados: Resultado[]
   comprados: string[]
+  rivais: Rival[]
+  /** Divisão do jogador em cada espécie. */
+  divisao: Record<Especie, Divisao>
+  tabela: Record<Especie, Tabela>
+  /** Semana absoluta da última etapa já realizada, por espécie. */
+  disputadas: Record<Especie, number>
+  titulos: Titulo[]
+  metas: string[]
+  patrocinio: Contrato | null
+  recusouPatrocinio: number
+  patrociniosCumpridos: number
 }
 
 export const MESES = ['Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro', 'Janeiro']
 export const PRIMEIRA_ETAPA = 26
 export const FIM_DA_MUDA = 12
+/** O bairro esquece devagar: cerca de 7 pontos por ano. */
+export const PERDA_DE_REPUTACAO = 0.15
 export const CUSTO_OBRA = 1500
 export const SEMANAS_OBRA = 2
 export const GANHO_OBRA = 1.25
 export const GANHO_CABINE = 1.3
-export const INSCRICAO = 50
-export const PREMIOS = [600, 350, 200, 120, 80]
 export const reais = (n: number) => `R$ ${n.toLocaleString('pt-BR')}`
 export const vagas = (e: Estado) => (e.obras.gaiolas.nivel ? 12 : 6)
 
@@ -57,8 +77,21 @@ const semObras = (): Record<Reforma, Obra> => ({
   gaiolas: { nivel: 0, semanas: 0 },
 })
 
+const semLiga = (semente: string) => ({
+  rivais: novaLiga(semente),
+  divisao: { coleiro: 'bairro', trinca: 'bairro' } as Record<Especie, Divisao>,
+  tabela: tabelaVazia(),
+  disputadas: { coleiro: 0, trinca: 0 },
+  titulos: [],
+  metas: [],
+  patrocinio: null,
+  recusouPatrocinio: 0,
+  patrociniosCumpridos: 0,
+})
+
 export const novaCarreira = (semente: string): Estado => ({
-  versao: 2,
+  ...semLiga(semente),
+  versao: 3,
   semente,
   ano: 1,
   semana: 21,
@@ -77,10 +110,13 @@ export const novaCarreira = (semente: string): Estado => ({
 export const data = (semana: number) => `${MESES[Math.floor((semana - 1) / 4)]}, semana ${((semana - 1) % 4) + 1}`
 export const ehEtapa = (semana: number) => semana >= PRIMEIRA_ETAPA && semana <= 48 && semana % 2 === 0
 export const daTemporada = (e: Estado) => e.resultados.filter((r) => r.ano === e.ano)
-export const jaCompetiu = (e: Estado) => daTemporada(e).some((r) => r.semana === e.semana)
+export const jaCompetiu = (e: Estado, especie: Especie) => e.disputadas[especie] === abs(e)
+/** Aves que ainda podem ir à roda nesta semana. */
+export const podemIr = (e: Estado) =>
+  ehEtapa(e.semana) ? e.aves.filter((a) => podeCompetir(a, e) && !jaCompetiu(e, a.especie)) : []
 export const numeroDaEtapa = (semana: number) => (semana - PRIMEIRA_ETAPA) / 2 + 1
 export function proximaEtapa(e: Estado): string {
-  if (ehEtapa(e.semana) && !jaCompetiu(e)) return 'É nesta semana!'
+  if (podemIr(e).length) return 'É nesta semana!'
   for (let s = e.semana + 1; s <= 48; s++) if (ehEtapa(s)) return s - e.semana === 1 ? 'Semana que vem' : `Em ${s - e.semana} semanas`
   return 'Só na próxima temporada'
 }
@@ -93,6 +129,7 @@ export function contasDaSemana(e: Estado) {
     ['Emprego', 400],
     ['Casa e criadouro', -150 - 20 * obras],
     [`Trato de ${aves.length} aves`, -aves.reduce((s, a) => s + trato(a), 0)],
+    ...(e.patrocinio ? [[e.patrocinio.marca, e.patrocinio.semanal] as [string, number]] : []),
   ]
   return { linhas, sobra: linhas.reduce((s, [, v]) => s + v, 0) }
 }
@@ -130,7 +167,17 @@ const APOSENTA = { coleiro: 10, trinca: 13 }
 const AUGE = { coleiro: 6, trinca: 8 }
 
 /** Primeiro de fevereiro: quem já deu o que tinha se aposenta, e as adultas entram na muda. */
-function virarAno(e: Estado): { estado: Estado; eventos: Evento[] } {
+function virarAno(antes: Estado): { estado: Estado; eventos: Evento[] } {
+  // A liga ainda é a do ano que acabou.
+  const liga = fecharLiga({ ...antes, ano: antes.ano - 1 })
+  const contrato = antes.patrocinio
+  const falhou = !!contrato && contrato.feito < contrato.alvo
+  const e: Estado = {
+    ...liga.estado,
+    ano: antes.ano,
+    patrocinio: null,
+    reputacao: Math.max(0, liga.estado.reputacao - (falhou ? 3 : 0)),
+  }
   const anos = (a: Ave) => Math.floor(idade(a, e) / 48)
   const saem = e.aves.filter((a) => anos(a) >= APOSENTA[a.especie] && !criando(a, e))
   const aves = e.aves
@@ -154,18 +201,27 @@ function virarAno(e: Estado): { estado: Estado; eventos: Evento[] } {
       reputacaoDoAno: Math.floor(e.reputacao),
       arquivo: [...e.arquivo, ...saem.map((a) => lembrar(a, 'aposentada'))],
     },
-    eventos: [{ tipo: 'ano' }, ...saem.map((a): Evento => ({ tipo: 'aposentou', nome: a.nome }))],
+    eventos: [
+      ...liga.fins.map((fim): Evento => ({ tipo: 'temporada', fim })),
+      ...(falhou ? [{ tipo: 'contratoFalhou', marca: contrato.marca } as const] : []),
+      { tipo: 'ano' },
+      ...saem.map((a): Evento => ({ tipo: 'aposentou', nome: a.nome })),
+    ],
   }
 }
 
-export function avancarSemana(antes: Estado): { estado: Estado; eventos: Evento[] } {
+export function avancarSemana(atual: Estado): { estado: Estado; eventos: Evento[] } {
+  let antes = atual
+  if (ehEtapa(antes.semana)) {
+    for (const s of ESPECIES_DA_LIGA) if (!jaCompetiu(antes, s)) antes = etapaSemMim(antes, s)
+  }
   const virou = antes.semana >= 48
   let estado: Estado = {
     ...antes,
     aves: antes.aves.map((a) => semanaDaAve(a, antes)),
     obras: Object.fromEntries(Object.entries(antes.obras).map(([k, o]) => [k, andarObra(o)])) as Estado['obras'],
     dinheiro: antes.dinheiro + contasDaSemana(antes).sobra,
-    reputacao: Math.max(0, antes.reputacao - 0.25),
+    reputacao: Math.max(0, antes.reputacao - PERDA_DE_REPUTACAO),
     ano: virou ? antes.ano + 1 : antes.ano,
     semana: virou ? 1 : antes.semana + 1,
   }
@@ -175,6 +231,8 @@ export function avancarSemana(antes: Estado): { estado: Estado; eventos: Evento[
     estado = r.estado
     eventos.push(...r.eventos)
   }
+  const marca = proposta(estado)
+  if (marca) eventos.push({ tipo: 'proposta', marca: marca.nome })
   return { estado, eventos }
 }
 
@@ -230,20 +288,26 @@ export interface FimDeTorneio {
   cantos: number
   minutosFrios: number
   foiFinal: boolean
+  linhas: readonly LinhaApuracao[]
+  inscritas: readonly Inscrita[]
 }
 export function fecharTorneio(e: Estado, id: string, f: FimDeTorneio): Estado {
   const p = f.posicao
   const rep = p === 1 ? 4 : p && p <= 3 ? 2 : p && p <= 10 ? 1 : 0
-  const nome = e.aves.find((a) => a.id === id)?.nome ?? ''
+  const ave = e.aves.find((a) => a.id === id)!
+  const { especie, nome } = ave
+  const divisao = e.divisao[especie]
+  const { premios, fama } = DIVISOES[divisao]
+  const registrado = contarParaContrato(registrarEtapa(e, especie, f.linhas, f.inscritas), f)
   const limitar = (n: number) => Math.min(100, Math.max(0, n))
   return mudarAve(
     {
-      ...e,
-      dinheiro: e.dinheiro - INSCRICAO + (p ? (PREMIOS[p - 1] ?? 0) : 0),
-      reputacao: Math.min(100, e.reputacao + rep),
+      ...registrado,
+      dinheiro: registrado.dinheiro - custoDaEtapa(divisao) + (p ? (premios[p - 1] ?? 0) : 0),
+      reputacao: Math.min(100, e.reputacao + rep * fama),
       resultados: [
         ...e.resultados,
-        { ano: e.ano, semana: e.semana, aveId: id, ave: nome, posicao: p, cantos: f.cantos, pontos: f.pontos },
+        { ano: e.ano, semana: e.semana, especie, divisao, aveId: id, ave: nome, posicao: p, cantos: f.cantos, pontos: f.pontos },
       ],
     },
     id,
@@ -279,14 +343,19 @@ interface EstadoV1 {
   aves: (Pick<Ave, 'id' | 'nome' | 'especie' | 'sexo' | 'pai' | 'mae' | 'nota' | 'atributos' | 'potencial' | 'estados' | 'plano'> & { anos: number })[]
   voadeira: Obra
   escuta: Obra
-  resultados: Omit<Resultado, 'ano' | 'aveId'>[]
+  resultados: Omit<Resultado, 'ano' | 'aveId' | 'especie' | 'divisao'>[]
   comprados: string[]
 }
-function converter(v: EstadoV1): Estado {
+/** Segunda versão: já tinha cruza, ainda sem liga. */
+type EstadoV2 = Omit<Estado, 'versao' | 'resultados' | keyof ReturnType<typeof semLiga>> & {
+  versao: 2
+  resultados: Omit<Resultado, 'especie' | 'divisao'>[]
+}
+function daV1(v: EstadoV1): EstadoV2 {
   const { voadeira, escuta, aves, resultados, ...resto } = v
   const hoje = 48 + v.semana
   return {
-    ...novaCarreira(v.semente),
+    ano: 1, reputacaoDoAno: 0, arquivo: [], ninhadas: [], cds: [],
     ...resto,
     versao: 2,
     obras: { ...semObras(), voadeira, escuta },
@@ -298,11 +367,34 @@ function converter(v: EstadoV1): Estado {
   }
 }
 
+function daV2(v: EstadoV2): Estado {
+  const especieDe = (id: string) => [...v.aves, ...v.arquivo].find((a) => a.id === id)?.especie ?? 'coleiro'
+  const resultados = v.resultados.map((r) => ({ ...r, especie: especieDe(r.aveId), divisao: 'bairro' as const }))
+  let e: Estado = { ...semLiga(v.semente), ...v, versao: 3, resultados }
+  // As etapas já passadas deste ano são refeitas para os rivais, e os pontos do jogador entram na tabela.
+  for (let semana = PRIMEIRA_ETAPA; semana <= v.semana; semana += 2) {
+    for (const especie of ESPECIES_DA_LIGA) {
+      const meu = resultados.find((r) => r.ano === v.ano && r.semana === semana && r.especie === especie)
+      if (semana === v.semana && !meu) continue
+      e = etapaSemMim({ ...e, semana }, especie)
+      if (!meu) continue
+      const t = e.tabela[especie]
+      const a = t.aves[meu.aveId] ?? { nome: meu.ave, dono: EU, pontos: 0, etapas: 0, cantos: 0 }
+      e = { ...e, tabela: { ...e.tabela, [especie]: {
+        criadores: { ...t.criadores, [EU]: (t.criadores[EU] ?? 0) + meu.pontos },
+        aves: { ...t.aves, [meu.aveId]: { ...a, pontos: a.pontos + meu.pontos, etapas: a.etapas + 1, cantos: a.cantos + meu.cantos } },
+      } } }
+    }
+  }
+  return { ...e, semana: v.semana }
+}
+
 export function carregar(): Estado | null {
   try {
-    const e = JSON.parse(localStorage.getItem(CHAVE) ?? 'null') as Estado | EstadoV1 | null
+    const e = JSON.parse(localStorage.getItem(CHAVE) ?? 'null') as Estado | EstadoV1 | EstadoV2 | null
     if (!e || !Array.isArray(e.aves)) return null
-    return e.versao === 1 ? converter(e) : e.versao === 2 ? e : null
+    if (e.versao === 1) return daV2(daV1(e))
+    return e.versao === 2 ? daV2(e) : e.versao === 3 ? e : null
   } catch {
     return null
   }

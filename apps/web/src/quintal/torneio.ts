@@ -2,8 +2,9 @@ import {
   simularClassificatoria, simularFinal, type Concorrente, type Entrada, type ResultadoProva,
 } from '@passarinheiro/motor'
 import { narrar, type Fala } from '../narracao/narrar.ts'
-import { gerarRoda } from '../rivais/aves-ficticias.ts'
-import type { Ave } from './aves.ts'
+import { abs, type Ave } from './aves.ts'
+import type { Estado } from './estado.ts'
+import { EU, rivaisDaEtapa, type Inscrita } from './liga.ts'
 
 export interface Prova {
   titulo: string
@@ -12,25 +13,16 @@ export interface Prova {
   falas: Fala[]
 }
 
-export function montarTorneio(ave: Ave, criador: Concorrente['criador'], semente: string, meusNomes: readonly string[] = [ave.nome]) {
+export function montarTorneio(ave: Ave, estado: Estado) {
   if (!ave.atributos) throw new Error(`${ave.nome} não compete`)
-  const eu: Concorrente = { id: ave.id, nome: ave.nome, criador, atributos: ave.atributos, estados: ave.estados, canto: ave.canto }
-  const rivais = gerarRoda({ quantidade: 39, media: 35, semente }).map((r) =>
-    meusNomes.includes(r.nome) ? { ...r, nome: `${r.nome} Segundo` } : r,
-  )
-  const nestor = rivais[0]!
-  const forte = (n: number) => Math.max(n, 44)
-  const { fibra, ritmo, folego, regularidade, temperamento } = nestor.atributos
-  rivais[0] = {
-    ...nestor,
-    nome: ave.especie === 'coleiro' ? 'Faraó' : 'Barão',
-    criador: { nome: 'Nestor Bico de Ouro', distanciaKm: 12, idade: 47 },
-    atributos: {
-      fibra: forte(fibra), ritmo: forte(ritmo), folego: forte(folego),
-      regularidade: forte(regularidade), temperamento: forte(temperamento),
-    },
+  const { especie } = ave
+  const semente = `${estado.semente}/${abs(estado)}/${especie}`
+  const eu: Concorrente = {
+    id: ave.id, nome: ave.nome, criador: { nome: 'Criadouro do Avô', distanciaKm: 30, idade: 35 },
+    atributos: ave.atributos, estados: ave.estados, canto: ave.canto,
   }
-  const entrada: Entrada = { especie: ave.especie, semente, inscritos: [eu, ...rivais] }
+  const inscritas: Inscrita[] = [{ concorrente: eu, dono: EU }, ...rivaisDaEtapa(estado, especie)]
+  const entrada: Entrada = { especie, semente, inscritos: inscritas.map((i) => i.concorrente) }
   const nomes = new Map(entrada.inscritos.map((a) => [a.id, a.nome]))
   const criadouros = new Map(entrada.inscritos.map((a) => [a.id, a.criador.nome]))
   const montar = (titulo: string, resultado: ResultadoProva): Prova => ({
@@ -41,6 +33,7 @@ export function montarTorneio(ave: Ave, criador: Concorrente['criador'], semente
   })
   const c = simularClassificatoria(entrada)
   return {
+    inscritas,
     nomes,
     criadouros,
     classificatoria: montar('Classificatória', c.prova),

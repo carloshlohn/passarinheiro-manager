@@ -102,6 +102,13 @@ def vaso(b,x,y,flor):
     for i in range(9):
         X,Y=x+rng.integers(0,12),y-2-rng.integers(0,9);forma(b,elip(b,X,Y,2.4,2.4),R['mata'][1:4],2)
     for i in range(5):X,Y=x+rng.integers(0,12),y-3-rng.integers(0,8);pinta(b,ret(b,X,Y,2,2),flor)
+def lousa():
+    b=tela(50,50)
+    for p in([(9,2),(4,49)],[(40,2),(45,49)]):linha(b,p,R['madeira'][1],3)
+    forma(b,ret(b,2,4,46,34),'madeira',4);pinta(b,ret(b,5,7,40,28),H('24483f')[0]);pinta(b,ret(b,5,7,40,2),H('1a352f')[0])
+    for i,(w,c) in enumerate(((22,'sol'),(17,'cal'),(20,'cal'),(12,'cal'))):
+        Y=12+i*6;pinta(b,ret(b,8,Y,3,3),R[c][2]);linha(b,[(14,Y+1),(14+w,Y+1)],R[c][2 if i else 3]);pinta(b,ret(b,40,Y,3,2),R[c][1])
+    pinta(b,ret(b,4,37,42,3),R['madeira'][3]);pinta(b,ret(b,12,36,6,1),(255,255,255));borda(b);return b
 def fundo():
     b=tela(480,270);y,x=np.mgrid[:270,:480]
     ceu=H('3f86cf 5aa6de 84c6e8 b3e2ea dff5e6');q=np.clip(y/140*5+((x+y)%2)*.35-.2,0,4).astype(int);b[...,:3]=np.array(ceu)[q];b[...,3]=255
@@ -167,5 +174,5 @@ def fundo():
     # varal
     linha(b,spline([(160,124),(168,128),(172,126)],False),INK)
     for i in range(26):tufo(b,rng.integers(0,480),rng.integers(232,268))
-    sombra(b,120,238,25,4);sombra(b,186,226,16,3)
+    sombra(b,45,238,28,4);sombra(b,120,238,25,4);sombra(b,186,226,16,3)
     return b

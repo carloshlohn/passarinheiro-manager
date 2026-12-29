@@ -41,8 +41,8 @@ def ave(k,bico=0):
 def rosto(q,boca=0):
     """72x72 busto"""
     im=tela(72,72);E=lambda *a:elip(im,*a);S=lambda p:mask(im,spline(p));P=lambda p:mask(im,p)
-    pele={'avo':'p1','nestor':'p4','lucia':'p2','portao':'p3','locutor':'p3','neto':'p4'}[q]
-    camisa={'avo':'verde2','nestor':'telha','lucia':'branco','portao':'oliva','locutor':'branco'}[q]
+    pele={'avo':'p1','nestor':'p4','lucia':'p2','portao':'p3','locutor':'p3','valdir':'p1'}[q]
+    camisa={'avo':'verde2','nestor':'telha','lucia':'branco','portao':'oliva','locutor':'branco','valdir':'jeans'}[q]
     if q=='lucia':
         forma(im,E(36,12,10,9),'cabelo',7);forma(im,S([(16,30),(20,14),(36,9),(52,14),(56,30),(57,46),(50,54),(22,54),(15,46)]),'cabelo',12)
     c=S([(2,76),(4,62),(14,55),(27,51),(45,51),(58,55),(68,62),(70,76)]);forma(im,c,camisa,12)
@@ -60,6 +60,7 @@ def rosto(q,boca=0):
     if q=='lucia':forma(im,P([(27,52),(36,68),(45,52),(41,51),(36,58),(31,51)]),'agua',4)
     if q=='portao':forma(im,P([(26,53),(36,71),(46,53),(41,52),(36,60),(31,52)]),'creme',4)
     if q=='locutor':forma(im,P([(34,57),(38,57),(40,71),(32,71)]),'vinho',3)
+    if q=='valdir':forma(im,P([(27,52),(36,72),(45,52),(41,51),(36,56),(31,51)]),'branco',4);forma(im,P([(34,57),(38,57),(40,71),(32,71)]),'sol',3)
     if q=='nestor':
         for t in spline([(26,53),(36,65),(46,53)],False,9):pinta(im,E(t[0],t[1],1.6,1.6),R['sol'][2]);
         for t in spline([(26,53),(36,65),(46,53)],False,3):pt(im,R['sol'][3],(int(t[0]),int(t[1])))
@@ -104,6 +105,13 @@ def rosto(q,boca=0):
         for a in ([(25,22),(33,22)],[(40,22),(48,22)]):linha(im,a,R['cabelo'][1],2)
         pinta(im,S([(28,41),(44,41),(42,47),(30,47)]) if boca else ret(im,29,43,14,3),R['vinho'][0]);pinta(im,ret(im,30,42 if boca else 43,12,2),(255,255,255))
         forma(im,S([(18,27),(18,14),(28,6),(44,5),(54,13),(54,27),(49,18),(36,17),(26,17)]),'cabelo',8,1)
+    if q=='valdir':
+        for a in ([(25,23),(33,22)],[(40,22),(48,23)]):linha(im,a,R['cabelo'][1],2)
+        if boca:pinta(im,ret(im,31,43,10,4),R['vinho'][0]);pinta(im,ret(im,31,43,10,2),(255,255,255))
+        else:linha(im,[(31,44),(37,45),(42,43)],cor[0])
+        forma(im,S([(36,38),(29,38),(25,41),(30,42),(36,41),(42,42),(47,41),(43,38)]),'cabelo',3)
+        forma(im,S([(18,30),(18,20),(23,16),(22,28)]),'cabelo',4);forma(im,S([(54,30),(54,20),(49,16),(50,28)]),'cabelo',4)
+        pt(im,cor[3],(33,15),(34,15),(35,15),(32,16),(33,16))
     borda(im)
     if q=='locutor':
         forma(im,P([(50,56),(55,54),(60,71),(55,71)]),'metal',3);forma(im,E(50,50,6,6),'preto',5,1);borda(im)

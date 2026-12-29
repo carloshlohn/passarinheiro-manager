@@ -45,11 +45,11 @@ test('comprar respeita saldo e vagas', () => {
 })
 
 test('torneio paga prêmio, dá reputação e cansa a ave', () => {
-  const s = fecharTorneio(e, 'faisca', { posicao: 2, pontos: 29, cantos: 90, minutosFrios: 0, foiFinal: true })
+  const s = fecharTorneio(e, 'faisca', { posicao: 2, pontos: 29, cantos: 90, minutosFrios: 0, foiFinal: true, linhas: [], inscritas: [] })
   expect(s.dinheiro).toBe(2500 - 50 + 350)
   expect(s.reputacao).toBe(2)
   expect(s.aves[0]!.estados).toEqual({ forma: 62, energia: 62, fogo: 64 })
-  const fora = fecharTorneio(e, 'faisca', { posicao: null, pontos: 0, cantos: 0, minutosFrios: 4, foiFinal: false })
+  const fora = fecharTorneio(e, 'faisca', { posicao: null, pontos: 0, cantos: 0, minutosFrios: 4, foiFinal: false, linhas: [], inscritas: [] })
   expect(fora.aves[0]!.estados).toEqual({ forma: 62, energia: 69, fogo: 52 })
 })
 
@@ -124,7 +124,7 @@ test('save da versão anterior é convertido sem perder nada', () => {
   }
   localStorage.setItem('passarinheiro.carreira', JSON.stringify(v1))
   const s = carregar()!
-  expect(s).toMatchObject({ versao: 2, ano: 1, semana: 30, dinheiro: 1234, comprados: ['pingo'] })
+  expect(s).toMatchObject({ versao: 3, ano: 1, semana: 30, dinheiro: 1234, comprados: ['pingo'] })
   expect(s.obras).toMatchObject({ voadeira: { nivel: 1 }, escuta: { semanas: 1 }, viveiro: { nivel: 0 } })
   expect(s.resultados[0]).toMatchObject({ ano: 1, aveId: 'faisca', pontos: 29 })
   expect(varias(s, 20).ano).toBe(2)

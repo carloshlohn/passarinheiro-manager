@@ -55,6 +55,10 @@ aside > button { flex: none; }
 .especie { font-size: 1.0625rem; line-height: 0.9; color: var(--ceu); }
 .dados b { font: 400 1.75rem/1 'Jersey 10', system-ui, sans-serif; }
 .dados .barra { font-size: 1.1875rem; grid-template-columns: 4.1em 1fr 1.7em; }
+.resumo { flex: none; display: grid; gap: 0.35rem; } .resumo button { display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem 0.4rem; text-align: left; line-height: 1; box-shadow: none; background: #e6eefb; } .resumo small, .tacas small { display: block; }
+.tabela .sobe td:first-child { box-shadow: inset 5px 0 var(--mata); } .tabela .desce td:first-child { box-shadow: inset 5px 0 var(--telha); } .tabela td:first-child { padding-left: 0.8rem; }
+.tacas { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; } .tacas li { display: flex; gap: 0.7rem; align-items: center; }
+.contrato { display: grid; gap: 0.4rem; padding: 0.8rem 0.9rem; background: #e6eefb; } .feita { color: var(--suave); }
 nav { display: none; }
 
 .barra { display: grid; grid-template-columns: 7em 1fr minmax(2em, auto); gap: 0.6rem; align-items: center; }
@@ -90,7 +94,7 @@ fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 0.55rem; } lege
 article { display: flex; flex-direction: column; gap: 0.55rem; } article p { flex: 1; }
 .obra { display: flex; gap: 1.25rem; align-items: center; } .obra > div { display: grid; gap: 1rem; justify-items: start; }
 table { border-collapse: collapse; width: 100%; } td, th { padding: 0.35rem 0.4rem; text-align: left; font-weight: 400; border-bottom: 3px dotted #b4b8d0; }
-td:not(:first-child), th:not(:first-child) { text-align: right; } td small { display: block; } .total td { font-weight: 600; border: 0; }
+td:not(:first-child), th:not(:first-child) { text-align: right; white-space: nowrap; } td small { display: block; } .total td { font-weight: 600; border: 0; }
 tr.minha { background: #ffeaa8; }
 
 .palco { position: relative; align-self: start; border-bottom: 4px solid var(--tinta); }
@@ -119,7 +123,7 @@ input { font: inherit; color: inherit; min-height: 2.75rem; padding: 0 0.7rem; b
 
 @media (max-width: 62rem) {
   aside { display: none; } .papo { right: 1.25rem; }
-  nav { display: grid; grid-template-columns: repeat(3, 1fr) 1.35fr; gap: 3px; background: var(--tinta); border-top: 4px solid var(--tinta); }
+  nav { display: grid; grid-template-columns: repeat(4, 1fr) 1.2fr; gap: 3px; background: var(--tinta); border-top: 4px solid var(--tinta); }
   nav button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem; min-height: 3.75rem; padding: 0 0.2rem; box-shadow: none; }
 }
 @media (max-width: 44rem) {

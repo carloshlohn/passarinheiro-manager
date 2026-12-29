@@ -6,9 +6,10 @@ import {
 } from './aves.ts'
 import { ensina, mestres } from './cruza.ts'
 import {
-  CUSTO_EXAME, CUSTO_OBRA, PRECO_DO_CD, PREMIOS, contasDaSemana, daTemporada, numeroDaEtapa, reais, vagas,
+  CUSTO_EXAME, CUSTO_OBRA, PRECO_DO_CD, contasDaSemana, daTemporada, numeroDaEtapa, reais, vagas,
   type Estado, type Reforma,
 } from './estado.ts'
+import { DIVISOES } from './liga.ts'
 import { Barra, Icone, Sprite } from './pecas.tsx'
 
 export const ATIVIDADES: Record<Atividade, [nome: string, efeito: string]> = {
@@ -293,7 +294,9 @@ export function Contas({ estado, aoRecomecar, aoReformar }: {
             <tr className="total"><td>Sobra</td><td>{reais(sobra)}</td></tr>
           </tbody>
         </table>
-        <small>Prêmio no Bairro: {PREMIOS.map(reais).join(', ')} do 1° ao 5°.</small>
+        {Object.values(DIVISOES).map((d) => (
+          <small key={d.nome}>{d.nome}: {d.premios.map(reais).join(', ')} do 1° ao 5°.</small>
+        ))}
       </div>
       <div className="lado">
         <h3>Temporada</h3>
@@ -301,7 +304,7 @@ export function Contas({ estado, aoRecomecar, aoReformar }: {
           <table>
             <tbody>
               {resultados.map((r) => (
-                <tr key={r.semana}>
+                <tr key={`${r.semana}-${r.aveId}`}>
                   <td>Etapa {numeroDaEtapa(r.semana)}, {r.ave}</td>
                   <td>{r.posicao ? `${r.posicao}°, ${r.pontos} pontos` : 'Fora da final'}</td>
                 </tr>

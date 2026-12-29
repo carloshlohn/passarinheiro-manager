@@ -1,20 +1,20 @@
 import { criarSorteio, type Concorrente } from '@passarinheiro/motor'
 
-const AVES = `Relâmpago Trovão Diamante Pingo Corisco Violeiro Repente Sereno Canela Brasa Ventania Cometa
+export const AVES = `Relâmpago Trovão Diamante Pingo Corisco Violeiro Repente Sereno Canela Brasa Ventania Cometa
 Sabre Foguete Pimenta Graúna Topázio Rubi Jade Marfim Bronze Cristal Faraó Cigano Boêmio Seresteiro
 Maestro Tenor Berrante Clarim Pandeiro Cavaquinho Sanfona Repique Batuque Baião Xaxado Fandango
 Mandacaru Umbuzeiro Jatobá Ipê Cedro Aroeira Juazeiro Buriti Garoa Neblina Orvalho Aurora Crepúsculo
 Mirante Riacho Cascata Cachoeira Serrano Praiano Sertanejo Pantaneiro Mineirinho Capixaba Paulistinha
 Baianinho Valente Guerreiro Campeiro`.split(/\s+/)
 
-const CRIADOUROS = `Boa Vista|Recanto do Coleiro|Sítio da Serra|Canto da Mata|Santa Rita|Vale Verde|Bela Aurora
+export const CRIADOUROS = `Boa Vista|Recanto do Coleiro|Sítio da Serra|Canto da Mata|Santa Rita|Vale Verde|Bela Aurora
 Três Irmãos|Pouso Alegre do Canto|Água Limpa|Ribeirão do Canto|São Bento|Morro Azul|Estrela da Manhã
 Porteira Velha|Bico de Ouro|Pena Dourada|Asa Branca do Vale|Quintal do Zeca|Família Moreira|Dois Coqueiros
 Pedra Bonita|Lagoa Funda|Cantinho do Tião|Campo Largo|Serra Mansa|Flor do Campo|Barra Nova|Terra Roxa
 Rancho da Viola|Beira Rio|Alto da Colina|Vila Esperança|Boa Esperança|Santo Antônio|Paineira|Laranjeiras
 Ninho Feliz|Alvorada do Sul|Capim Dourado|Várzea Grande do Canto|Chapadão`.split(/[|\n]/)
 
-const ROMANOS = ['', ' II', ' III', ' IV', ' V', ' VI', ' VII']
+export const ROMANOS = ['', ' II', ' III', ' IV', ' V', ' VI', ' VII']
 
 export function gerarRoda(e: { quantidade: number; media: number; semente: string }): Concorrente[] {
   const s = criarSorteio(e.semente, 'aves')
