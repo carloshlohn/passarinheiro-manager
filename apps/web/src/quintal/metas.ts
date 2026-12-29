@@ -72,6 +72,10 @@ export const METAS: readonly Meta[] = [
   { id: 'nacional-vitoria', texto: 'Vença uma etapa do Nacional', premio: 8000, feita: (e) => algum(e, (r) => ate(1)(r) && r.divisao === 'nacional') },
   { id: 'nacional-campeao', texto: 'Seja campeão nacional', premio: 15000, feita: (e) => e.titulos.some((t) => t.tipo === 'criadouro' && t.divisao === 'nacional') },
   { id: 'campeoes', texto: 'Vença o Torneio dos Campeões', premio: 25000, feita: (e) => e.titulos.some((t) => t.tipo === 'campeoes') },
+  { id: 'reserva', texto: 'Vire parceiro da reserva do bicudo', premio: 2000, feita: (e) => !!e.reserva },
+  { id: 'soltura', texto: 'Solte o primeiro casal de bicudos', premio: 2000, feita: (e) => !!e.reserva?.soltos },
+  { id: 'livre', texto: 'Veja nascer um bicudo livre', premio: 4000, feita: (e) => !!e.reserva?.nascidos },
+  { id: 'legado', texto: 'Traga o bicudo de volta: 60 aves livres, de 10 famílias', premio: 0, feita: (e) => !!e.reserva?.legado },
   { id: 'quatro', texto: 'Tenha as quatro espécies no Nacional', premio: 30000, feita: (e) => Object.values(e.divisao).every((d) => d === 'nacional') },
 ]
 

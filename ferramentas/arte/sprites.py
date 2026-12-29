@@ -132,3 +132,16 @@ def rosto(q,boca=0):
         forma(im,P([(50,56),(55,54),(60,71),(55,71)]),'metal',3);forma(im,E(50,50,6,6),'preto',5,1);borda(im)
         for a in range(46,55,2):pt(im,R['metal'][2],(a,48),(a+1,51))
     im[71]=np.where(im[71,:,3:]>0,im[70],im[71]);return im
+
+def iara(boca=0):
+    """A bióloga: chapéu de campo, camisa cáqui e binóculo."""
+    im=rosto('lucia',boca)
+    def troca(a,b):
+        for x,y in zip(R[a],R[b]):im[(im[...,:3]==x).all(-1)&(im[...,3]>0)&(np.mgrid[:72,:72][0]>=50 if a=='branco' else True)]=(*y,255)
+    troca('branco','creme');troca('p2','p1');troca('agua','oliva')
+    m=lambda p:mask(im,spline(p))
+    forma(im,m([(21,17),(22,5),(30,2),(42,2),(50,5),(51,17)]),'oliva',9);pinta(im,mask(im,[(20,12),(52,12),(52,16),(20,16)]),R['madeira'][1]);linha(im,[(20,12),(51,12)],R['madeira'][2])
+    forma(im,elip(im,36,18,28,4.6),'oliva',4)
+    for t in spline([(25,54),(33,66),(47,54)],False,9):pinta(im,elip(im,t[0],t[1],1.1,1.1),R['madeira'][0])
+    for x in(29,39):forma(im,elip(im,x,66,5,6),'preto',4);forma(im,elip(im,x,69,3,2.4),'azul',2)
+    return im

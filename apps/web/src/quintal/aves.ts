@@ -58,7 +58,7 @@ export interface Ave {
 }
 /** O que fica de quem saiu do quintal: serve ao pedigree. */
 export type Lembranca = Pick<Ave, 'id' | 'nome' | 'especie' | 'sexo' | 'pai' | 'mae' | 'paiId' | 'maeId' | 'consanguinidade'> & {
-  destino: 'doada' | 'aposentada' | 'vendida' | 'apreendida'
+  destino: 'doada' | 'aposentada' | 'vendida' | 'apreendida' | 'solta'
 }
 
 export const ESPECIES: Record<Especie, string> = { coleiro: 'Coleiro', trinca: 'Trinca-ferro', curio: 'Curió', bicudo: 'Bicudo' }

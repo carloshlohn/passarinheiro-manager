@@ -101,7 +101,7 @@ export function Ranking({ estado }: { estado: Estado }) {
   )
 }
 
-const TITULO = { ave: 'ave do ano', criadouro: 'Criadouro campeão', campeoes: 'vencedor dos Campeões', anilha: 'Anilha de Ouro', classico: 'campeão clássico' }
+const TITULO = { ave: 'ave do ano', criadouro: 'Criadouro campeão', campeoes: 'vencedor dos Campeões', anilha: 'Anilha de Ouro', classico: 'campeão clássico', legado: 'legado' }
 function Mural({ estado }: { estado: Estado }) {
   const { resultados: r } = estado
   const vitorias = r.filter((x) => x.posicao === 1)
@@ -126,6 +126,7 @@ function Mural({ estado }: { estado: Estado }) {
             <tr><td>Vitórias</td><td>{vitorias.length}</td></tr>
             <tr><td>Pódios</td><td>{r.filter((x) => x.posicao && x.posicao <= 3).length}</td></tr>
             <tr><td>Aves nascidas aqui</td><td>{[...nomes.values()].filter((a) => a.paiId).length}</td></tr>
+            {estado.reserva && <tr><td>Bicudos livres na natureza</td><td>{estado.reserva.povo}</td></tr>}
             <tr><td>Taças</td><td>{estado.titulos.length}</td></tr>
           </tbody>
         </table>
@@ -135,7 +136,7 @@ function Mural({ estado }: { estado: Estado }) {
             {estado.titulos.map((t) => (
               <li key={`${t.ano}${t.especie}${t.tipo}${t.nome}`}>
                 <Icone nome="trofeu" />
-                <span>{t.tipo === 'criadouro' ? TITULO.criadouro : `${t.nome}, ${TITULO[t.tipo]}`}<small>{t.tipo === 'campeoes' ? `Campeões de ${ESPECIES[t.especie]}` : t.tipo === 'classico' ? `Canto clássico, ${DIVISOES[t.divisao].nome}` : `${campeonato(t.especie)}, ${DIVISOES[t.divisao].nome}`}, ano {t.ano}</small></span>
+                <span>{t.tipo === 'criadouro' ? TITULO.criadouro : t.tipo === 'legado' ? t.nome : `${t.nome}, ${TITULO[t.tipo]}`}<small>{t.tipo === 'campeoes' ? `Campeões de ${ESPECIES[t.especie]}` : t.tipo === 'legado' ? 'Reserva do bicudo' : t.tipo === 'classico' ? `Canto clássico, ${DIVISOES[t.divisao].nome}` : `${campeonato(t.especie)}, ${DIVISOES[t.divisao].nome}`}, ano {t.ano}</small></span>
               </li>
             ))}
           </ul>
@@ -152,7 +153,7 @@ function Mural({ estado }: { estado: Estado }) {
                 const destino = estado.arquivo.find((x) => x.id === a.id)?.destino
                 return (
                   <tr key={a.id}>
-                    <td>{i + 1}° {a.nome}<small>{ESPECIES[a.especie]}{destino ? `, ${destino}` : ', no quintal'}</small></td>
+                    <td>{i + 1}° {a.nome}<small>{ESPECIES[a.especie]}{destino ? `, ${destino === 'solta' ? 'livre na natureza' : destino}` : ', no quintal'}</small></td>
                     <td>{a.pontos}<small>{a.vitorias === 1 ? '1 vitória' : `${a.vitorias} vitórias`}</small></td>
                   </tr>
                 )
@@ -185,7 +186,7 @@ export function Metas({ estado }: { estado: Estado }) {
       <p>O avô guardou um dinheirinho para cada passo seu. Cumpridas: {estado.metas.length} de {METAS.length}.</p>
       <table>
         <tbody>
-          {abertas.map((m) => <tr key={m.id}><td>{m.texto}</td><td>{reais(m.premio)}</td></tr>)}
+          {abertas.map((m) => <tr key={m.id}><td>{m.texto}</td><td>{m.premio ? reais(m.premio) : 'O maior de todos'}</td></tr>)}
           {METAS.filter((m) => estado.metas.includes(m.id)).map((m) => <tr key={m.id} className="feita"><td>{m.texto}</td><td>Feita</td></tr>)}
         </tbody>
       </table>

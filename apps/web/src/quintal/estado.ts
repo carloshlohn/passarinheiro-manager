@@ -14,6 +14,7 @@ import { RACOES, andarSaude, type Preparo, type Racao } from './saude.ts'
 import { EQUIPE, LICENCA, andarNegocio, licenciado, type Anuncio, type Papel } from './negocio.ts'
 import { andarEncomendas, bancadaVazia, passarFolga, type Bancada, type Encomenda, type Folga } from './oficina.ts'
 import { andarClassico, aulaDeCurio, fecharCircuito, type ResultadoClassico } from './classico.ts'
+import { RESERVA, andarReserva, type Reserva } from './reserva.ts'
 import { andarClube, clubePadrao, pagarDesafio, type Clube } from './clube.ts'
 import { SITIO, andarSitio } from './sitio.ts'
 import { contarParaContrato, proposta, type Contrato } from './patrocinio.ts'
@@ -35,7 +36,7 @@ export interface Resultado {
   pontos: number
 }
 export interface Estado {
-  versao: 10
+  versao: 11
   semente: string
   ano: number
   /** Semana do ano, de 1 a 48. O ano começa em fevereiro. */
@@ -103,6 +104,8 @@ export interface Estado {
   /** Divisão no canto clássico, por dialeto. */
   classico: Record<Dialeto, Divisao>
   classicos: ResultadoClassico[]
+  /** Projeto de soltura do bicudo, quando já começou. */
+  reserva: Reserva | null
 }
 
 export const MESES = ['Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro', 'Janeiro']
@@ -172,6 +175,8 @@ const semClassico = () => ({
   classicos: [] as ResultadoClassico[],
 })
 
+const semReserva = () => ({ reserva: null as Reserva | null })
+
 export const novaCarreira = (semente: string): Estado => ({
   ...semLiga(semente),
   ...semOficina(),
@@ -181,7 +186,8 @@ export const novaCarreira = (semente: string): Estado => ({
   ...semSaude(),
   ...semClube(),
   ...semClassico(),
-  versao: 10,
+  ...semReserva(),
+  versao: 11,
   semente,
   ano: 1,
   semana: 21,
@@ -223,6 +229,7 @@ export function contasDaSemana(e: Estado) {
     [`Trato de ${aves.length} aves`, -aves.reduce((s, a) => s + trato(a) + RACOES[e.racao].custo, 0)],
     ...(e.patrocinio ? [[e.patrocinio.marca, e.patrocinio.semanal] as [string, number]] : []),
     ...(e.sitio ? [['Sítio', -SITIO.semanal] as [string, number]] : []),
+    ...(e.reserva ? [['Reserva do bicudo', -RESERVA.semanal] as [string, number]] : []),
     ...(licenciado(e) ? [['Licença comercial', -LICENCA.semanal] as [string, number]] : []),
     ...e.equipe.map((p): [string, number] => [`${EQUIPE[p].nome}, ${EQUIPE[p].oficio.toLowerCase()}`, -EQUIPE[p].salario]),
   ]
@@ -337,7 +344,7 @@ export function avancarSemana(atual: Estado): { estado: Estado; eventos: Evento[
     semana: virou ? 1 : antes.semana + 1,
   }
   const eventos: Evento[] = [...folga.eventos]
-  for (const passo of [...(virou ? [virarAno] : []), andarNinhadas, crescer, andarNegocio, andarEncomendas, andarClandestina, andarSitio, andarSaude, andarClube, andarClassico]) {
+  for (const passo of [...(virou ? [virarAno] : []), andarNinhadas, crescer, andarNegocio, andarEncomendas, andarClandestina, andarSitio, andarSaude, andarClube, andarClassico, andarReserva]) {
     const r = passo(estado)
     estado = r.estado
     eventos.push(...r.eventos)
@@ -416,7 +423,7 @@ export function doar(e: Estado, id: string): Estado | string {
   if (noQuintal(e).length <= 1) return 'É a sua última ave.'
   return tirarDoQuintal(e, id, 'doada')
 }
-export const tirarDoQuintal = (e: Estado, id: string, destino: 'doada' | 'vendida'): Estado => ({
+export const tirarDoQuintal = (e: Estado, id: string, destino: 'doada' | 'vendida' | 'solta'): Estado => ({
   ...e,
   aves: e.aves.filter((x) => x.id !== id),
   anuncios: e.anuncios.filter((x) => x.aveId !== id),
@@ -488,9 +495,13 @@ interface EstadoV1 {
   resultados: Omit<Resultado, 'ano' | 'aveId' | 'especie' | 'divisao'>[]
   comprados: string[]
 }
+/** Décima versão: ainda sem a reserva. */
+type EstadoV10 = Omit<Estado, 'versao' | keyof ReturnType<typeof semReserva>> & { versao: 10 }
+const daV10 = (v: EstadoV10): Estado => ({ ...v, ...semReserva(), versao: 11 })
+
 /** Nona versão: ainda sem canto clássico. */
-type EstadoV9 = Omit<Estado, 'versao' | keyof ReturnType<typeof semClassico>> & { versao: 9 }
-const daV9 = (v: EstadoV9): Estado => ({ ...v, ...semClassico(), versao: 10 })
+type EstadoV9 = Omit<EstadoV10, 'versao' | keyof ReturnType<typeof semClassico>> & { versao: 9 }
+const daV9 = (v: EstadoV9): Estado => daV10({ ...v, ...semClassico(), versao: 10 })
 
 /** Oitava versão: ainda sem clube. */
 type EstadoV8 = Omit<EstadoV9, 'versao' | keyof ReturnType<typeof semClube>> & { versao: 8 }
@@ -571,10 +582,10 @@ function daV2(v: EstadoV2): Estado {
 /** Lê um save de qualquer versão. Devolve nada se o texto não for uma carreira. */
 export function lerCarreira(texto: string): Estado | null {
   try {
-    const e = JSON.parse(texto) as Estado | EstadoV1 | EstadoV2 | EstadoV3 | EstadoV4 | EstadoV5 | EstadoV6 | EstadoV7 | EstadoV8 | EstadoV9 | null
+    const e = JSON.parse(texto) as Estado | EstadoV1 | EstadoV2 | EstadoV3 | EstadoV4 | EstadoV5 | EstadoV6 | EstadoV7 | EstadoV8 | EstadoV9 | EstadoV10 | null
     if (!e || !Array.isArray(e.aves)) return null
     if (e.versao === 1) return daV2(daV1(e))
-    return e.versao === 2 ? daV2(e) : e.versao === 3 ? daV3(e) : e.versao === 4 ? daV4(e) : e.versao === 5 ? daV5(e) : e.versao === 6 ? daV6(e) : e.versao === 7 ? daV7(e) : e.versao === 8 ? daV8(e) : e.versao === 9 ? daV9(e) : e.versao === 10 ? e : null
+    return e.versao === 2 ? daV2(e) : e.versao === 3 ? daV3(e) : e.versao === 4 ? daV4(e) : e.versao === 5 ? daV5(e) : e.versao === 6 ? daV6(e) : e.versao === 7 ? daV7(e) : e.versao === 8 ? daV8(e) : e.versao === 9 ? daV9(e) : e.versao === 10 ? daV10(e) : e.versao === 11 ? e : null
   } catch {
     return null
   }

@@ -9,7 +9,7 @@ import { recusarConvite, textoDoBalanco } from './clandestina.ts'
 import { MODELOS, QUALIDADES, mudarFolga, textoDoPedido } from './oficina.ts'
 import { MARCAS, assinar, recusar, textoDaMeta } from './patrocinio.ts'
 
-export type Quem = 'avo' | 'nestor' | 'lucia' | 'portao' | 'locutor' | 'valdir' | 'fiscal'
+export type Quem = 'avo' | 'nestor' | 'lucia' | 'portao' | 'locutor' | 'valdir' | 'fiscal' | 'iara'
 export const NOMES: Record<Quem, string> = {
   avo: 'Vô Tonico',
   nestor: 'Nestor Bico de Ouro',
@@ -18,8 +18,9 @@ export const NOMES: Record<Quem, string> = {
   locutor: 'Edmilson, locutor',
   valdir: 'Valdir, representante',
   fiscal: 'Fiscal Moreira',
+  iara: 'Iara, bióloga',
 }
-export type Destino = 'inscricao' | 'viveiro' | 'casa' | 'oficina' | 'mercado' | 'vender' | 'leilao' | 'convite' | 'sitio' | 'copa' | 'bagagem' | 'saude' | 'clube' | 'jornal' | 'ranking' | 'metas' | { nascimento: string } | { ficha: string }
+export type Destino = 'inscricao' | 'viveiro' | 'casa' | 'oficina' | 'mercado' | 'vender' | 'leilao' | 'convite' | 'sitio' | 'copa' | 'bagagem' | 'saude' | 'clube' | 'jornal' | 'reserva' | 'ranking' | 'metas' | { nascimento: string } | { ficha: string }
 export interface Opcao {
   texto: string
   vai?: Fala
@@ -155,6 +156,26 @@ export function falaDoEvento(ev: Evento, e: Estado): Fala {
         { texto: 'Ver o ranking', abre: 'ranking' }, 'Que canto bonito, vô',
       )
     }
+    case 'podeReserva':
+      return fala('iara', 'Oi! Sou a Iara, cuido de uma vereda a dois dias daqui. O bicudo sumiu de lá faz tempo. Ouvi dizer que você cria direito, com papel e família conhecida. Quer me ajudar a trazer ele de volta?', {
+        texto: 'Como funciona?',
+        vai: fala('iara', 'Você manda casais sem parentesco. Eles fazem exame, passam um mês no viveiro da vereda e, na época do capim maduro, a gente abre a porta e espera. Sem espantar ninguém.', { texto: 'Ver a reserva', abre: 'reserva' }, 'Vou pensar com carinho'),
+      }, 'Agora não posso')
+    case 'prontos':
+      return fala('iara', `${ev.casais > 1 ? `${ev.casais} casais já conhecem` : 'O casal já conhece'} os sons da mata e está voando bem. É só abrir a porta. Quer vir?`, { texto: 'Ir à vereda', abre: 'reserva' }, 'Daqui a pouco')
+    case 'nasceuLivre':
+      return ev.primeiro
+        ? fala('iara', 'Senta que é notícia boa. Achei um ninho no buriti. Tem bicudo que nasceu LIVRE na vereda, filho dos que você soltou!', { texto: 'Conta tudo!', vai: avo('Passei a vida ouvindo que passarinheiro só tira da mata. Hoje a gente devolveu. Vou mostrar para todo mundo na praça.', { texto: 'Ver a vereda', abre: 'reserva' }, 'Mostra, vô') })
+        : fala('iara', `Terminou a ronda dos ninhos: ${ev.filhotes === 1 ? '1 filhote voou' : `${ev.filhotes} filhotes voaram`} este ano na vereda.`, 'Que notícia boa')
+    case 'censo':
+      return fala('iara', `Fechei a contagem do ano: ${ev.povo === 1 ? '1 bicudo livre' : `${ev.povo} bicudos livres`}. ${ev.capturados ? `Perdemos ${ev.capturados} para gente que captura, e isso me tira o sono.` : 'E ninguém foi capturado!'} ${ev.perdas ? `Outros ${ev.perdas} a natureza levou, faz parte.` : ''}`.trim(), { texto: 'Ver a reserva', abre: 'reserva' }, 'Obrigado, Iara')
+    case 'legado':
+      return fala('iara', 'Contei três vezes para ter certeza. Mais de 60 bicudos livres, de famílias diferentes, fazendo ninho sem precisar da gente. Acabou o trabalho de salvar. Agora é só cuidar.', {
+        texto: 'A gente conseguiu?',
+        vai: avo('Conseguimos, meu neto. Taça enferruja, dinheiro acaba. Mas todo ano, em setembro, vai ter bicudo cantando naquela vereda, e nenhum deles vai saber o nosso nome. É assim que tem que ser.', {
+          texto: 'Escutar o canto', abre: 'reserva',
+        }, 'Obrigado por tudo, vô'),
+      })
     case 'podeSitio':
       return avo('Lembra do sítio do seu bisavô, depois da ponte? Está à venda. Lá tem açude, ipê e espaço de verdade. E dá para criar curió e bicudo, que era o sonho dele.', { texto: 'Ver o sítio', abre: 'sitio' }, 'Um dia, vô')
     case 'copa':

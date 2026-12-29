@@ -588,6 +588,14 @@ O dialeto do filhote é o que ele mais ouviu entre a 4ª e a 32ª semana. A pure
 
 Medido em 12 carreiras automáticas de 20 anos: nenhuma travou, 64 apresentações por carreira, nota média 7,10 e lucro de R$ 2,7 mil por carreira, ou seja, a modalidade não aumenta a sobra de dinheiro. Nota média por nível de ave: 6,6 com atributos 50, 8,0 com 70 e 9,3 com 90.
 
+**29/12/2026, de volta à natureza (entrega 9).** Projeto de soltura do bicudo, com a bióloga Iara. Pede sítio e reputação 35, custa R$ 8.000 para entrar e R$ 60 por semana. Baseado no Projeto Bicudo [ANGÁ 2026, Mongabay 2024]: casais de famílias diferentes, exames, pelo menos 30 dias de viveiro na vereda, soltura branda (a porta abre e ninguém espanta) e época de setembro a março. A captura é a principal ameaça, como na vida real.
+
+São números do jogo, não da biologia: chance de se firmar (de 20% a 90%), filhotes por casal, mortes, capturas, lotação da vereda (16, 32, 60 e 100) e o objetivo de 60 aves livres de 10 famílias. Três frentes de 3 níveis (vereda, guarda e escolas) custam R$ 4.000, 8.000 e 16.000 por nível. Sem elas a população some; com as três completas, cresce sozinha. Os ninhos são contados na semana 41 e o censo sai na semana 9. O legado é o encerramento da história, mas a carreira continua. Save na versão 11.
+
+Medido em carreiras automáticas: em 12 de 20 anos, nenhuma travou, 8 abriram a reserva, 3 chegaram ao legado, e o saldo médio no ano 20 caiu de R$ 56 mil para R$ 4 mil. Em 8 de 30 anos, 6 abriram a reserva e as 6 chegaram ao legado, entre os anos 17 e 27.
+
+Fontes: https://www.gov.br/ibama/pt-br/servicos/conversao-multas-ambientais/arquivos/2026/20260707_Projeto_Ibama_Bicudo_Anga.pdf e https://news.mongabay.com/2024/05/rewilding-efforts-throw-a-lifeline-to-brazils-most-trafficked-endangered-bird/
+
 Cada fase termina com algo que se pode jogar ou medir.
 
 | Fase | Entrega | Pronta quando |

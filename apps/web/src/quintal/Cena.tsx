@@ -9,7 +9,7 @@ import type { Imagens } from './imagens.ts'
 
 const L = 480
 const A = 270
-export type Lugar = 'casa' | 'aves' | 'avo' | 'viveiro' | 'voadeira' | 'escuta' | 'mercado' | 'torneio' | 'cachorro' | 'ranking' | 'oficina' | 'portao' | 'saude' | 'jornal'
+export type Lugar = 'casa' | 'aves' | 'avo' | 'viveiro' | 'voadeira' | 'escuta' | 'mercado' | 'torneio' | 'cachorro' | 'ranking' | 'oficina' | 'portao' | 'saude' | 'jornal' | 'reserva'
 
 /** Áreas de toque, em pixels da arte. `placa` é a altura do letreiro. */
 const LUGARES: { id: Lugar; nome: string; x: number; y: number; l: number; a: number; placa?: number }[] = [
@@ -24,6 +24,7 @@ const LUGARES: { id: Lugar; nome: string; x: number; y: number; l: number; a: nu
   { id: 'saude', nome: 'Saúde', x: 436, y: 126, l: 42, a: 36, placa: 122 },
   { id: 'portao', nome: 'Portão', x: 436, y: 212, l: 40, a: 44, placa: 206 },
   { id: 'jornal', nome: 'Jornal', x: 142, y: 236, l: 42, a: 26, placa: 233 },
+  { id: 'reserva', nome: 'Reserva', x: 294, y: 240, l: 40, a: 29, placa: 256 },
   { id: 'cachorro', nome: 'Caramelo', x: 166, y: 210, l: 40, a: 22 },
   { id: 'mercado', nome: 'Mercado', x: 218, y: 186, l: 64, a: 54, placa: 224 },
   { id: 'torneio', nome: 'Torneio', x: 352, y: 164, l: 102, a: 56, placa: 152 },
@@ -48,6 +49,7 @@ function alturaDaPlaca(l: (typeof LUGARES)[number], e: Estado): number {
 const POSTOS: Record<Papel, [number, number]> = { tratador: [150, 184], treinador: [200, 188], vendedor: [206, 216], ajudante: [350, 222] }
 const NINHOS = [123, 153, 93, 63]
 
+const temReserva = (e: Estado) => !!e.reserva || e.avisos.includes('reserva')
 function pintar(g: CanvasRenderingContext2D, img: Imagens, e: Estado, t: number) {
   const s = (nome: string, x: number, y: number, quadro = 0, quadros = 1) => {
     const im = img.get(nome)
@@ -101,6 +103,7 @@ function pintar(g: CanvasRenderingContext2D, img: Imagens, e: Estado, t: number)
   s('galinha', 392 + (Math.floor(t / 9) % 4) * 3, 226, t % 9 < 4 ? 1 : 0, 2)
   s('galinha', 236, 248, t % 7 < 3 ? 1 : 0, 2)
   s('jornal-no-chao', 152, 246)
+  if (temReserva(e)) s('placa-reserva', 297, 238)
   s('kombi', 364, 162)
   pontosDoEscudo(e.clube.escudo).forEach((linha, y) => linha.forEach((cor, x) => {
     if (!cor) return
@@ -153,7 +156,7 @@ export function Cena({ img, estado, aoIr, alertas }: {
     <div className="cena" ref={caixa}>
       <div className="mundo" style={{ width: L * escala, height: A * escala }}>
         <canvas ref={tela} width={L * k} height={A * k} aria-hidden="true" />
-        {LUGARES.filter((l) => l.id !== 'portao' || estado.convite).map((l) => (
+        {LUGARES.filter((l) => (l.id !== 'portao' || estado.convite) && (l.id !== 'reserva' || temReserva(estado))).map((l) => (
           <button
             key={l.id}
             type="button"

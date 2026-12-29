@@ -9,6 +9,8 @@ import { carregarImagens, type Imagens } from './quintal/imagens.ts'
 import { Batizar, Clube, Escudo, Jornal } from './quintal/Clube.tsx'
 import { CantoClassico, InscricaoClassica } from './quintal/Classico.tsx'
 import { ehClassico, podemApresentar } from './quintal/classico.ts'
+import { Reserva } from './quintal/Reserva.tsx'
+import { prontosParaSoltar } from './quintal/reserva.ts'
 import { Metas, Ranking, Resumo } from './quintal/Liga.tsx'
 import { fecharAnilha, fecharCampeoes, minhasNaAnilha, minhasNosCampeoes } from './quintal/liga.ts'
 import { Bagagem } from './quintal/Bagagem.tsx'
@@ -140,7 +142,7 @@ export function App() {
         <p><Icone nome="estrela" /><span><b>{Math.floor(estado.reputacao)}</b><small>Reputação</small></span></p>
       </header>
       <main>
-        {img ? <Cena img={img} estado={estado} aoIr={ir} alertas={[...(temTorneio ? ['torneio' as const] : []), ...(temCasal(estado) ? ['viveiro' as const] : []), ...(estado.encomendas.some((x) => !x.aceita) ? ['oficina' as const] : []), ...(temLeilao(estado) && lotes(estado).length ? ['mercado' as const] : []), ...(estado.aves.some((a) => a.doenca && !a.doenca.alta) ? ['saude' as const] : []), 'portao']} /> : <div className="cena" />}
+        {img ? <Cena img={img} estado={estado} aoIr={ir} alertas={[...(temTorneio ? ['torneio' as const] : []), ...(temCasal(estado) ? ['viveiro' as const] : []), ...(estado.encomendas.some((x) => !x.aceita) ? ['oficina' as const] : []), ...(temLeilao(estado) && lotes(estado).length ? ['mercado' as const] : []), ...(prontosParaSoltar(estado).length ? ['reserva' as const] : []), ...(estado.aves.some((a) => a.doenca && !a.doenca.alta) ? ['saude' as const] : []), 'portao']} /> : <div className="cena" />}
         <aside>
           <h2>Caderno da semana</h2>
           <Caderno estado={estado} aoAbrir={(id) => setTela({ ficha: id })} />
@@ -201,6 +203,7 @@ export function App() {
       {tela === 'oficina' && <Janela titulo="Oficina" aoFechar={fechar}><Oficina estado={estado} aoMudar={tentar} aoReformar={() => reformar('oficina')} /></Janela>}
       {tela === 'convite' && <Janela titulo="Proposta no portão" aoFechar={fechar}><ConviteDoSitio estado={estado} aoMudar={tentar} aoIr={(a) => setTela({ sitio: a.id })} aoRecusar={() => { setEstado(recusarConvite(estado)); fechar(); setAviso('Convite recusado') }} /></Janela>}
       {tela === 'saude' && <Janela titulo="Enfermaria" aoFechar={fechar}><Saude estado={estado} aoMudar={tentar} aoReformar={() => reformar('enfermaria')} /></Janela>}
+      {tela === 'reserva' && img && <Janela titulo="Reserva do bicudo" aoFechar={fechar}><Reserva img={img} estado={estado} aoMudar={tentar} /></Janela>}
       {tela === 'clube' && <Janela titulo="Nome e escudo" aoFechar={fechar}><Clube estado={estado} aoSalvar={(r) => tentar(r, 'Criadouro batizado') && fechar()} /></Janela>}
       {tela === 'jornal' && <Janela titulo="Jornal da semana" aoFechar={fechar}><Jornal estado={estado} /></Janela>}
       {recemChegada && (

@@ -262,3 +262,23 @@ test('canto clássico vai do preparo à planilha dos juízes', async () => {
   clicar('Voltar para o quintal')
   expect(carregar()!.classicos).toHaveLength(1)
 })
+
+test('reserva: do casal ao viveiro e à porta aberta', async () => {
+  vi.stubGlobal('confirm', () => true)
+  const n = novaCarreira('res')
+  const bicudo = (id: string, sexo: 'macho' | 'femea') => ({ ...n.aves[0]!, id, nome: id, sexo, especie: 'bicudo' as const })
+  gravar({ ...n, semana: 30, sitio: true, reputacao: 50, dinheiro: 20000, avisos: ['clube', 'reserva', 'classico', 'licenca'], aves: [...n.aves, bicudo('Rei', 'macho'), bicudo('Lua', 'femea')] })
+  const { unmount } = render(<App />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Reserva' }))
+  clicar('Entrar na parceria')
+  clicar(/^Fazer os exames/)
+  const e = carregar()!
+  expect(e.reserva!.viveiro).toHaveLength(1)
+  unmount()
+  gravar({ ...e, semana: 34 })
+  render(<App />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Reserva' }))
+  clicar('Abrir as portas')
+  expect(carregar()!.reserva).toMatchObject({ viveiro: [], soltos: 2 })
+  expect(screen.getByText('As portas estão abertas')).toBeTruthy()
+})

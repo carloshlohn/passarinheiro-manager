@@ -51,6 +51,12 @@ export function jornal(e: Estado): Edicao {
   if (canto && canto.posicao <= 3 && abs(e) - (canto.ano * 48 + canto.semana) <= 1) {
     noticias.push({ titulo: `${canto.ave} encanta os juízes`, texto: `Nota ${canto.nota.toFixed(2).replace('.', ',')} no canto ${DIALETOS[canto.dialeto].nome} e ${canto.posicao}° lugar para ${nome}.` })
   }
+  const { reserva } = e
+  if (reserva?.legado && e.titulos.some((t) => t.tipo === 'legado' && t.ano === e.ano)) {
+    noticias.unshift({ titulo: 'O bicudo voltou', texto: `Mais de 60 aves livres na vereda. O trabalho começou com casais do ${nome}, e agora a mata segue sozinha.` })
+  } else if (reserva?.povo) {
+    noticias.push({ titulo: 'Bicudo solto na vereda', texto: `${reserva.povo === 1 ? 'Uma ave vive livre' : `São ${reserva.povo} aves livres`} na reserva, graças aos casais do ${nome}.` })
+  }
   if (e.semana <= 2) {
     const ano = e.titulos.filter((t) => t.ano === e.ano - 1)
     if (ano.length) noticias.push({ titulo: `Ano de taça para ${nome}`, texto: `Foram ${ano.length === 1 ? 'uma conquista' : `${ano.length} conquistas`} na temporada que passou.` })

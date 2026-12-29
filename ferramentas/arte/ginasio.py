@@ -131,3 +131,60 @@ def classico(f=0):
     for X in range(228,304,10):linha(b,[(X,119),(X,133)],R['cal'][2])
     for X in(234,260,286):pinta(b,ret(b,X,108,8,5),R['cal'][3])
     return b
+
+def vereda(f=0,nivel=0):
+    """A reserva no cerrado: brejo, buritis e o viveiro. Cada nível de recuperação traz mais verde."""
+    b=tela(320,160);y,x=np.mgrid[:160,:320];b[...,3]=255;r=np.random.default_rng(11)
+    c=np.array(H('4f9fdc 84c6e8 b9e0e8 f8e6b4 f5c98a'));b[...,:3]=c[np.clip(y/74*5+((x+y)%2)*.5-.25,0,4).astype(int)]
+    forma(b,elip(b,246,50,13,13),'sol',9,1)
+    pinta(b,mask(b,spline([(-10,70),(60,52),(120,60),(200,46),(270,60),(330,50)],False)+[(330,90),(-10,90)]),H('7f9a86')[0])
+    pinta(b,mask(b,spline([(-10,78),(80,66),(170,74),(250,64),(330,76)],False)+[(330,96),(-10,96)]),H('5a8a5c' if nivel else '9a8a52')[0])
+    seco=H('b08a48 c9a45c dcbb74');vivo=H('4c8a3e 6aa646 94c25a');g=np.array(seco if nivel==0 else vivo);m=y>=82
+    if nivel==1:g=np.array([seco[0],vivo[1],seco[2]])
+    n=r.random((160,320));from scipy.ndimage import gaussian_filter as gf
+    v=gf(n,(2,8));v=(v-v.min())/(v.max()-v.min());b[m,:3]=g[np.clip(v*2.8+((x+y)%2)*.3,0,2).astype(int)[m]]
+    # brejo
+    w=14+nivel*6
+    for k in range(98,132):
+        q=1-abs(k-115)/17.5
+        X=150+np.sin(k/9)*5;a=int((60+w*3)*max(0,q)**.5);linha(b,[(X-a,k),(X+a,k)],R['agua'][1 if q<.35 else 2])
+    for i in range(16):
+        X,Y=150+r.integers(-60,60),r.integers(106,125);linha(b,[(X+f*2,Y),(X+f*2+r.integers(3,8),Y)],R['agua'][3])
+    # buritis
+    def buriti(X,Y,h):
+        for d in range(4):linha(b,[(X+d,Y),(X+d,Y-h)],R['madeira'][1+min(d,2)])
+        for k in range(4,h,7):linha(b,[(X,Y-k),(X+3,Y-k)],R['madeira'][0])
+        cx,cy=X+2,Y-h
+        for a in np.linspace(-3.5,.36,9):
+            s=1 if f and a>-1.5 else 0;ex,ey=cx+np.cos(a)*17,cy+np.sin(a)*14+2+s
+            linha(b,[(cx,cy),(ex,ey)],R['mata'][1]);forma(b,elip(b,ex,ey,5.5,4.2),R['mata'][1:4],3)
+        if nivel>1:
+            for d in(-3,1,5):forma(b,elip(b,cx+d,cy+6,2,2.6),'telha',2)
+    for X,Y,h in((22,104,58),(98,96,44),(212,97,50),(300,108,60),(54,98,40),(262,96,42))[:2+nivel+(nivel>2)]:buriti(X,Y,h)
+    # capim com semente, o alimento do bicudo
+    for i in range(24+nivel*44):
+        X,Y=r.integers(0,320),r.integers(100,158)
+        if abs(X-150)<92 and 98<Y<132:continue
+        h=r.integers(6,13);linha(b,[(X,Y),(X+(i%3-1)*2+f*(i%4==0),Y-h)],R['mata'][2 if nivel else 1] if i%3 else H('8a7a3a')[0]);pt(b,R['sol'][2 if i%2 else 3],(X+(i%3-1)*2+f*(i%4==0),Y-h),(X+(i%3-1)*2+f*(i%4==0),Y-h+1))
+    # viveiro de aclimatação
+    X,Y=226,92;forma(b,mask(b,[(X-4,Y),(X+76,Y),(X+70,Y-10),(X+2,Y-10)]),'verde2',4);pinta(b,ret(b,X,Y,72,52),R['mata'][1]);b[Y:Y+52,X:X+72,:3]=(b[Y:Y+52,X:X+72,:3]*.55+np.array(H('b9e0e8')[0])*.45).astype(np.uint8)
+    for k in range(0,72,6):linha(b,[(X+k,Y),(X+k,Y+51)],R['metal'][2])
+    for k in range(0,52,6):linha(b,[(X,Y+k),(X+71,Y+k)],R['metal'][2])
+    for q in((X-2,Y,4,56),(X+70,Y,4,56),(X+34,Y,3,54),(X-2,Y+50,76,4)):pinta(b,ret(b,*q),R['madeira'][2])
+    linha(b,[(X+4,Y+18),(X+32,Y+18)],R['madeira'][1],2);linha(b,[(X+40,Y+30),(X+68,Y+30)],R['madeira'][1],2)
+    return b
+def porta(aberta=0):
+    im=tela(34,48)
+    if not aberta:
+        for k in range(3,33,6):linha(im,[(k,1),(k,46)],R['metal'][3])
+        for q in((0,0,34,3),(0,45,34,3),(0,0,3,48),(31,0,3,48)):pinta(im,ret(im,*q),R['madeira'][3])
+    else:
+        pinta(im,ret(im,3,3,28,42),R['mata'][0])
+        for q in((0,0,34,3),(0,0,3,48),(31,0,3,48)):pinta(im,ret(im,*q),R['madeira'][3])
+    return im
+def placa_da_reserva():
+    im=tela(34,30)
+    for X in(7,25):forma(im,ret(im,X,12,3,18),'madeira',2)
+    forma(im,ret(im,1,2,32,16),'mata',4);
+    import cena
+    cola(im,cena.mini('bicudo',0),10,3);borda(im);return im
