@@ -68,3 +68,10 @@ test('dá para pular a etapa', () => {
   clicar(/Pular esta etapa/)
   expect(carregar()!.semana).toBe(27)
 })
+
+test('o caderno mostra a espécie de cada ave', () => {
+  naSemana(21)
+  render(<App />)
+  expect(screen.getAllByRole('button', { name: /^Faísca\s*Coleiro/ })[0]).toBeTruthy()
+  expect(screen.getAllByRole('button', { name: /^Trovão\s*Trinca-ferro/ })[0]).toBeTruthy()
+})

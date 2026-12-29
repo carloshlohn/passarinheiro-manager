@@ -50,6 +50,7 @@ aside { width: 20rem; flex: none; display: flex; flex-direction: column; gap: 0.
 .caderno { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; flex: 1; align-content: start; }
 .caderno button { width: 100%; display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.4rem; text-align: left; box-shadow: none; background: none; border-bottom: 3px dotted #b4b8d0; }
 .dados { flex: 1; display: grid; gap: 0.1rem; }
+.especie { font-size: 1.0625rem; line-height: 0.9; color: var(--ceu); }
 .dados b { font: 400 1.75rem/1 'Jersey 10', system-ui, sans-serif; }
 .dados .barra { font-size: 1.1875rem; grid-template-columns: 4.1em 1fr 1.7em; }
 nav { display: none; }

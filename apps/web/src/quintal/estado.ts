@@ -33,6 +33,7 @@ export interface Estado {
 /** `semanas` conta o que falta para a obra terminar. */
 type Obra = { nivel: 0 | 1; semanas: number }
 
+export const ESPECIES: Record<Especie, string> = { coleiro: 'Coleiro', trinca: 'Trinca-ferro' }
 export const MESES = ['Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro', 'Janeiro']
 export const PRIMEIRA_ETAPA = 26
 export const CUSTO_OBRA = 1500

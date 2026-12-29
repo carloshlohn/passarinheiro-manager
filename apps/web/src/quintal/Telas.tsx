@@ -1,6 +1,6 @@
 import type { Atividade } from '@passarinheiro/motor'
 import {
-  CUSTO_OBRA, OFERTAS, PREMIOS, VAGAS, contasDaSemana, faixa, numeroDaEtapa, reais, type Ave, type Estado, type Oferta,
+  CUSTO_OBRA, ESPECIES, OFERTAS, PREMIOS, VAGAS, contasDaSemana, faixa, numeroDaEtapa, reais, type Ave, type Estado, type Oferta,
 } from './estado.ts'
 import { Barra, Icone, Sprite, arteDe } from './pecas.tsx'
 
@@ -16,7 +16,7 @@ const ATRIBUTOS = [
   ['fibra', 'Fibra'], ['ritmo', 'Ritmo'], ['folego', 'Fôlego'], ['regularidade', 'Regularidade'], ['temperamento', 'Temperamento'],
 ] as const
 const descreve = (a: Ave) =>
-  `${a.especie === 'trinca' ? 'Trinca-ferro' : 'Coleiro'}, ${a.sexo === 'macho' ? 'macho' : 'fêmea'}, ${a.anos} ${a.anos === 1 ? 'ano' : 'anos'}`
+  `${ESPECIES[a.especie]}, ${a.sexo === 'macho' ? 'macho' : 'fêmea'}, ${a.anos} ${a.anos === 1 ? 'ano' : 'anos'}`
 
 const Retrato = ({ ave, escala = 3 }: { ave: Ave; escala?: number }) => (
   <div className="retrato-ave">
@@ -33,6 +33,7 @@ export function Caderno({ estado, aoAbrir }: { estado: Estado; aoAbrir: (id: str
             <Sprite nome={`ave-${arteDe(a)}`} largura={72} altura={60} escala={1} />
             <span className="dados">
               <b>{a.nome}</b>
+              <small className="especie">{ESPECIES[a.especie]}</small>
               <small>{a.plano.map((p) => ATIVIDADES[p][0]).join(' e ')}</small>
               <Barra nome="Energia" valor={a.estados.energia} cor={a.estados.energia < 45 ? 'telha' : 'mata'} />
               <Barra nome="Forma" valor={a.estados.forma} cor="azul" />
