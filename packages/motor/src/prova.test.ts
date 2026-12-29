@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { chanceDeEsfriar, simularProva, vizinhasDe } from './prova.ts'
-import { criarSorteio } from './sorteio.ts'
+import { criarSorteio, type Sorteio } from './sorteio.ts'
 import type { Concorrente } from './tipos.ts'
 
 type Parcial = Partial<Concorrente['atributos'] & Concorrente['estados'] & { canto: number }>
@@ -141,4 +141,54 @@ test('valor inválido aponta a ave', () => {
 
 test('ids repetidos são recusados', () => {
   expect(() => prova('x', [ave('a'), ave('a')])).toThrow(/repetid/)
+})
+
+/** Sorteio com roteiro: cada ave gasta um `uniforme` por minuto, na ordem das estacas. */
+function roteiro(uniformes: number[], piados: number, cantos: number): Sorteio {
+  return {
+    uniforme: () => uniformes.shift() ?? 0.99,
+    normal: () => 1,
+    poisson: (media) => (media < 2 ? piados : cantos),
+    inteiro: () => 0,
+    embaralhar: (itens) => [...itens],
+  }
+}
+const comRoteiro = (roda: Concorrente[], minutos: number, sorteio: Sorteio) =>
+  simularProva({ especie: 'coleiro', minutos, roda, sorteio })
+const FICA = 0.99
+const MUDA = 0
+
+test('voltar a cantar zera os piados, e os minutos frios são contados', () => {
+  // esfria, pia 4 vezes, volta, esfria, pia 4 vezes
+  const r = comRoteiro([ave('a')], 5, roteiro([MUDA, FICA, MUDA, MUDA, FICA], 4, 7))
+  expect(r.desempenhos[0]).toMatchObject({ desclassificada: false, minutosFrios: 4, porMinuto: [0, 0, 7, 0, 0] })
+  expect(r.eventos.flatMap((e) => (e.tipo === 'piouFrio' ? [e.minuto] : []))).toEqual([2, 5])
+})
+
+test('cinco piados desclassificam', () => {
+  const r = comRoteiro([ave('a')], 3, roteiro([MUDA, FICA], 5, 7))
+  expect(r.eventos).toContainEqual({ tipo: 'desclassificada', minuto: 2, aveId: 'a' })
+})
+
+test('vizinha que esfria só contagia no minuto seguinte', () => {
+  // 0,05 fica acima da chance com vizinha cantando (0,035) e abaixo com vizinha fria (0,07)
+  const r = comRoteiro([ave('a'), ave('b')], 2, roteiro([MUDA, 0.05, FICA, 0.05], 0, 7))
+  expect(r.eventos.filter((e) => e.tipo === 'esfriou')).toEqual([
+    { tipo: 'esfriou', minuto: 1, aveId: 'a' },
+    { tipo: 'esfriou', minuto: 2, aveId: 'b' },
+  ])
+})
+
+test('desclassificada deixa de ser vizinha', () => {
+  const r = comRoteiro([ave('a'), ave('b')], 3, roteiro([MUDA, FICA, FICA, FICA, 0.05], 5, 7))
+  expect(r.desempenhos[0]!.desclassificada).toBe(true)
+  expect(r.desempenhos[1]!.minutosFrios).toBe(0)
+})
+
+test('minuto forte exige 1,35 vez o esperado', () => {
+  // esperado no primeiro minuto: cerca de 8,3 cantos; o corte fica perto de 11,2
+  const fortes = (n: number) =>
+    comRoteiro([ave('a')], 1, roteiro([FICA], 0, n)).eventos.filter((e) => e.tipo === 'minutoForte')
+  expect(fortes(11)).toEqual([])
+  expect(fortes(12)).toEqual([{ tipo: 'minutoForte', minuto: 1, aveId: 'a', cantos: 12 }])
 })

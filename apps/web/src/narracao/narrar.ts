@@ -1,4 +1,4 @@
-import { criarSorteio, vizinhasDe, type DesempenhoProva, type Evento } from '@passarinheiro/motor'
+import { criarSorteio, placarNoMinuto, vizinhasDe, type Evento, type ResultadoProva } from '@passarinheiro/motor'
 import { FRASES } from './frases.ts'
 
 export interface Fala {
@@ -13,31 +13,34 @@ interface EntradaNarracao {
   minhas: ReadonlySet<string>
   semente: string
   /** Com o placar, os lances comuns ficam só com ponteiras e vizinhas do jogador. */
-  desempenhos?: readonly DesempenhoProva[]
+  desempenhos?: ResultadoProva['desempenhos']
 }
 
 const FALAS_POR_MINUTO = 2
 const PONTEIRAS = 5
-/** Lances narrados venham de quem vierem, em ordem de importância. */
+/** Lances narrados venham de quem vierem. */
 const SEMPRE: Evento['tipo'][] = ['desclassificada', 'assumiuPonta', 'retaFinal']
 
 /** Aves cujos lances comuns interessam naquele minuto. */
-function emFoco(desempenhos: readonly DesempenhoProva[], minhas: ReadonlySet<string>, minuto: number) {
-  const ponteiras = desempenhos
-    .map((d) => ({ id: d.aveId, ate: d.porMinuto.slice(0, minuto).reduce((a, b) => a + b, 0) }))
-    .sort((a, b) => b.ate - a.ate)
+function emFoco(prova: ResultadoProva, minhas: ReadonlySet<string>, minuto: number) {
+  const { desempenhos } = prova
+  const ponteiras = placarNoMinuto(prova, minuto)
     .slice(0, PONTEIRAS)
-    .map((d) => d.id)
+    .map((l) => l.aveId)
   const vizinhas = desempenhos.flatMap((d, i) =>
     minhas.has(d.aveId) ? vizinhasDe(i, desempenhos.length).map((j) => desempenhos[j]!.aveId) : [],
   )
   return new Set([...minhas, ...ponteiras, ...vizinhas])
 }
 
+/** Menor vem primeiro. */
 function prioridade(evento: Evento, minhas: ReadonlySet<string>): number {
-  if ('aveId' in evento && minhas.has(evento.aveId)) return 0
-  const i = SEMPRE.indexOf(evento.tipo)
-  return i < 0 ? SEMPRE.length + 1 : i + 1
+  if (evento.tipo === 'retaFinal') return 0
+  const forte = evento.tipo === 'minutoForte'
+  if (minhas.has(evento.aveId)) return evento.tipo === 'desclassificada' ? 1 : forte ? 3 : 2
+  if (evento.tipo === 'desclassificada') return 4
+  if (evento.tipo === 'assumiuPonta') return 5
+  return forte ? 7 : 6
 }
 
 export function narrar({ eventos, nomes, minhas, semente, desempenhos }: EntradaNarracao): Fala[] {
@@ -48,13 +51,14 @@ export function narrar({ eventos, nomes, minhas, semente, desempenhos }: Entrada
   return [...porMinuto]
     .sort(([a], [b]) => a - b)
     .flatMap(([minuto, doMinuto]) => {
-      const foco = desempenhos && emFoco(desempenhos, minhas, minuto)
+      const foco = desempenhos && emFoco({ desempenhos, eventos: [...eventos] }, minhas, minuto)
       const interessa = (e: Evento) => SEMPRE.includes(e.tipo) || !foco || ('aveId' in e && foco.has(e.aveId))
       // Embaralhar antes evita favorecer sempre as primeiras estacas.
       return criarSorteio(semente, 'ordem', minuto)
         .embaralhar(doMinuto.filter(interessa))
         .sort((a, b) => prioridade(a, minhas) - prioridade(b, minhas))
         .slice(0, FALAS_POR_MINUTO)
+        .sort((a, b) => doMinuto.indexOf(a) - doMinuto.indexOf(b))
         .map((evento) => {
           const frases = FRASES[evento.tipo]
           const aveId = 'aveId' in evento ? evento.aveId : ''

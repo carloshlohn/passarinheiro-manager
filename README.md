@@ -5,7 +5,7 @@ Manager de navegador sobre torneios de canto de pássaros. O design está em
 
 ## Comandos
 
-Requer Node 22.12 ou mais novo.
+Requer Node 22.22.2 ou mais novo.
 
 | Comando | O que faz |
 |---|---|
