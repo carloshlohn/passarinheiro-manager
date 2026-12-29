@@ -52,6 +52,7 @@ export const maximoDeAnuncios = (e: Estado) => (e.equipe.includes('vendedor') ? 
 
 /** Por que esta ave não pode ser vendida, se for o caso. */
 export function naoVende(a: Ave, e: Estado): string | null {
+  if (a.semRegistro) return 'Ave sem registro não pode ser vendida.'
   if (!a.paiId) return 'Só se vende ave nascida no seu criadouro.'
   if (idade(a, e) < DESMAME) return 'Ainda não saiu do ninho.'
   if (criando(a, e)) return 'Está com ninhada.'

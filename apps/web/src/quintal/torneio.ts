@@ -9,6 +9,8 @@ import { EU, rivaisDaEtapa, type Inscrita } from './liga.ts'
 export interface Prova {
   titulo: string
   minutos: number
+  /** Duração anunciada, quando a prova pode parar antes. */
+  previsto?: number
   resultado: ResultadoProva
   falas: Fala[]
 }

@@ -191,13 +191,13 @@ const FAMA: Record<Pedido['tipo'], number> = { gaiola: 0.25, apresentacao: 1, gr
 /** Ave que atende ao pedido hoje, ou o motivo de não haver. */
 export function quemAtende(e: Estado, p: Exclude<Pedido, { tipo: 'gaiola' | 'ave' }>): Ave | string {
   if (p.tipo === 'cobertura') {
-    const campeoes = e.aves.filter((a) => a.especie === p.especie && e.resultados.some((r) => r.aveId === a.id && r.posicao !== null && r.posicao <= 3))
+    const campeoes = e.aves.filter((a) => a.especie === p.especie && !a.semRegistro && e.resultados.some((r) => r.aveId === a.id && r.posicao !== null && r.posicao <= 3))
     if (!campeoes.length) return 'Só serve macho seu que já subiu ao pódio.'
     return campeoes.find((a) => !emMuda(a, e) && a.estados.energia >= 30) ?? `${campeoes[0]!.nome} precisa estar fora da muda e com energia 30 ou mais.`
   }
   const valor = (a: Ave) => (p.tipo === 'gravacao' ? a.canto : media(a))
   const boas = e.aves
-    .filter((a) => a.especie === p.especie && a.sexo === 'macho' && ehAdulta(a, e) && Math.round(valor(a)) >= p.minimo)
+    .filter((a) => a.especie === p.especie && !a.semRegistro && a.sexo === 'macho' && ehAdulta(a, e) && Math.round(valor(a)) >= p.minimo)
     .sort((a, b) => b.estados.energia - a.estados.energia)
   if (!boas.length) return 'Nenhuma ave sua chega lá ainda.'
   const livre = boas.find((a) => !emMuda(a, e) && !noNinho(a, e) && a.estados.energia >= 30)

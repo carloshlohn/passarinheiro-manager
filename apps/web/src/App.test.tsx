@@ -174,3 +174,22 @@ test('mercado: contratar, disputar um lote e ver o lote sair', () => {
   expect(carregar()).toMatchObject({ arremates: 1 })
   expect(screen.getAllByRole('button', { name: /^Disputar/ })).toHaveLength(quantos - 1)
 })
+
+test('convite do portão: recusar é simples, ir leva à roda e volta', async () => {
+  const e: Estado = { ...novaCarreira('port'), ano: 2, semana: 27, convite: { especie: 'coleiro', oferta: null } }
+  gravar(e)
+  const { unmount } = render(<App />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Portão' }))
+  clicar('Recusar o convite')
+  expect(carregar()).toMatchObject({ convite: null, clandestinas: 0 })
+  unmount()
+  gravar(e)
+  render(<App />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Portão' }))
+  clicar('Ir com Faísca')
+  clicar('Pular')
+  clicar(/Ver quem levou|Encarar a fiscalização/)
+  clicar('Voltar para o quintal')
+  expect(carregar()).toMatchObject({ convite: null, clandestinas: 1, resultados: [] })
+  expect(screen.getByRole('dialog', { name: 'Vô Tonico' })).toBeTruthy()
+})

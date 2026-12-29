@@ -545,7 +545,7 @@ O motor roda igual em Node. As tabelas migram para Postgres. Uma liga entre amig
 1. Ranking, rivais fixos, Estadual, patrocínio e metas do avô. **Feita.**
 2. Oficina de gaiolas, bicos, encomendas e reformas em 3 níveis que mudam o desenho do quintal. **Feita.**
 3. Licença, venda, leilão e funcionários. **Feita.**
-4. Roda clandestina e fiscalização.
+4. Roda clandestina e fiscalização. **Feita.**
 5. Curió, bicudo, sítio, Nacional e Campeões.
 
 Como ficou a entrega 1: coleiro e trinca têm rodas e rankings separados, e o jogador leva uma ave de cada espécie por etapa. A etapa acontece mesmo sem o jogador. A divisão que ele não disputa é decidida pelo nível dos criadouros, com sorte. São 17 metas com prêmio. O patrocínio aparece entre agosto e novembro, em três marcas (reputação 4, 20 e 40; R$ 80, 200 e 380 por semana), cada uma com uma meta segura e uma ousada; não cumprir custa 3 de reputação. O save passou à versão 3 e converte as anteriores.
@@ -559,6 +559,10 @@ Medido em 25 carreiras automáticas de 12 anos, com oficina e reformas: nenhuma 
 Como ficou a entrega 3: a licença comercial pede reputação 10 e R$ 5.000, demora 8 semanas e custa R$ 80 por semana (a seção 4.8 dizia 40, R$ 12.000 e R$ 250, valores que as simulações mostraram fora de alcance). Vende-se só ave nascida no criadouro, em três faixas de preço; até 2 anúncios, ou 4 com a vendedora. Encomendas novas: ave com potencial mínimo, com prazo de 16 a 39 semanas, e cruza com macho de pódio. Leilão em maio, agosto e dezembro, com lances contra um rival de limite oculto. Equipe: tratador (R$ 40), ajudante (R$ 60), treinador (R$ 80) e vendedora (R$ 60) por semana. O mural passa a se renovar a cada 12 semanas a partir do 2º ano. Saldo negativo dispensa a equipe e, na 4ª semana seguida, a família cobre a dívida e a reputação cai 5. Ainda não existem: troca de ave por ave com rivais e venda de ave própria em leilão. Save na versão 5.
 
 Medido em 25 carreiras automáticas de 12 anos com tudo ligado: nenhuma travou; todas tiraram a licença, em geral no 5º ano; as vendas crescem de cerca de R$ 2 mil no 3º ano para R$ 15 a 20 mil no 12º, sem passar da soma das outras receitas.
+
+Como ficou a entrega 4, em relação à seção 4.12: vai uma ave por roda, não duas; prêmios de R$ 2.500, 1.500 e 800, com adversárias de média 42; o atravessador aparece em 40% dos convites. O filhote só fica sem anilha quando o limite da temporada acabou ou um dos pais não tem registro. Ave sem registro pode ser entregue ao centro de triagem, sem multa. Save na versão 6.
+
+Medido em 40 carreiras automáticas de 12 anos, honestas e aceitando todos os convites (cerca de 40 rodas, 4 batidas e 1,8 ave perdida por carreira): no fim do 2º ano, o clandestino está mais rico em 33% dos casos (a meta era 40%; o robô vai mesmo com ave fraca) e com média parecida, R$ 4.368 contra R$ 4.301. No 12º ano tem R$ 10,4 mil contra R$ 22,5 mil, e venceu etapa do Estadual em 3 carreiras contra 15. Nenhum robô foi campeão estadual em 12 anos, então a meta sobre o título não pôde ser medida.
 
 Cada fase termina com algo que se pode jogar ou medir.
 

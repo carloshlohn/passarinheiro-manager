@@ -2,10 +2,11 @@ import { idade, type Ave } from './aves.ts'
 import type { Evento } from './cruza.ts'
 import { mudarAve, reais, type Estado, type Resultado } from './estado.ts'
 import { DIVISOES, minhaPosicao } from './liga.ts'
+import { recusarConvite, textoDoBalanco } from './clandestina.ts'
 import { MODELOS, QUALIDADES, mudarFolga, textoDoPedido } from './oficina.ts'
 import { MARCAS, assinar, recusar, textoDaMeta } from './patrocinio.ts'
 
-export type Quem = 'avo' | 'nestor' | 'lucia' | 'portao' | 'locutor' | 'valdir'
+export type Quem = 'avo' | 'nestor' | 'lucia' | 'portao' | 'locutor' | 'valdir' | 'fiscal'
 export const NOMES: Record<Quem, string> = {
   avo: 'Vô Tonico',
   nestor: 'Nestor Bico de Ouro',
@@ -13,8 +14,9 @@ export const NOMES: Record<Quem, string> = {
   portao: 'Desconhecido no portão',
   locutor: 'Edmilson, locutor',
   valdir: 'Valdir, representante',
+  fiscal: 'Fiscal Moreira',
 }
-export type Destino = 'inscricao' | 'viveiro' | 'casa' | 'oficina' | 'mercado' | 'vender' | 'leilao' | 'ranking' | 'metas' | { nascimento: string } | { ficha: string }
+export type Destino = 'inscricao' | 'viveiro' | 'casa' | 'oficina' | 'mercado' | 'vender' | 'leilao' | 'convite' | 'ranking' | 'metas' | { nascimento: string } | { ficha: string }
 export interface Opcao {
   texto: string
   vai?: Fala
@@ -109,6 +111,17 @@ const eMais = (nomes: string[]) => nomes.join(', ').replace(/, ([^,]*)$/, ' e $1
 export function falaDoEvento(ev: Evento, e: Estado): Fala {
   const nome = (id: string) => [...e.aves, ...e.arquivo].find((a) => a.id === id)?.nome ?? 'a ave'
   switch (ev.tipo) {
+    case 'convite':
+      return fala(
+        'portao',
+        e.clandestinas
+          ? `Psiu. Sábado tem outra. ${e.suspeita >= 35 ? 'Mas anda esperto, que teu nome está rodando por aí.' : 'O pessoal perguntou por você.'}`
+          : `Psiu. Voltei. Sábado tem roda de ${e.convite?.especie === 'trinca' ? 'trinca' : 'coleiro'} no sítio, e o primeiro leva R$ 2.500. Ninguém pede papel.`,
+        { texto: 'Ouvir a proposta', abre: 'convite' },
+        { texto: 'Não, obrigado', efeito: { aviso: 'Convite recusado', aplicar: recusarConvite } },
+      )
+    case 'batidaEmCasa':
+      return fala('fiscal', `Recebemos denúncia de ave sem registro neste endereço. ${textoDoBalanco(ev.balanco)}`, { texto: 'Eu entendo', vai: avo('Eu podia dizer que avisei. Mas não vou. Vamos cuidar de quem ficou.', 'Vamos, vô') })
     case 'podeLicenca':
       return avo('O pessoal já te conhece, e tem gente querendo comprar cria nossa. Mas vender sem papel é crime. Com a licença comercial, a gente vende de cabeça erguida.', { texto: 'Ver a licença', abre: 'vender' }, 'Vou juntar o dinheiro')
     case 'licencaPronta':
@@ -204,6 +217,13 @@ export function voltaDaRoda(e: Estado, r: Resultado, nestorFoi: boolean): Fala {
   if (r.posicao === 1) return avo(`Primeiro lugar no Estadual! Vou ligar para a família inteira. ${roda}`, ver, 'Liga mesmo, vô')
   if (r.posicao && r.posicao <= 10) return avo(`${r.posicao}° lugar! Tô orgulhoso. ${roda}`, ver, 'Valeu, vô')
   return avo(`Hoje não foi o dia. Descansa ele, mexe no treino e volta. ${roda}`, ver, 'Na próxima tem mais')
+}
+
+/** O que se ouve na volta do sítio. */
+export function voltaDoSitio(e: Estado, batida: boolean, posicao: number | null): Fala {
+  if (batida) return avo('Senta aqui. Dinheiro a gente faz outra gaiola e ganha de novo. O que eles levam é que não tem preço. Chega disso, tá?', 'Tá bom, vô')
+  if (posicao && posicao <= 3) return avo('Chegou tarde ontem. E com dinheiro que não veio do ginásio. Não vou perguntar, mas passarinho apreendido não volta, filho.', 'Eu sei, vô')
+  return avo(e.clandestinas === 1 ? 'Eu vi a lama no pneu da Kombi. Seu bisavô perdeu a melhor fêmea dele numa dessas.' : 'De novo com lama no pneu. Uma hora a sorte acaba.', 'Vou pensar nisso')
 }
 
 export function conselho(e: Estado): Fala {

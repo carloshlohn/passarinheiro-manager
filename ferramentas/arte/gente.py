@@ -1,7 +1,7 @@
 """Equipe do criadouro: 18x33, dois quadros."""
 from px import *
 # chapéu/cabelo, pele, camisa, calça, objeto
-G={'tratador':('sol','p2','mata','jeans','balde'),'ajudante':('telha','p4','creme','azul','martelo'),'treinador':('branco','p3','vinho','oliva','apito'),'vendedor':('cabelo','p1','agua','preto','prancheta')}
+G={'tratador':('sol','p2','mata','jeans','balde'),'ajudante':('telha','p4','creme','azul','martelo'),'treinador':('branco','p3','vinho','oliva','apito'),'vendedor':('cabelo','p1','agua','preto','prancheta'),'portao':('oliva','p3','preto','jeans','')}
 def pessoa(k,f=0):
     ch,pe,ca,cl,ob=G[k];b=tela(20,34);d=f
     # pernas e pés

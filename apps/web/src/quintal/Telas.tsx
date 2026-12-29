@@ -50,7 +50,7 @@ export function Caderno({ estado, aoAbrir }: { estado: Estado; aoAbrir: (id: str
             <Sprite nome={`ave-${arteDe(a, estado)}`} largura={72} altura={60} escala={1} />
             <span className="dados">
               <b>{a.nome}</b>
-              <small className="especie">{ESPECIES[a.especie]}</small>
+              <small className="especie">{ESPECIES[a.especie]}{a.semRegistro && <span className="selo">Sem registro</span>}</small>
               <small>{situacao(a, estado)}</small>
               {ehAdulta(a, estado) ? (
                 <>
@@ -187,6 +187,7 @@ export function Ficha({ ave, estado, acoes }: { ave: Ave; estado: Estado; acoes:
           <br />
           {ave.nota}
         </p>
+        {ave.semRegistro && <p className="alerta-texto">Sem registro. Não compete em torneio oficial, não pode ser vendida, e os filhotes nascem na mesma situação.</p>}
         <Arvore ave={ave} estado={estado} />
         {historico.length > 0 && (
           <p>
@@ -207,8 +208,8 @@ export function Ficha({ ave, estado, acoes }: { ave: Ave; estado: Estado; acoes:
           </form>
         )}
         {idade(ave, estado) >= DESMAME && (
-          <button type="button" onClick={() => confirm(`Doar ${ave.nome} para outro criador? Não tem volta.`) && acoes.aoDoar()}>
-            Doar para outro criador
+          <button type="button" onClick={() => confirm(ave.semRegistro ? `Entregar ${ave.nome} ao centro de triagem? Quem entrega por vontade própria não paga multa. Não tem volta.` : `Doar ${ave.nome} para outro criador? Não tem volta.`) && acoes.aoDoar()}>
+            {ave.semRegistro ? 'Entregar ao centro de triagem' : 'Doar para outro criador'}
           </button>
         )}
       </div>

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { CAMPOS, abs, arteDe, type Ave } from './aves.ts'
 import {
-  CUSTO_ANILHA, NASCE, casaisPossiveis, consanguinidadeDoCasal, cruzaAberta, ninhadasAtivas, pais, previsao, type Ninhada,
+  CUSTO_ANILHA, NASCE, casaisPossiveis, consanguinidadeDoCasal, cruzaAberta, ninhadasAtivas, pais, previsao, semAnilhas, type Ninhada,
 } from './cruza.ts'
 import { reais, type Estado } from './estado.ts'
 import { Barra, Icone, Sprite } from './pecas.tsx'
@@ -67,7 +67,7 @@ function Escolha({ titulo, aves, escolhida, estado, aoEscolher }: {
 }
 
 export function Viveiro({ estado, aoJuntar, aoReformar }: {
-  estado: Estado; aoJuntar: (paiId: string, maeId: string) => void; aoReformar: () => void
+  estado: Estado; aoJuntar: (paiId: string, maeId: string, semAnilha: boolean) => void; aoReformar: () => void
 }) {
   const ativas = ninhadasAtivas(estado)
   const femeas = pais(estado, 'femea')
@@ -80,6 +80,7 @@ export function Viveiro({ estado, aoJuntar, aoReformar }: {
   const livre = ativas.length < casaisPossiveis(estado)
   const familia = pai && mae && consanguinidadeDoCasal(pai, mae, estado)
   const futuro = pai && mae && previsao(pai, mae, estado)
+  const semAnilha = semAnilhas(estado) || !!pai?.semRegistro || !!mae?.semRegistro
   return (
     <>
       {ativas.map((n) => <Ninho key={n.id} ninhada={n} estado={estado} />)}
@@ -102,9 +103,14 @@ export function Viveiro({ estado, aoJuntar, aoReformar }: {
                   {CAMPOS.map((c) => <Barra key={c} nome={ATRIBUTOS[c]} cor="azul" faixa={futuro[c]} semValor />)}
                 </div>
                 <p className={familia.palavra === 'nenhuma' ? '' : 'alerta-texto'}>{PARENTES[familia.palavra]}</p>
-                <small>{pai.nome} perde 15 de fogo e não compete nesta semana. Cada anilha custa {reais(CUSTO_ANILHA)}.</small>
-                <button type="button" className="principal" onClick={() => aoJuntar(pai.id, mae.id)}>
-                  Juntar {pai.nome} e {mae.nome}
+                <small>{pai.nome} perde 15 de fogo e não compete nesta semana.{!semAnilha && ` Cada anilha custa ${reais(CUSTO_ANILHA)}.`}</small>
+                {semAnilha && (
+                  <p className="alerta-texto">
+                    {semAnilhas(estado) ? 'O limite de filhotes registrados da temporada acabou.' : 'Um dos pais não tem registro.'} Os filhotes nascem sem anilha, para sempre: só cantam em roda clandestina e podem ser apreendidos.
+                  </p>
+                )}
+                <button type="button" className="principal" onClick={() => aoJuntar(pai.id, mae.id, semAnilha)}>
+                  Juntar {pai.nome} e {mae.nome}{semAnilha && ' mesmo assim'}
                 </button>
               </>
             ) : (
@@ -136,8 +142,8 @@ export function Nascimento({ ninhada, estado, aoBatizar }: {
         <Sprite nome={`ninho-ninhego-${filhotes.length}`} largura={72} altura={48} escala={4} animado />
       </div>
       <p>
-        Filhos de {filhotes[0]?.pai} e {filhotes[0]?.mae}. O sexo ainda não dá para saber. As anilhas custaram{' '}
-        {reais(CUSTO_ANILHA * filhotes.length)}.
+        Filhos de {filhotes[0]?.pai} e {filhotes[0]?.mae}. O sexo ainda não dá para saber.{' '}
+        {ninhada.semAnilha ? 'Nasceram sem direito a anilha.' : `As anilhas custaram ${reais(CUSTO_ANILHA * filhotes.length)}.`}
       </p>
       {filhotes.map((a, i) => (
         <div key={a.id} className="batismo">
@@ -151,7 +157,7 @@ export function Nascimento({ ninhada, estado, aoBatizar }: {
           />
         </div>
       ))}
-      <button className="principal" disabled={!completos}>{filhotes.length > 1 ? 'Colocar as anilhas' : 'Colocar a anilha'}</button>
+      <button className="principal" disabled={!completos}>{ninhada.semAnilha ? 'Dar os nomes' : filhotes.length > 1 ? 'Colocar as anilhas' : 'Colocar a anilha'}</button>
     </form>
   )
 }

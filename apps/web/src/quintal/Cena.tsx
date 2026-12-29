@@ -8,7 +8,7 @@ import type { Imagens } from './imagens.ts'
 
 const L = 480
 const A = 270
-export type Lugar = 'casa' | 'aves' | 'avo' | 'viveiro' | 'voadeira' | 'escuta' | 'mercado' | 'torneio' | 'cachorro' | 'ranking' | 'oficina'
+export type Lugar = 'casa' | 'aves' | 'avo' | 'viveiro' | 'voadeira' | 'escuta' | 'mercado' | 'torneio' | 'cachorro' | 'ranking' | 'oficina' | 'portao'
 
 /** Áreas de toque, em pixels da arte. `placa` é a altura do letreiro. */
 const LUGARES: { id: Lugar; nome: string; x: number; y: number; l: number; a: number; placa?: number }[] = [
@@ -20,6 +20,7 @@ const LUGARES: { id: Lugar; nome: string; x: number; y: number; l: number; a: nu
   { id: 'avo', nome: 'Vô Tonico', x: 98, y: 182, l: 48, a: 60, placa: 172 },
   { id: 'ranking', nome: 'Ranking', x: 20, y: 190, l: 50, a: 50, placa: 178 },
   { id: 'oficina', nome: 'Oficina', x: 288, y: 190, l: 70, a: 50, placa: 185 },
+  { id: 'portao', nome: 'Portão', x: 436, y: 212, l: 40, a: 44, placa: 206 },
   { id: 'cachorro', nome: 'Caramelo', x: 166, y: 210, l: 40, a: 22 },
   { id: 'mercado', nome: 'Mercado', x: 218, y: 186, l: 64, a: 54, placa: 224 },
   { id: 'torneio', nome: 'Torneio', x: 360, y: 164, l: 102, a: 56, placa: 152 },
@@ -78,6 +79,7 @@ function pintar(g: CanvasRenderingContext2D, img: Imagens, e: Estado, t: number)
     s(`mini-${arteDe(a, e)}`, x, y, a.sexo === 'macho' ? canta(i + 3) : 0, 2)
   })
   if (e.licenca?.semanas === 0) s('placa-licenca', 88, 154)
+  if (e.convite) s('gente-portao', 446, 218, t % 16 < 8 ? 0 : 1, 2)
   for (const p of e.equipe) s(`gente-${p}`, ...POSTOS[p], (t + POSTOS[p][0]) % 12 < 6 ? 0 : 1, 2)
   ninhadasAtivas(e).forEach((n, i) => {
     const y = NINHOS[i]!
@@ -141,7 +143,7 @@ export function Cena({ img, estado, aoIr, alertas }: {
     <div className="cena" ref={caixa}>
       <div className="mundo" style={{ width: L * escala, height: A * escala }}>
         <canvas ref={tela} width={L * k} height={A * k} aria-hidden="true" />
-        {LUGARES.map((l) => (
+        {LUGARES.filter((l) => l.id !== 'portao' || estado.convite).map((l) => (
           <button
             key={l.id}
             type="button"

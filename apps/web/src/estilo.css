@@ -60,6 +60,8 @@ aside > button { flex: none; }
 .tacas { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; } .tacas li { display: flex; gap: 0.7rem; align-items: center; }
 .encomendas { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.8rem; } .contrato > .fichas { margin-top: 0.4rem; } .modelos td { padding-block: 0.7rem; } td button { white-space: nowrap; }
 .lista-de-venda { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.1rem; } .lista-de-venda li { display: flex; gap: 1.1rem; align-items: flex-start; padding-bottom: 1.1rem; border-bottom: 3px dotted #b4b8d0; } .lista-de-venda li > div:last-child { flex: 1; display: grid; gap: 0.5rem; justify-items: start; } .lista-de-venda .retrato-ave { padding: 0.3rem; } .lista-de-venda .fichas { align-items: center; } .lista-de-venda button small { display: block; font-size: 1.0625rem; line-height: 1; padding-bottom: 0.3rem; } .lista-de-venda .fichas button { padding-block: 0.35rem 0.45rem; }
+.selo { margin-left: 0.4rem; padding: 0 0.35rem; background: var(--telha); color: #fff; } .riscos { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.45rem; list-style: square; }
+.batida .sprite { background-color: var(--azul); outline: 6px solid var(--telha); animation: quadros 0.8s steps(1) infinite, sirene 1s steps(1) infinite; } @keyframes sirene { 50% { outline-color: var(--ceu); } }
 .contrato { display: grid; gap: 0.4rem; padding: 0.8rem 0.9rem; background: #e6eefb; } .feita { color: var(--suave); }
 nav { display: none; }
 

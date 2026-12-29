@@ -134,7 +134,7 @@ test('o mural se renova a cada três meses depois do primeiro ano', () => {
 })
 
 test('save da quarta versão ganha o negócio', () => {
-  const novos = ['licenca', 'anuncios', 'vendasDoAno', 'vendas', 'arremates', 'equipe', 'avisos', 'noVermelho']
+  const novos = ['licenca', 'anuncios', 'vendasDoAno', 'vendas', 'arremates', 'equipe', 'avisos', 'noVermelho', 'convite', 'suspeita', 'suspensoAte', 'autuadoEm', 'clandestinas']
   const v4 = Object.fromEntries(Object.entries(base).filter(([k]) => !novos.includes(k)))
   localStorage.setItem('passarinheiro.carreira', JSON.stringify({ ...v4, versao: 4 }))
   expect(carregar()).toEqual(base)

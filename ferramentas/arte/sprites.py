@@ -41,8 +41,8 @@ def ave(k,bico=0):
 def rosto(q,boca=0):
     """72x72 busto"""
     im=tela(72,72);E=lambda *a:elip(im,*a);S=lambda p:mask(im,spline(p));P=lambda p:mask(im,p)
-    pele={'avo':'p1','nestor':'p4','lucia':'p2','portao':'p3','locutor':'p3','valdir':'p1'}[q]
-    camisa={'avo':'verde2','nestor':'telha','lucia':'branco','portao':'oliva','locutor':'branco','valdir':'jeans'}[q]
+    pele={'avo':'p1','nestor':'p4','lucia':'p2','portao':'p3','locutor':'p3','valdir':'p1','fiscal':'p2'}[q]
+    camisa={'avo':'verde2','nestor':'telha','lucia':'branco','portao':'oliva','locutor':'branco','valdir':'jeans','fiscal':'mata'}[q]
     if q=='lucia':
         forma(im,E(36,12,10,9),'cabelo',7);forma(im,S([(16,30),(20,14),(36,9),(52,14),(56,30),(57,46),(50,54),(22,54),(15,46)]),'cabelo',12)
     c=S([(2,76),(4,62),(14,55),(27,51),(45,51),(58,55),(68,62),(70,76)]);forma(im,c,camisa,12)
@@ -105,6 +105,13 @@ def rosto(q,boca=0):
         for a in ([(25,22),(33,22)],[(40,22),(48,22)]):linha(im,a,R['cabelo'][1],2)
         pinta(im,S([(28,41),(44,41),(42,47),(30,47)]) if boca else ret(im,29,43,14,3),R['vinho'][0]);pinta(im,ret(im,30,42 if boca else 43,12,2),(255,255,255))
         forma(im,S([(18,27),(18,14),(28,6),(44,5),(54,13),(54,27),(49,18),(36,17),(26,17)]),'cabelo',8,1)
+    if q=='fiscal':
+        for a in ([(25,23),(33,23)],[(40,23),(48,23)]):linha(im,a,R['cabelo'][0],2)
+        if boca:pinta(im,ret(im,32,43,9,4),R['vinho'][0]);pinta(im,ret(im,32,43,9,1),(255,255,255))
+        else:linha(im,[(32,44),(41,44)],cor[0])
+        forma(im,S([(18,30),(18,18),(22,16),(22,28)]),'cabelo',3);forma(im,S([(54,30),(54,18),(50,16),(50,28)]),'cabelo',3)
+        forma(im,S([(18,17),(20,7),(36,3),(52,7),(54,17)]),R['mata'][1:],9);forma(im,P([(16,16),(56,16),(60,21),(12,21)]),R['mata'][:3],3)
+        forma(im,E(36,10,4,4),'sol',3);pinta(im,ret(im,15,58,9,7),R['sol'][2]);pinta(im,ret(im,16,59,7,5),R['mata'][0]);pinta(im,ret(im,48,59,12,3),R['cal'][3])
     if q=='valdir':
         for a in ([(25,23),(33,22)],[(40,22),(48,23)]):linha(im,a,R['cabelo'][1],2)
         if boca:pinta(im,ret(im,31,43,10,4),R['vinho'][0]);pinta(im,ret(im,31,43,10,2),(255,255,255))

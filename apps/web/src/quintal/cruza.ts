@@ -5,6 +5,7 @@ import {
   ADULTA, CAMPOS, PODE_CRUZAR, abs, desmamada, ehAdulta, emMuda, faixa, idade, noNinho, pedigreeDe,
   type Ave, type Campo,
 } from './aves.ts'
+import type { EventoClandestino } from './clandestina.ts'
 import { mudarAve, type Estado } from './estado.ts'
 import { licenciado, type EventoDoNegocio } from './negocio.ts'
 import type { EventoDaOficina } from './oficina.ts'
@@ -20,10 +21,13 @@ export interface Ninhada {
   maeId: string
   ovos: number
   filhotes: string[]
+  /** Filhotes fora do registro: não contam no limite nem pagam anilha. */
+  semAnilha?: true
 }
 export type Evento =
   | EventoDaOficina
   | EventoDoNegocio
+  | EventoClandestino
   | { tipo: 'ano' }
   | { tipo: 'temporada'; fim: FimDeTemporada }
   | { tipo: 'proposta'; marca: string }
@@ -63,7 +67,11 @@ export const temCasal = (e: Estado) =>
   ninhadasAtivas(e).length < casaisPossiveis(e) &&
   pais(e, 'femea').some((f) => pais(e, 'macho', f.especie).length > 0)
 
-export function juntarCasal(e: Estado, paiId: string, maeId: string): Estado | string {
+/** O limite de filhotes registrados da temporada já foi usado? */
+export const semAnilhas = (e: Estado) =>
+  e.ninhadas.filter((n) => n.ano === e.ano && !n.semAnilha).reduce((s, n) => s + n.filhotes.length, 0) >= limiteDeFilhotes(e)
+
+export function juntarCasal(e: Estado, paiId: string, maeId: string, aceitaSemAnilha = false): Estado | string {
   const pai = e.aves.find((a) => a.id === paiId)
   const mae = e.aves.find((a) => a.id === maeId)
   if (!pai || !mae || pai.sexo !== 'macho' || mae.sexo !== 'femea') return 'Escolha um macho e uma fêmea.'
@@ -73,9 +81,10 @@ export function juntarCasal(e: Estado, paiId: string, maeId: string): Estado | s
   if (ninhadasAtivas(e).length >= casaisPossiveis(e)) return 'O viveiro está ocupado.'
   const doAno = e.ninhadas.filter((n) => n.ano === e.ano)
   if (doAno.filter((n) => n.maeId === maeId).length >= NINHADAS_POR_FEMEA) return `${mae.nome} já criou duas vezes nesta temporada.`
-  if (doAno.reduce((s, n) => s + n.filhotes.length, 0) >= limiteDeFilhotes(e)) return 'O limite de filhotes registrados da temporada acabou.'
+  const semAnilha = !!pai.semRegistro || !!mae.semRegistro || semAnilhas(e)
+  if (semAnilha && !aceitaSemAnilha) return semAnilhas(e) ? 'O limite de filhotes registrados da temporada acabou.' : 'Filhote de ave sem registro nasce sem direito a anilha.'
   const ninhada: Ninhada = {
-    id: `n${abs(e)}-${maeId}`, ano: e.ano, inicio: abs(e), especie: pai.especie, paiId, maeId, ovos: 0, filhotes: [],
+    id: `n${abs(e)}-${maeId}`, ano: e.ano, inicio: abs(e), especie: pai.especie, paiId, maeId, ovos: 0, filhotes: [], ...(semAnilha && { semAnilha }),
   }
   const s = mudarAve(e, paiId, (a) => ({
     ...a, namorou: abs(e), estados: { ...a.estados, fogo: Math.max(0, a.estados.fogo - 15) },
@@ -115,13 +124,13 @@ export function andarNinhadas(e: Estado): { estado: Estado; eventos: Evento[] } 
         novos.push({
           id: `${n.id}-${i}`, nome: livres[i] ?? `Filhote ${n.id}-${i}`, especie: n.especie, sexo: g.sexo,
           sexoConhecido: false, nasc: abs(e), pai: pai.nome, mae: mae.nome, paiId: pai.id, maeId: mae.id,
-          nota: 'Nascido e criado no seu quintal.', ...(g.sexo === 'macho' && { atributos: g.atributos }),
+          nota: n.semAnilha ? 'Nascido no quintal, sem anilha.' : 'Nascido e criado no seu quintal.', ...(n.semAnilha && { semRegistro: true as const }), ...(g.sexo === 'macho' && { atributos: g.atributos }),
           genes: g.genes, potencial: g.potencial, consanguinidade: f, canto: 30, professor: 'nenhum', estudo: 0,
           estados: { forma: 50, energia: 90, fogo: g.sexo === 'macho' ? 50 : 0 }, plano: ['descanso', 'descanso'],
         })
       }
       const pronta = trocar({ ...n, filhotes: novos.map((a) => a.id) })
-      estado = { ...estado, aves: [...estado.aves, ...novos], dinheiro: estado.dinheiro - CUSTO_ANILHA * novos.length }
+      estado = { ...estado, aves: [...estado.aves, ...novos], dinheiro: estado.dinheiro - (n.semAnilha ? 0 : CUSTO_ANILHA * novos.length) }
       eventos.push({ tipo: novos.length ? 'nasceram' : 'gorou', ninhada: pronta })
     }
     if (t === FIM && n.filhotes.length) eventos.push({ tipo: 'desmamou', ninhada: n })

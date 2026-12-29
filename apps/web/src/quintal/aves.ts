@@ -34,10 +34,12 @@ export interface Ave {
   /** Semana absoluta em que namorou, e por isso não compete. */
   namorou?: number
   exame?: true
+  /** Nunca se regulariza, e os filhotes herdam a falta de registro. */
+  semRegistro?: true
 }
 /** O que fica de quem saiu do quintal: serve ao pedigree. */
 export type Lembranca = Pick<Ave, 'id' | 'nome' | 'especie' | 'sexo' | 'pai' | 'mae' | 'paiId' | 'maeId' | 'consanguinidade'> & {
-  destino: 'doada' | 'aposentada' | 'vendida'
+  destino: 'doada' | 'aposentada' | 'vendida' | 'apreendida'
 }
 
 export const ESPECIES: Record<Especie, string> = { coleiro: 'Coleiro', trinca: 'Trinca-ferro' }
@@ -58,7 +60,7 @@ export const noNinho = (a: Ave, e: Estado) =>
   e.ninhadas.some((n) => n.maeId === a.id && abs(e) - n.inicio < 8)
 export const noQuintal = (e: Estado) => e.aves.filter((a) => desmamada(a, e))
 export const podeCompetir = (a: Ave, e: Estado) =>
-  a.sexo === 'macho' && ehAdulta(a, e) && !emMuda(a, e) && a.namorou !== abs(e)
+  a.sexo === 'macho' && !a.semRegistro && ehAdulta(a, e) && !emMuda(a, e) && a.namorou !== abs(e)
 
 export function textoDaIdade(a: Ave, e: Estado): string {
   const s = idade(a, e)

@@ -106,7 +106,7 @@ function Palco({ img, prova, minuto, ave, nomes, arena }: {
   return (
     <div className="palco">
       <canvas ref={tela} width={PALCO[0] * 4} height={PALCO[1] * 4} aria-hidden="true" />
-      <b className="relogio">{minuto} de {prova.minutos} min</b>
+      <b className="relogio">{minuto} de {(prova.previsto ?? prova.minutos)} min</b>
       {tres.map((d, i) => (
         <span key={i} className={i === 1 && eu >= 0 ? 'nome minha' : 'nome'} style={{ left: `${((GAIOLAS[i]![0] + 46) / 320) * 100}%` }}>
           {nomes.get(d.aveId)} <b>{soma(i)}</b>
@@ -145,8 +145,8 @@ function Roda({ prova, minuto, minha }: { prova: Prova; minuto: number; minha: s
   return <canvas className="px roda" ref={tela} width={120} height={120} role="img" aria-label="Roda vista de cima" />
 }
 
-function Assistir({ img, prova, ave, nomes, arena, aoAcabar }: {
-  arena: string; img: Imagens; prova: Prova; ave: Ave; nomes: ReadonlyMap<string, string>; aoAcabar: () => void
+export function Assistir({ img, prova, ave, nomes, arena, aoAcabar, fim = 'Ver a apuração', voz = 'locutor' }: {
+  fim?: string; voz?: 'locutor' | 'portao'; arena: string; img: Imagens; prova: Prova; ave: Ave; nomes: ReadonlyMap<string, string>; aoAcabar: () => void
 }) {
   const [minuto, setMinuto] = useState(0)
   const [vel, setVel] = useState(2)
@@ -163,13 +163,13 @@ function Assistir({ img, prova, ave, nomes, arena, aoAcabar }: {
       <Palco arena={arena} img={img} prova={prova} minuto={minuto} ave={ave} nomes={nomes} />
       <div className="transmissao">
         <div className="locucao">
-          <div className="cara"><Sprite nome="rosto-locutor" largura={72} altura={72} quadro={minuto % 2 ? 1 : 0} escala={1.5} /></div>
+          <div className="cara"><Sprite nome={`rosto-${voz}`} largura={72} altura={72} quadro={minuto % 2 ? 1 : 0} escala={1.5} /></div>
           <div aria-live="polite">
             {falas.length ? falas.map((f, i) => <p key={i}>{f.texto}</p>) : <p>Aves nas estacas! Silêncio na assistência, que vai começar a {prova.titulo.toLowerCase()}.</p>}
           </div>
           <div className="controles">
             {acabou ? (
-              <button type="button" className="principal" onClick={aoAcabar}>Ver a apuração</button>
+              <button type="button" className="principal" onClick={aoAcabar}>{fim}</button>
             ) : (
               <>
                 {([[0, 'Pausa'], [1, '1x'], [2, '2x'], [4, '4x']] as const).map(([v, n]) => (

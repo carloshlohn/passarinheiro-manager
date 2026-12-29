@@ -51,3 +51,31 @@ ICONES=dict(
  chapeu="............\n....kkkkk...\n...klllyyk..\n...klyyyok..\n...krrrrrk..\n.kkkRRRRRkk.\nkllyyyyyyook\n.kkkkkkkkkk.\n............\n............\n............\n............",
  nota=".....kkkkk\n....kllyyk\n....klyyok\n....klkkkk\n....klk...\n.kkkklk...\nklyyklk...\nklyyyok...\nkyyook....\n.kkkk.....",
  obra="..kkkk......\n.kgwwgk.....\nkgwggggkk...\n.kk.kggwgk..\n.....kgwwgk.\n....kMkgwgk.\n...kMmkkgk..\n..kMmk..k...\n.kMmk.......\nkMmk........\nkmk.........\n.k..........")
+
+def sitio(f=0):
+    """Roda clandestina: galpão aberto, à noite, com varal de lâmpadas e pouca gente."""
+    b=tela(320,160);r=np.random.default_rng(9);y,x=np.mgrid[:160,:320]
+    c=np.array(H('0b1030 121a42 1a2752'));q=np.clip(y/70*3+((x+y)%2)*.4-.2,0,2).astype(int);b[...,:3]=c[q];b[...,3]=255
+    for i in range(46):pt(b,R['metal'][3 if i%3 else 2],(r.integers(0,320),r.integers(0,52)))
+    forma(b,elip(b,270,20,11,11),'sol',9);pinta(b,elip(b,275,17,9,9)&elip(b,270,20,11,11),H('121a42')[0])
+    pinta(b,mask(b,spline([(-10,70),(40,48),(100,62),(170,44),(240,60),(330,46)],False)+[(330,100),(-10,100)]),H('0e2230')[0])
+    for i in range(18):forma(b,elip(b,i*19+4,70+i%3*2,13,10),H('0c1c22 123030 1a4438'),6)
+    # galpão
+    pinta(b,ret(b,0,0,320,9),R['madeira'][0]);linha(b,[(0,9),(319,9)],R['madeira'][1])
+    for X in(18,150,296):forma(b,ret(b,X,0,8,96),R['madeira'][:3],3)
+    # gente nas sombras, sem rosto
+    for i in range(17):
+        X=i*19+r.integers(0,7);Y=60+r.integers(0,6)+((i+f)%2);k=H(['1b2036 2b3350','241a30 3a2a48','1c2a30 2b4048'][i%3])
+        forma(b,mask(b,spline([(X-8,Y+32),(X-7,Y+14),(X+7,Y+14),(X+8,Y+32)])),k,3);forma(b,elip(b,X,Y+8,5,6),H('3a2420 5a3a2e'),3)
+        if i%2:forma(b,elip(b,X,Y+4,8,2.4),k,2);forma(b,elip(b,X,Y+2,5,3),k,2)
+        else:forma(b,elip(b,X,Y+3,5.4,3),H('120f1c 221e30'),2)
+    # chão de terra
+    m=y>=88;t=np.array(H('3a2430 4a2e34 5c3a38'));n=r.random((160,320));from scipy.ndimage import gaussian_filter as g
+    v=g(n,(2,7));v=(v-v.min())/(v.max()-v.min());b[m,:3]=t[np.clip(v*2.6+((x+y)%2)*.3,0,2).astype(int)[m]]
+    for X in range(0,320,9):linha(b,[(X,87),(X+r.integers(2,6),84)],R['mata'][1])
+    # varal de lâmpadas e luz quente
+    lz=elip(b,160,132,150,40);b[lz,:3]=np.minimum(255,b[lz,:3]*1.35+np.array([26,16,0])).astype(np.uint8)
+    pts=spline([(20,12),(86,26),(154,12),(224,26),(300,12)],False,10);linha(b,pts,INK)
+    for i in range(3,len(pts),5):
+        X,Y=pts[i];h=elip(b,X,Y+4,9,9);b[h,:3]=np.minimum(255,b[h,:3]*1.1+np.array([44,32,8])).astype(np.uint8);forma(b,elip(b,X,Y+4,2.6,3.2),'sol',2,1 if (i+f)%4 else 0)
+    return b
