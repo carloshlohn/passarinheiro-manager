@@ -1,9 +1,18 @@
 import type { Evento } from '@passarinheiro/motor'
 
 /** Os nomes de ave podem ser de qualquer gênero: evite adjetivos que concordem. */
+/** Curió e bicudo: o cronômetro conta segundos de canto. */
+export const MINUTO_FORTE_NO_TEMPO: readonly string[] = [
+  '{ave} não fecha o bico: {cantos} segundos cantando neste minuto!',
+  'Que minuto de {ave}! {cantos} segundos no cronômetro.',
+  'O cronômetro de {ave} quase não para: {cantos} segundos.',
+  '{cantos} segundos num minuto só. É {ave}!',
+  'Escuta {ave}! {cantos} segundos sem dar folga.',
+]
+
 export const FRASES: Record<Evento['tipo'], readonly string[]> = {
   esfriou: [
-    '{ave} esfriou! A estaca ficou muda.',
+    '{ave} esfriou! Silêncio naquela estaca.',
     '{ave} parou de cantar. O dono já coça a cabeça.',
     'Silêncio na gaiola de {ave}.',
     '{ave} sentiu a pressão da vizinhança e calou.',
@@ -16,7 +25,7 @@ export const FRASES: Record<Evento['tipo'], readonly string[]> = {
     'Respira o dono: {ave} está na briga outra vez.',
     '{ave} sacudiu as penas e voltou a cantar.',
     'Não entregou a roda: {ave} voltou.',
-    '{ave} respondeu à vizinhança e retomou o canto.',
+    '{ave} respondeu às vizinhas e retomou o canto.',
   ],
   assumiuPonta: [
     '{ave} assume a ponta da roda!',

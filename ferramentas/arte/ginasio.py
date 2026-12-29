@@ -1,21 +1,23 @@
 from px import *
+TEMA={1:('3a1638','2a0f2c','5c2450','8a3c6a','2f7f72 35897a','27695f','sol','mata'),2:('0f3a34','0a2a28','1a5548','2f7f66','2f5fa8 3767b2','274f8e','sol','azul'),3:('17121f','0e0b15','3a2a12','8a6418','8f2334 9a2a3c','6f1a2a','sol','vinho')}
 def ginasio(f=0,estadual=0):
-    b=tela(320,160);r=np.random.default_rng(3);pinta(b,ret(b,0,0,320,160),H('3a1638' if estadual else '1c2f5c')[0])
-    for x in range(0,320,40):pinta(b,ret(b,x,0,3,60),H('2a0f2c' if estadual else '14224a')[0])
+    T=TEMA.get(estadual)
+    b=tela(320,160);r=np.random.default_rng(3);pinta(b,ret(b,0,0,320,160),H(T[0] if estadual else '1c2f5c')[0])
+    for x in range(0,320,40):pinta(b,ret(b,x,0,3,60),H(T[1] if estadual else '14224a')[0])
     for x in(40,120,200,280):
         pinta(b,mask(b,[(x-9,0),(x+9,0),(x+13,5),(x-13,5)]),R['metal'][1]);pinta(b,ret(b,x-11,5,22,2),R['sol'][3])
     for l in range(4):
-        y=16+l*13;pinta(b,ret(b,0,y+9,320,5),H('5c2450' if estadual else '24407a')[0]);linha(b,[(0,y+9),(319,y+9)],H('8a3c6a' if estadual else '355a9c')[0])
+        y=16+l*13;pinta(b,ret(b,0,y+9,320,5),H(T[2] if estadual else '24407a')[0]);linha(b,[(0,y+9),(319,y+9)],H(T[3] if estadual else '355a9c')[0])
         for i in range(27):
             x=i*12+(l%2)*6+r.integers(-1,2);c=R[['telha','sol','agua','branco','verde2','vinho','azul'][r.integers(7)]];p=R[['p1','p2','p3','p4'][r.integers(4)]];yy=y+((i+l+f)%2);h=R['cabelo'][r.integers(3)]
             forma(b,mask(b,spline([(x-4,yy+10),(x-3,yy+5),(x+3,yy+5),(x+5,yy+10)])),c,3);forma(b,elip(b,x+.5,yy+2,2.8,3),p,3);pinta(b,ret(b,x-2,yy-1,5,2),c[1] if r.random()<.3 else h);pt(b,INK,(x,yy+2),(x+2,yy+2))
             if (i*3+l+f)%7==0:linha(b,[(x-4,yy+7),(x-5,yy+1)],p[2]);linha(b,[(x+5,yy+7),(x+6,yy+1)],p[2])
     pinta(b,ret(b,0,70,320,16),R['cal'][3]);linha(b,[(0,70),(319,70)],R['azul'][3]);linha(b,[(0,85),(319,85)],R['cal'][1])
     for x,w,c in((0,40,'telha'),(40,40,'azul'),(240,40,'azul'),(280,40,'telha')):
-        if estadual:c={'telha':'sol','azul':'mata'}[c]
+        if estadual:c={'telha':T[6],'azul':T[7]}[c]
         for k in range(0,w,8):pinta(b,mask(b,[(x+k,72),(x+k+4,72),(x+k+8,84),(x+k+4,84)]),R[c][2])
-    y,x=np.mgrid[:160,:320];m=y>=86;q=((y-86)//6+(x//40)%2)%2;b[m,:3]=np.array(H('2f7f72 35897a') if estadual else [R['madeira'][3],H('cc9450')[0]])[q[m]]
-    for X in range(-200,520,44):linha(b,[(160+(X-160)*.7,86),(X,159)],H('27695f')[0] if estadual else R['madeira'][2])
+    y,x=np.mgrid[:160,:320];m=y>=86;q=((y-86)//6+(x//40)%2)%2;b[m,:3]=np.array(H(T[4]) if estadual else [R['madeira'][3],H('cc9450')[0]])[q[m]]
+    for X in range(-200,520,44):linha(b,[(160+(X-160)*.7,86),(X,159)],H(T[5])[0] if estadual else R['madeira'][2])
     linha(b,[(0,86),(319,86)],R['madeira'][1],2)
     for a in np.linspace(0,6.28,900):
         X,Y=160+np.cos(a)*190,146+np.sin(a)*42
@@ -26,7 +28,13 @@ def ginasio(f=0,estadual=0):
         for X in(40,120,200,280):lz|=mask(b,[(X-8,7),(X+8,7),(X+30,86),(X-30,86)])
         b[lz,:3]=(b[lz,:3]*.86+np.array([255,240,190])*.14).astype(np.uint8)
         for i,X in enumerate(range(2,320,12)):
+            if estadual==3:break
             Y=9+int(3*np.sin(X/16)**2);forma(b,mask(b,[(X,Y),(X+9,Y),(X+4.5,Y+8)]),R[('sol','mata','azul','telha')[i%4]],2)
+    if estadual==3:
+        # confete dourado e taça no centro da faixa
+        for i in range(150):
+            X,Y=(int(v) for v in r.integers((0,0),(320,84)));pinta(b,ret(b,X,(Y+f*3)%84,2,1+i%2),R[('sol','sol','cal','vinho')[i%4]][3 if i%4<3 else 3])
+        cola(b,grade(ICONES['trofeu'],P),154,72)
     return b
 def gaiolona(minha=0):
     im=tela(92,86);fr=tela(92,86);A=R['sol'] if minha else R['madeira'][1:]

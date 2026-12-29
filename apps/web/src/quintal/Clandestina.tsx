@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ESPECIES, type Ave } from './aves.ts'
+import { ESPECIES, marca, type Ave } from './aves.ts'
 import {
   INSCRICAO, PREMIOS, comprarSemOrigem, fecharClandestina, montarClandestina, nivelDeSuspeita, podemIrAoSitio, riscoEmPalavras, textoDoBalanco,
 } from './clandestina.ts'
@@ -105,7 +105,7 @@ export function RodaNoSitio({ img, estado, ave, aoFim }: {
       <table>
         <tbody>
           {r.classificacao.map((x, i) => ({ ...x, i })).filter((x) => x.i < 5 || x.id === ave.id).map((x) => (
-            <tr key={x.id} className={x.id === ave.id ? 'minha' : ''}><td>{x.i + 1}° {r.nomes.get(x.id)}</td><td>{x.cantos} cantos</td></tr>
+            <tr key={x.id} className={x.id === ave.id ? 'minha' : ''}><td>{x.i + 1}° {r.nomes.get(x.id)}</td><td>{marca(ave.especie, x.cantos)} cantos</td></tr>
           ))}
         </tbody>
       </table>

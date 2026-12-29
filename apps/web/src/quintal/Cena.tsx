@@ -53,7 +53,7 @@ function pintar(g: CanvasRenderingContext2D, img: Imagens, e: Estado, t: number)
     g.drawImage(im, quadro * l, 0, l, im.height, x, y, l, im.height)
   }
   const canta = (i: number) => ((t + i * 5) % 11 < 2 ? 1 : 0)
-  s('fundo', 0, 0)
+  s(e.sitio ? 'fundo-sitio' : 'fundo', 0, 0)
   for (const [obra, nome] of CONSTRUCOES) {
     const chave = `${nome}-${e.obras[obra].nivel}`
     const onde = ondeFica(chave)

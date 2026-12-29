@@ -3,6 +3,7 @@ export { chanceDeEsfriar, simularProva, vizinhasDe, type EntradaProva } from './
 export { placarNoMinuto, type LinhaPlacar } from './placar.ts'
 export { criarSorteio, type Sorteio } from './sorteio.ts'
 export type * from './tipos.ts'
+export { medePorTempo } from './tipos.ts'
 export {
   pontosDaPosicao,
   simularClassificatoria,

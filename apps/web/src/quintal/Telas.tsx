@@ -10,6 +10,8 @@ import {
   type Estado, type Reforma,
 } from './estado.ts'
 import { DIVISOES } from './liga.ts'
+import { licenciado } from './negocio.ts'
+import { podeCopa } from './sitio.ts'
 import { Barra, Icone, Sprite } from './pecas.tsx'
 
 export const ATIVIDADES: Record<Atividade, [nome: string, efeito: string]> = {
@@ -154,6 +156,8 @@ function Escola({ ave, estado, acoes }: { ave: Ave; estado: Estado; acoes: Acoes
           <p>
             {ave.especie === 'coleiro'
               ? 'O macho começa a escurecer com 28 semanas. O exame de DNA diz antes.'
+              : ave.especie !== 'trinca'
+                ? 'O macho nasce pardo e só escurece perto de virar adulto. O exame de DNA diz antes.'
               : 'No trinca, macho e fêmea são iguais por fora. Só o exame de DNA ou o tempo dizem.'}
           </p>
           <button type="button" disabled={ave.exame} onClick={acoes.aoExaminar}>
@@ -253,8 +257,8 @@ export function Ficha({ ave, estado, acoes }: { ave: Ave; estado: Estado; acoes:
   )
 }
 
-export function Contas({ estado, aoRecomecar, aoReformar }: {
-  estado: Estado; aoRecomecar: () => void; aoReformar: (r: Reforma) => void
+export function Contas({ estado, aoRecomecar, aoReformar, aoVerSitio, aoVerCopa }: {
+  estado: Estado; aoVerSitio: () => void; aoVerCopa: () => void; aoRecomecar: () => void; aoReformar: (r: Reforma) => void
 }) {
   const { linhas, sobra } = contasDaSemana(estado)
   const resultados = daTemporada(estado)
@@ -291,6 +295,8 @@ export function Contas({ estado, aoRecomecar, aoReformar }: {
         ) : (
           <p>Nenhuma etapa disputada nesta temporada.</p>
         )}
+        {!estado.sitio && licenciado(estado) && <button type="button" onClick={aoVerSitio}>Ver o sítio à venda</button>}
+        {podeCopa(estado) && <button type="button" onClick={aoVerCopa}>Organizar a Copa do Sítio</button>}
         <Obra qual="gaiolas" estado={estado} aoComecar={() => aoReformar('gaiolas')} />
         <p><small>O jogo se salva sozinho neste navegador.</small></p>
         <button type="button" onClick={() => confirm('Apagar esta carreira e começar outra?') && aoRecomecar()}>

@@ -49,7 +49,7 @@ test('liga nasce completa, igual para a mesma semente e sem nomes repetidos', ()
 test('a roda tem perto de 40 aves no Bairro e de 80 no Estadual', () => {
   const media = (d: Divisao) => {
     let n = 0
-    for (let i = 0; i < 30; i++) n += rivaisDaEtapa({ ...novaCarreira(`m${i}`), semana: 26, divisao: { coleiro: d, trinca: d } }, 'coleiro').length
+    for (let i = 0; i < 30; i++) n += rivaisDaEtapa({ ...novaCarreira(`m${i}`), semana: 26, divisao: { coleiro: d, trinca: d, curio: d, bicudo: d } }, 'coleiro').length
     return n / 30
   }
   expect(Math.abs(media('bairro') - 40)).toBeLessThan(4)
@@ -83,7 +83,7 @@ test('campeão do Bairro sobe, ganha título e fama', () => {
   const { e: s, eventos } = ate(e, 2, 1)
   const fim = eventos.find((x) => x.tipo === 'temporada')
   expect(fim).toMatchObject({ fim: { posicao: 1, destino: 'sobe', divisao: 'bairro' } })
-  expect(s.divisao).toEqual({ coleiro: 'estadual', trinca: 'bairro' })
+  expect(s.divisao).toMatchObject({ coleiro: 'estadual', trinca: 'bairro' })
   expect(s.titulos).toMatchObject([{ ano: 1, tipo: 'criadouro', divisao: 'bairro' }])
   expect(s.reputacao).toBeGreaterThan(9)
   expect(conta(s, 'coleiro', 'bairro')).toBe(30)
@@ -93,7 +93,7 @@ test('campeão do Bairro sobe, ganha título e fama', () => {
 })
 
 test('último do Estadual desce, e as divisões mantêm o tamanho por muitos anos', () => {
-  let e: Estado = { ...novaCarreira('t'), divisao: { coleiro: 'estadual', trinca: 'bairro' } }
+  let e: Estado = { ...novaCarreira('t'), divisao: { ...novaCarreira('t').divisao, coleiro: 'estadual' } }
   e = { ...e, rivais: e.rivais.map((r) => (r.id === 'coleiro-estadual-0' ? { ...r, divisao: 'bairro' } : r)) }
   const r = fecharLiga(etapaSemMim({ ...e, semana: 26 }, 'coleiro'))
   expect(r.fins).toMatchObject([{ especie: 'coleiro', destino: 'desce' }])
@@ -103,6 +103,7 @@ test('último do Estadual desce, e as divisões mantêm o tamanho por muitos ano
     for (const especie of ['coleiro', 'trinca'] as const) {
       expect(conta(s, especie, 'bairro')).toBe(29)
       expect(conta(s, especie, 'estadual')).toBe(40)
+      expect(conta(s, especie, 'nacional')).toBe(50)
     }
     for (const rival of s.rivais) for (const a of rival.aves) for (const v of a.valores) expect(v >= 5 && v <= 97).toBe(true)
   }
@@ -143,13 +144,13 @@ test('metas pagam uma vez e saem da lista', () => {
 
 test('save da segunda versão ganha a liga, com os pontos já feitos', () => {
   const novo = ate(novaCarreira('velho'), 1, 30).e
-  const daLiga = ['rivais', 'divisao', 'tabela', 'disputadas', 'titulos', 'metas', 'patrocinio', 'recusouPatrocinio', 'patrociniosCumpridos', 'folga', 'bancada', 'encomendas', 'encomendasEntregues', 'licenca', 'anuncios', 'vendasDoAno', 'vendas', 'arremates', 'equipe', 'avisos', 'noVermelho', 'convite', 'suspeita', 'suspensoAte', 'autuadoEm', 'clandestinas']
+  const daLiga = ['rivais', 'divisao', 'tabela', 'disputadas', 'titulos', 'metas', 'patrocinio', 'recusouPatrocinio', 'patrociniosCumpridos', 'folga', 'bancada', 'encomendas', 'encomendasEntregues', 'licenca', 'anuncios', 'vendasDoAno', 'vendas', 'arremates', 'equipe', 'avisos', 'noVermelho', 'convite', 'suspeita', 'suspensoAte', 'autuadoEm', 'clandestinas', 'sitio', 'campeoes', 'copaEm', 'copas']
   const v2 = Object.fromEntries(Object.entries(novo).filter(([k]) => !daLiga.includes(k)))
   localStorage.setItem('passarinheiro.carreira', JSON.stringify({
     ...v2, versao: 2, resultados: [{ ano: 1, semana: 28, aveId: 'faisca', ave: 'Faísca', posicao: 3, cantos: 90, pontos: 28 }],
   }))
   const s = carregar()!
-  expect(s).toMatchObject({ versao: 6, semana: 30, ano: 1 })
+  expect(s).toMatchObject({ versao: 7, semana: 30, ano: 1 })
   expect(s.resultados[0]).toMatchObject({ especie: 'coleiro', divisao: 'bairro' })
   expect(s.tabela.coleiro.criadores[EU]).toBe(28)
   expect(s.tabela.coleiro.aves.faisca).toMatchObject({ dono: EU, pontos: 28, etapas: 1 })

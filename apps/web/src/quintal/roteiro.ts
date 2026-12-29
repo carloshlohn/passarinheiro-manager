@@ -1,4 +1,4 @@
-import { idade, type Ave } from './aves.ts'
+import { idade, nomeDaEspecie, type Ave } from './aves.ts'
 import type { Evento } from './cruza.ts'
 import { mudarAve, reais, type Estado, type Resultado } from './estado.ts'
 import { DIVISOES, minhaPosicao } from './liga.ts'
@@ -16,7 +16,7 @@ export const NOMES: Record<Quem, string> = {
   valdir: 'Valdir, representante',
   fiscal: 'Fiscal Moreira',
 }
-export type Destino = 'inscricao' | 'viveiro' | 'casa' | 'oficina' | 'mercado' | 'vender' | 'leilao' | 'convite' | 'ranking' | 'metas' | { nascimento: string } | { ficha: string }
+export type Destino = 'inscricao' | 'viveiro' | 'casa' | 'oficina' | 'mercado' | 'vender' | 'leilao' | 'convite' | 'sitio' | 'copa' | 'ranking' | 'metas' | { nascimento: string } | { ficha: string }
 export interface Opcao {
   texto: string
   vai?: Fala
@@ -111,12 +111,16 @@ const eMais = (nomes: string[]) => nomes.join(', ').replace(/, ([^,]*)$/, ' e $1
 export function falaDoEvento(ev: Evento, e: Estado): Fala {
   const nome = (id: string) => [...e.aves, ...e.arquivo].find((a) => a.id === id)?.nome ?? 'a ave'
   switch (ev.tipo) {
+    case 'podeSitio':
+      return avo('Lembra do sítio do seu bisavô, depois da ponte? Está à venda. Lá tem açude, ipê e espaço de verdade. E dá para criar curió e bicudo, que era o sonho dele.', { texto: 'Ver o sítio', abre: 'sitio' }, 'Um dia, vô')
+    case 'copa':
+      return avo('Junho chegou, e o terreiro está livre. Que tal a gente fazer a nossa Copa do Sítio? Quem organiza bem ganha dinheiro e nome.', { texto: 'Organizar a copa', abre: 'copa' }, 'Este mês ainda não')
     case 'convite':
       return fala(
         'portao',
         e.clandestinas
           ? `Psiu. Sábado tem outra. ${e.suspeita >= 35 ? 'Mas anda esperto, que teu nome está rodando por aí.' : 'O pessoal perguntou por você.'}`
-          : `Psiu. Voltei. Sábado tem roda de ${e.convite?.especie === 'trinca' ? 'trinca' : 'coleiro'} no sítio, e o primeiro leva R$ 2.500. Ninguém pede papel.`,
+          : `Psiu. Voltei. Sábado tem roda de ${nomeDaEspecie(e.convite?.especie ?? 'coleiro')} no sítio, e o primeiro leva R$ 2.500. Ninguém pede papel.`,
         { texto: 'Ouvir a proposta', abre: 'convite' },
         { texto: 'Não, obrigado', efeito: { aviso: 'Convite recusado', aplicar: recusarConvite } },
       )
@@ -147,19 +151,19 @@ export function falaDoEvento(ev: Evento, e: Estado): Fala {
       return avo(`${ev.encomenda.cliente} cansou de esperar e desistiu do pedido. Palavra dada é coisa séria: perdemos 1 de reputação.`, 'Não vai se repetir')
     case 'temporada': {
       const { especie, divisao, posicao, destino, titulos } = ev.fim
-      const roda = especie === 'trinca' ? 'trinca-ferro' : 'coleiro'
+      const roda = nomeDaEspecie(especie)
       const taca = titulos.length
         ? ` ${titulos.map((t) => (t.tipo === 'ave' ? `${t.nome} é a ave do ano` : 'O título de criadouro do ano é nosso')).join(', e ')}!`
         : ''
       if (destino === 'sobe')
         return avo(
-          `Fechamos o ano em ${posicao}° na roda de ${roda}. Subimos para o Estadual!${taca} Lá o nível é outro: ave melhor, viagem e prêmio de ${reais(DIVISOES.estadual.premios[0]!)}.`,
+          `Fechamos o ano em ${posicao}° na roda de ${roda}. Subimos para o ${divisao === 'bairro' ? 'Estadual' : 'NACIONAL'}!${taca} Lá o nível é outro: ave melhor, viagem e prêmio de ${reais(DIVISOES[divisao === 'bairro' ? 'estadual' : 'nacional'].premios[0]!)}.`,
           'Pode esperar a gente',
         )
       if (destino === 'desce')
-        return avo(`Ficamos em ${posicao}° no Estadual de ${roda} e caímos para o Bairro.${taca} Já caí três vezes. A gente treina e volta.`, 'Ano que vem a gente sobe')
+        return avo(`Ficamos em ${posicao}° no ${divisao === 'nacional' ? 'Nacional' : 'Estadual'} de ${roda} e caímos para o ${divisao === 'nacional' ? 'Estadual' : 'Bairro'}.${taca} Já caí três vezes. A gente treina e volta.`, 'Ano que vem a gente sobe')
       return avo(
-        `A temporada de ${roda} acabou: ${posicao}° no ${divisao === 'bairro' ? 'Bairro' : 'Estadual'}.${taca}${divisao === 'bairro' ? ' Os 4 primeiros sobem. Ano que vem tem mais.' : ' Continuamos no Estadual.'}`,
+        `A temporada de ${roda} acabou: ${posicao}° no ${{ bairro: 'Bairro', estadual: 'Estadual', nacional: 'Nacional' }[divisao]}.${taca}${divisao === 'nacional' ? ' Continuamos entre os grandes.' : ' Os 4 primeiros sobem. Ano que vem tem mais.'}`,
         'Vamos em frente',
       )
     }
@@ -211,12 +215,21 @@ export function falaDoEvento(ev: Evento, e: Estado): Fala {
 
 /** O que se ouve na volta da roda. */
 export function voltaDaRoda(e: Estado, r: Resultado, nestorFoi: boolean): Fala {
-  const roda = `No ranking de ${r.especie === 'trinca' ? 'trinca' : 'coleiro'}, estamos em ${minhaPosicao(e, r.especie)}°.`
+  const roda = `No ranking de ${nomeDaEspecie(r.especie)}, estamos em ${minhaPosicao(e, r.especie)}°.`
   const ver: Opcao = { texto: 'Ver o ranking', abre: 'ranking' }
   if (r.posicao === 1 && nestorFoi) return fala('nestor', `Sorte de principiante. Na próxima etapa a gente conversa.`, { texto: 'Até lá, Nestor', vai: avo(`Você viu a cara dele? ${roda}`, ver, 'Vi sim, vô') })
-  if (r.posicao === 1) return avo(`Primeiro lugar no Estadual! Vou ligar para a família inteira. ${roda}`, ver, 'Liga mesmo, vô')
+  if (r.posicao === 1) return avo(`Primeiro lugar${r.divisao === 'nacional' ? ' NO NACIONAL' : r.divisao === 'estadual' ? ' no Estadual' : ''}! Vou ligar para a família inteira. ${roda}`, ver, 'Liga mesmo, vô')
   if (r.posicao && r.posicao <= 10) return avo(`${r.posicao}° lugar! Tô orgulhoso. ${roda}`, ver, 'Valeu, vô')
   return avo(`Hoje não foi o dia. Descansa ele, mexe no treino e volta. ${roda}`, ver, 'Na próxima tem mais')
+}
+
+export const MUDANCA = avo('Olha isso... O açude, o ipê florido. Trouxemos tudo: as gaiolas, a oficina, até o Caramelo.', {
+  texto: 'O bisavô ia gostar',
+  vai: avo('Ia chorar, isso sim. Agora cabem mais 12 aves, e o mercado já tem curió e bicudo. Na roda deles, o cronômetro só corre enquanto a ave canta. Ganha quem canta mais tempo.', { texto: 'Ver o mercado', abre: 'mercado' }, 'Vamos começar'),
+})
+export function voltaDosCampeoes(nome: string, posicao: number | null): Fala {
+  if (posicao === 1) return avo(`Eu... eu vi. ${nome}, campeão dos campeões. Setenta anos criando passarinho, e eu vi isso acontecer na nossa casa. Obrigado, meu neto.`, { texto: 'É nosso, vô', vai: fala('nestor', 'Vim apertar sua mão. Do meu Faraó eu não abro mão, mas hoje o bairro inteiro é ' + nome + '.', 'Valeu, Nestor') })
+  return avo(posicao && posicao <= 3 ? `Pódio entre os melhores do Brasil! ${nome} fez a assistência ficar de pé.` : `Só de estar entre os 30 melhores, ${nome} já fez história. Ano que vem a gente volta.`, 'Que dia, vô')
 }
 
 /** O que se ouve na volta do sítio. */

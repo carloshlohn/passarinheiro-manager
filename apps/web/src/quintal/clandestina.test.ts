@@ -123,7 +123,7 @@ test('ave sem registro não compete, não se vende e passa isso aos filhotes', (
 
 test('save da quinta versão continua', () => {
   const e = novaCarreira('v5')
-  const novos = ['convite', 'suspeita', 'suspensoAte', 'autuadoEm', 'clandestinas']
+  const novos = ['convite', 'suspeita', 'suspensoAte', 'autuadoEm', 'clandestinas', 'sitio', 'campeoes', 'copaEm', 'copas']
   localStorage.setItem('passarinheiro.carreira', JSON.stringify({ ...Object.fromEntries(Object.entries(e).filter(([k]) => !novos.includes(k))), versao: 5 }))
   expect(carregar()).toEqual(e)
 })

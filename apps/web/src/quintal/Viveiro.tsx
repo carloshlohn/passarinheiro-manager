@@ -29,7 +29,7 @@ function Ninho({ ninhada: n, estado }: { ninhada: Ninhada; estado: Estado }) {
       ) : nasceu ? (
         <Sprite nome={`ninho-ninhego-${n.filhotes.length}`} largura={72} altura={48} escala={2} />
       ) : (
-        <Sprite nome={`ninho-${n.especie}-${n.ovos}`} largura={72} altura={48} escala={2} unico />
+        <Sprite nome={`ninho-${n.especie === 'trinca' ? 'trinca' : 'coleiro'}-${n.ovos}`} largura={72} altura={48} escala={2} unico />
       )}
       <div>
         <h3>{nome(n.paiId)} e {nome(n.maeId)}</h3>

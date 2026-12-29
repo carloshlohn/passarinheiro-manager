@@ -1,10 +1,10 @@
-import { placarNoMinuto } from '@passarinheiro/motor'
+import { medePorTempo, placarNoMinuto, type Especie } from '@passarinheiro/motor'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { arteDe, type Ave } from './aves.ts'
+import { arteDe, marca, nomeDaEspecie, type Ave } from './aves.ts'
 import { numeroDaEtapa, podemIr, reais, type Estado, type FimDeTorneio } from './estado.ts'
 import type { Imagens } from './imagens.ts'
 import { Janela, Sprite } from './pecas.tsx'
-import { DIVISOES, custoDaEtapa } from './liga.ts'
+import { DIVISOES, PREMIOS_DOS_CAMPEOES, custoDaEtapa, minhasNosCampeoes } from './liga.ts'
 import { montarTorneio, type Prova } from './torneio.ts'
 
 const SEGUNDOS_POR_MINUTO = 6
@@ -12,13 +12,21 @@ const SEGUNDOS_POR_MINUTO = 6
 const PALCO = [320, 160] as const
 const GAIOLAS = [[12, 62], [114, 54], [216, 62]] as const
 
-export function Inscricao({ estado, aoLevar, aoPular }: {
-  estado: Estado; aoLevar: (a: Ave) => void; aoPular: () => void
+export function Inscricao({ estado, aoLevar, aoIrAosCampeoes, aoPular }: {
+  estado: Estado; aoLevar: (a: Ave) => void; aoIrAosCampeoes: (a: Ave) => void; aoPular: () => void
 }) {
   const livres = podemIr(estado)
+  const eleitas = minhasNosCampeoes(estado)
   return (
     <>
-      <p>{livres.length ? 'Coleiro e trinca-ferro têm rodas separadas, e cada roda aceita uma ave sua por etapa. Quem você leva?' : 'Nenhuma ave pode competir nesta semana.'}</p>
+      {eleitas.map((a) => (
+        <div key={a.id} className="contrato campeoes">
+          <h3>Torneio dos Campeões, {nomeDaEspecie(a.especie)}</h3>
+          <p>{a.nome} terminou entre as 30 melhores aves do país. Classificatória e final num dia só, sem inscrição. O campeão leva {reais(PREMIOS_DOS_CAMPEOES[0]!)}.</p>
+          <button type="button" className="principal" onClick={() => aoIrAosCampeoes(a)}>Levar {a.nome} aos Campeões</button>
+        </div>
+      ))}
+      <p>{livres.length ? 'Cada espécie tem a sua roda, e cada roda aceita uma ave sua por etapa. Quem você leva?' : 'Nenhuma ave pode competir nesta semana.'}</p>
       <div className="vitrine">
         {livres.map((a) => {
           const divisao = estado.divisao[a.especie]
@@ -28,7 +36,7 @@ export function Inscricao({ estado, aoLevar, aoPular }: {
               <div className="retrato-ave"><Sprite nome={`ave-${arteDe(a, estado)}`} largura={72} altura={60} escala={3} /></div>
               <h3>{a.nome}</h3>
               <p>
-                {nome}, roda de {a.especie === 'trinca' ? 'trinca-ferro' : 'coleiro'}<br />
+                {nome}, roda de {nomeDaEspecie(a.especie)}<br />
                 Energia {Math.round(a.estados.energia)}, forma {Math.round(a.estados.forma)}, fogo {Math.round(a.estados.fogo)}<br />
                 <small>Inscrição {reais(inscricao)}{viagem > 0 && ` e viagem ${reais(viagem)}`}</small>
               </p>
@@ -67,6 +75,7 @@ function Palco({ img, prova, minuto, ave, nomes, arena }: {
   const meio = eu < 0 ? 0 : eu
   const tres = [meio - 1, meio, meio + 1].map((i) => desempenhos[(i + total) % total]!)
   const cantos = tres.map((d) => (minuto ? (d.porMinuto[minuto - 1] ?? 0) : 0))
+  const porTempo = medePorTempo(ave.especie)
   const chave = cantos.join()
 
   useEffect(() => {
@@ -109,8 +118,8 @@ function Palco({ img, prova, minuto, ave, nomes, arena }: {
       <b className="relogio">{minuto} de {(prova.previsto ?? prova.minutos)} min</b>
       {tres.map((d, i) => (
         <span key={i} className={i === 1 && eu >= 0 ? 'nome minha' : 'nome'} style={{ left: `${((GAIOLAS[i]![0] + 46) / 320) * 100}%` }}>
-          {nomes.get(d.aveId)} <b>{soma(i)}</b>
-          <small>{fora.has(d.aveId) ? 'Desclassificada' : frias.has(d.aveId) ? 'Fria' : minuto ? `${cantos[i]} no minuto` : 'Pronta'}</small>
+          {nomes.get(d.aveId)} <b>{marca(ave.especie, soma(i))}</b>
+          <small>{fora.has(d.aveId) ? 'Desclassificada' : frias.has(d.aveId) ? 'Fria' : minuto ? `${cantos[i]}${porTempo ? ' s' : ''} no minuto` : 'Pronta'}</small>
         </span>
       ))}
     </div>
@@ -118,7 +127,7 @@ function Palco({ img, prova, minuto, ave, nomes, arena }: {
 }
 
 /** A roda vista de cima, desenhada pixel a pixel. */
-function Roda({ prova, minuto, minha }: { prova: Prova; minuto: number; minha: string }) {
+function Roda({ prova, minuto, minha, especie }: { prova: Prova; minuto: number; minha: string; especie: Especie }) {
   const tela = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const g = tela.current?.getContext('2d')
@@ -133,7 +142,7 @@ function Roda({ prova, minuto, minha }: { prova: Prova; minuto: number; minha: s
     }
     ds.forEach((d, i) => {
       const a = (i / ds.length) * 2 * Math.PI - Math.PI / 2
-      const n = minuto ? (d.porMinuto[minuto - 1] ?? 0) : 0
+      const n = (minuto ? (d.porMinuto[minuto - 1] ?? 0) : 0) / (medePorTempo(especie) ? 4 : 1)
       const cor = fora.has(d.aveId) ? '#39435a' : frias.has(d.aveId) ? '#a7b6c4' : d.aveId === minha ? '#ffc93c' : '#74b743'
       g.fillStyle = cor
       for (let r = 33; r <= 34 + n * 1.5 && r < 58; r++) {
@@ -141,7 +150,7 @@ function Roda({ prova, minuto, minha }: { prova: Prova; minuto: number; minha: s
         g.fillRect(Math.round(60 + Math.cos(a) * r - e / 2), Math.round(60 + Math.sin(a) * r - e / 2), e, e)
       }
     })
-  }, [prova, minuto, minha])
+  }, [prova, minuto, minha, especie])
   return <canvas className="px roda" ref={tela} width={120} height={120} role="img" aria-label="Roda vista de cima" />
 }
 
@@ -180,11 +189,11 @@ export function Assistir({ img, prova, ave, nomes, arena, aoAcabar, fim = 'Ver a
             )}
           </div>
         </div>
-        <Roda prova={prova} minuto={minuto} minha={ave.id} />
+        <Roda prova={prova} minuto={minuto} minha={ave.id} especie={ave.especie} />
         <ol className="placar">
           {placar.filter((l, i) => i < 5 || l.aveId === ave.id).map((l) => (
             <li key={l.aveId} className={l.aveId === ave.id ? 'minha' : ''}>
-              <span>{l.posicao}° {nomes.get(l.aveId)}</span><b>{l.cantos}</b>
+              <span>{l.posicao}° {nomes.get(l.aveId)}</span><b>{marca(ave.especie, l.cantos)}</b>
             </li>
           ))}
         </ol>
@@ -193,26 +202,27 @@ export function Assistir({ img, prova, ave, nomes, arena, aoAcabar, fim = 'Ver a
   )
 }
 
-export function Torneio({ img, estado, ave, aoFim }: {
-  img: Imagens; estado: Estado; ave: Ave; aoFim: (f: FimDeTorneio) => void
+export function Torneio({ img, estado, ave, campeoes = false, aoFim }: {
+  campeoes?: boolean; img: Imagens; estado: Estado; ave: Ave; aoFim: (f: FimDeTorneio) => void
 }) {
   const [inicio] = useState({ estado, ave })
   const t = useMemo(
-    () => montarTorneio(inicio.ave, inicio.estado),
-    [inicio],
+    () => montarTorneio(inicio.ave, inicio.estado, campeoes),
+    [inicio, campeoes],
   )
   const [fase, setFase] = useState<'classificatoria' | 'intervalo' | 'final' | 'poupar' | 'resultado'>('classificatoria')
   const poupou = useRef(false)
   const final = useMemo(() => t.correrFinal(fase === 'poupar'), [t, fase])
-  const { nome: torneio, premios } = DIVISOES[inicio.estado.divisao[ave.especie]]
-  const titulo = `${torneio}, etapa ${numeroDaEtapa(inicio.estado.semana)}`
+  const { nome: torneio, premios: daEtapa } = DIVISOES[inicio.estado.divisao[ave.especie]]
+  const premios = campeoes ? PREMIOS_DOS_CAMPEOES : daEtapa
+  const titulo = campeoes ? 'Torneio dos Campeões' : `${torneio}, etapa ${numeroDaEtapa(inicio.estado.semana)}`
   const lugar = t.lugarNaClassificatoria
 
   if (fase === 'classificatoria' || fase === 'final') {
     const prova = fase === 'final' ? final.prova : t.classificatoria
     return (
       <Janela titulo={`${titulo}: ${prova.titulo.toLowerCase()}`} larga>
-        <Assistir key={fase} arena={`ginasio-${inicio.estado.divisao[ave.especie]}`} img={img} prova={prova} ave={ave} nomes={t.nomes} aoAcabar={() => setFase(fase === 'final' ? 'resultado' : 'intervalo')} />
+        <Assistir key={fase} arena={campeoes ? 'ginasio-campeoes' : `ginasio-${inicio.estado.divisao[ave.especie]}`} img={img} prova={prova} ave={ave} nomes={t.nomes} aoAcabar={() => setFase(fase === 'final' ? 'resultado' : 'intervalo')} />
       </Janela>
     )
   }
@@ -244,16 +254,16 @@ export function Torneio({ img, estado, ave, aoFim }: {
   return (
     <Janela titulo="Apuração">
       <p>
-        {minha.posicao === 1 ? `${ave.nome} é campeão da etapa!` : minha.posicao ? `${ave.nome} terminou em ${minha.posicao}°.` : poupou.current ? `${ave.nome} foi poupado e volta descansado.` : `${ave.nome} não pontuou nesta etapa.`}{' '}
+        {minha.posicao === 1 ? campeoes ? `${ave.nome} é CAMPEÃO DOS CAMPEÕES!` : `${ave.nome} é campeão da etapa!` : minha.posicao ? `${ave.nome} terminou em ${minha.posicao}°.` : poupou.current ? `${ave.nome} foi poupado e volta descansado.` : `${ave.nome} não pontuou nesta etapa.`}{' '}
         {premio ? `Prêmio de ${reais(premio)}.` : 'Sem prêmio desta vez.'}
       </p>
       <table>
-        <thead><tr><th>Ave e criadouro</th><th>Cantos</th><th>Pontos</th></tr></thead>
+        <thead><tr><th>Ave e criadouro</th><th>{medePorTempo(ave.especie) ? 'Tempo' : 'Cantos'}</th><th>Pontos</th></tr></thead>
         <tbody>
           {final.linhas.filter((l, i) => (l.posicao && i < 8) || l.aveId === ave.id).map((l) => (
             <tr key={l.aveId} className={l.aveId === ave.id ? 'minha' : ''}>
               <td>{l.posicao ? `${l.posicao}° ` : ''}<b>{t.nomes.get(l.aveId)}</b><small>{t.criadouros.get(l.aveId)}</small></td>
-              <td>{l.cantosFinal ?? '-'}</td><td>{l.pontos}</td>
+              <td>{l.cantosFinal === null ? '-' : marca(ave.especie, l.cantosFinal)}</td><td>{l.pontos}</td>
             </tr>
           ))}
         </tbody>

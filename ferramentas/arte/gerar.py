@@ -16,10 +16,11 @@ for k in('casa','viveiro','voadeira','escuta','cabine','oficina'):
         im,x,y=predios.corta(getattr(predios,k)(q));s(f'{k}-{q}',im);lugar[f'{k}-{q}']=[x,y]
 import json
 open(f'{D}/lugares.json','w').write(json.dumps(lugar)+'\n')
-for k in('coleiro','femea','trinca'):s(f'ave-{k}',lado(sprites.ave(k,0),sprites.ave(k,1)));s(f'mini-{k}',lado(cena.mini(k,0),cena.mini(k,1)))
+s('fundo-sitio',cena.fundo(True))
+for k in('coleiro','femea','trinca','curio','bicudo'):s(f'ave-{k}',lado(sprites.ave(k,0),sprites.ave(k,1)));s(f'mini-{k}',lado(cena.mini(k,0),cena.mini(k,1)))
 for q in('avo','nestor','lucia','portao','locutor','valdir','fiscal'):s(f'rosto-{q}',lado(sprites.rosto(q,0),sprites.rosto(q,1)))
 s('gaiolinha',cena.gaiolinha(None));s('avo-quintal',lado(cena.avo(0),cena.avo(1)));s('cachorro',lado(cena.cachorro(0),cena.cachorro(1)));s('galinha',lado(cena.galinha(0),cena.galinha(1)));s('kombi',cena.kombi())
-s('ginasio-bairro',lado(g.ginasio(0),g.ginasio(1)));s('ginasio-estadual',lado(g.ginasio(0,1),g.ginasio(1,1)));s('ginasio-sitio',lado(g.sitio(0),g.sitio(1)));s('lousa',cena.lousa())
+s('ginasio-bairro',lado(g.ginasio(0),g.ginasio(1)));s('ginasio-estadual',lado(g.ginasio(0,1),g.ginasio(1,1)));s('ginasio-nacional',lado(g.ginasio(0,2),g.ginasio(1,2)));s('ginasio-campeoes',lado(g.ginasio(0,3),g.ginasio(1,3)));s('ginasio-sitio',lado(g.sitio(0),g.sitio(1)));s('lousa',cena.lousa())
 for m in(0,1):
     a,f=g.gaiolona(m);s(f'gaiola-fundo-{m}',a);s(f'gaiola-frente-{m}',f)
 for k,t in g.ICONES.items():s(f'icone-{k}',grade(t,g.P))

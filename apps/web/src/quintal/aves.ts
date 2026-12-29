@@ -1,4 +1,4 @@
-import { criarSorteio, type Atividade, type Concorrente, type Especie, type Pedigree } from '@passarinheiro/motor'
+import { criarSorteio, medePorTempo, type Atividade, type Concorrente, type Especie, type Pedigree } from '@passarinheiro/motor'
 import type { Estado } from './estado.ts'
 
 export type Atributos = Concorrente['atributos']
@@ -42,7 +42,11 @@ export type Lembranca = Pick<Ave, 'id' | 'nome' | 'especie' | 'sexo' | 'pai' | '
   destino: 'doada' | 'aposentada' | 'vendida' | 'apreendida'
 }
 
-export const ESPECIES: Record<Especie, string> = { coleiro: 'Coleiro', trinca: 'Trinca-ferro' }
+export const ESPECIES: Record<Especie, string> = { coleiro: 'Coleiro', trinca: 'Trinca-ferro', curio: 'Curió', bicudo: 'Bicudo' }
+/** Espécie no meio de uma frase. */
+export const nomeDaEspecie = (x: Especie) => ESPECIES[x].toLowerCase()
+/** Resultado como o placar mostra: cantos, ou tempo cantado no curió e no bicudo. */
+export const marca = (x: Especie, n: number) => (medePorTempo(x) ? `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}` : String(n))
 export const CAMPOS: readonly Campo[] = ['fibra', 'ritmo', 'folego', 'regularidade', 'temperamento']
 export const DESMAME = 5
 export const ADULTA = 36
@@ -70,11 +74,11 @@ export function textoDaIdade(a: Ave, e: Estado): string {
 }
 export const textoDoSexo = (a: Ave) => (!a.sexoConhecido ? 'sexo a descobrir' : a.sexo === 'macho' ? 'macho' : 'fêmea')
 
-/** Desenho da ave: o coleiro macho nasce pardo como a fêmea e só escurece adulto. */
-export function arteDe(a: Ave, e: Estado): 'coleiro' | 'femea' | 'trinca' | 'filhote' {
+/** Desenho da ave: fora o trinca, o macho nasce pardo como a fêmea e só escurece adulto. */
+export function arteDe(a: Ave, e: Estado): Especie | 'femea' | 'filhote' {
   if (idade(a, e) < 10) return 'filhote'
   if (a.especie === 'trinca') return 'trinca'
-  return a.sexo === 'macho' && ehAdulta(a, e) ? 'coleiro' : 'femea'
+  return a.sexo === 'macho' && ehAdulta(a, e) ? a.especie : 'femea'
 }
 
 /** Potencial em faixa. O valor real fica numa posição sorteada, sempre dentro dela. */
@@ -129,8 +133,9 @@ export const iniciais = (hoje: number): Ave[] =>
     },
   ] satisfies Base[]).map((b) => deFora(b, hoje))
 
+const VALOR: Record<Especie, number> = { coleiro: 1, trinca: 1.2, curio: 1.6, bicudo: 2.2 }
 /** Preço em reais para um valor geral de 0 a 100. */
-export const precoPorGeral = (geral: number, especie: Especie) => 60 * 1.07 ** geral * (especie === 'trinca' ? 1.2 : 1)
+export const precoPorGeral = (geral: number, especie: Especie) => 60 * 1.07 ** geral * VALOR[especie]
 
 export interface Oferta {
   preco: number
@@ -180,7 +185,7 @@ export function ofertas(e: Estado): Oferta[] {
   const todas =
     e.ano === 1
       ? PRIMEIRO_ANO.map(({ preco, base }) => ({ preco, ave: deFora(base, hoje) }))
-      : (['coleiro', 'trinca'] as const).flatMap((especie) =>
+      : ([...(['coleiro', 'trinca'] as const), ...(e.sitio ? (['curio', 'bicudo'] as const) : [])]).flatMap((especie) =>
           (['macho', 'femea'] as const).map((sexo): Oferta => {
             const s = criarSorteio(e.semente, 'mural', e.ano, trimestre, especie, sexo)
             const sortear = (m: number, d: number) => Math.round(Math.min(90, Math.max(20, s.normal(m, d))))

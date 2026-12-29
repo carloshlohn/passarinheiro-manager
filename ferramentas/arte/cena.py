@@ -2,7 +2,7 @@ from px import *
 rng=np.random.default_rng(7)
 PAL={'k':INK,'w':(255,255,255)}
 def mini(k,b=0):
-    c={'coleiro':('cinza','branco','sol','preto'),'femea':('marrom','creme','marrom','marrom'),'trinca':('oliva','creme','preto','branco')}[k]
+    c={'coleiro':('cinza','branco','sol','preto'),'femea':('marrom','creme','marrom','marrom'),'trinca':('oliva','creme','preto','branco'),'curio':('preto','castanho','preto','preto'),'bicudo':('preto','preto','creme','branco')}[k]
     p=dict(k=INK,D=R[c[0]][0],d=R[c[0]][1],m=R[c[0]][2],l=R[c[0]][3],b=R[c[1]][2],s=R[c[1]][1],o=R[c[2]][2],O=R[c[2]][1],x=R[c[3]][1] if k!='trinca' else R['branco'][2],w=(255,255,255))
     bico=("mkoo","mkOo") if not b else ("mkko","okkk")
     g=["........kkkk....","......kkllmmk...",".....kllmmkwk...",f".....klmmm{bico[0]}..".replace('k'+'o','ko'),f"...kkllmbb{bico[1]}..","..kllddmbxk.....",".kllddddbbk.....",".kmddDDbbbk.....","kddDDDbbsk......","kDDkkbbsk.......","kDk..kkk........",".k....k.k......."]
@@ -109,7 +109,9 @@ def lousa():
     for i,(w,c) in enumerate(((22,'sol'),(17,'cal'),(20,'cal'),(12,'cal'))):
         Y=12+i*6;pinta(b,ret(b,8,Y,3,3),R[c][2]);linha(b,[(14,Y+1),(14+w,Y+1)],R[c][2 if i else 3]);pinta(b,ret(b,40,Y,3,2),R[c][1])
     pinta(b,ret(b,4,37,42,3),R['madeira'][3]);pinta(b,ret(b,12,36,6,1),(255,255,255));borda(b);return b
-def fundo():
+def fundo(sitio=False):
+    global rng
+    rng=np.random.default_rng(7);terra=R['terra']
     b=tela(480,270);y,x=np.mgrid[:270,:480]
     ceu=H('3f86cf 5aa6de 84c6e8 b3e2ea dff5e6');q=np.clip(y/140*5+((x+y)%2)*.35-.2,0,4).astype(int);b[...,:3]=np.array(ceu)[q];b[...,3]=255
     def morro(p,c,luz):
@@ -124,11 +126,22 @@ def fundo():
     # cerca
     for X in range(0,480,11):forma(b,ret(b,X,146,3,18),'madeira',2)
     for Y in(150,157):pinta(b,ret(b,0,Y,480,2),R['madeira'][3]);linha(b,[(0,Y+1),(479,Y+1)],R['madeira'][1])
-    chao(b,162)
+    if sitio:R['terra']=H('24603a 3a8a3e 56a043 74b743 9fcf55')
+    chao(b,162);R['terra']=terra
+    if sitio:
+        # caminho de terra e açude
+        for k in range(162,270):
+            X=int(236+np.sin(k/17)*9);w=int(10+(k-162)*.34);linha(b,[(X-w,k),(X+w,k)],R['terra'][3 if (k//3)%4 else 2])
+        pinta(b,elip(b,40,164,60,9),R['agua'][1]);pinta(b,elip(b,40,163,56,7),R['agua'][2])
+        for X,Y in((10,161),(34,165),(58,162),(74,166)):linha(b,[(X,Y),(X+9,Y)],R['agua'][3])
+        for X in(-1,92,99):tufo(b,X+2,170,'mata')
     for i in range(75):tufo(b,rng.integers(0,480),163+rng.integers(0,3))
-    # estrada
+    if sitio:
+        # flores caídas do ipê e um morro com gado
+        for i in range(60):pt(b,R['sol'][2 if i%2 else 3],(rng.integers(360,470),rng.integers(182,196)))
+        for X,Y in((178,128),(192,131),(318,126),(330,129)):pinta(b,ret(b,X,Y,6,3),R['branco'][3]);pinta(b,ret(b,X+1,Y,2,2),R['preto'][1]);pinta(b,ret(b,X+6,Y-1,2,2),R['branco'][2]);pt(b,INK,(X,Y+3),(X+5,Y+3))
     # mangueira
-    forma(b,mask(b,[(404,110),(420,110),(424,176),(432,182),(396,182),(402,174)]),'madeira',7);sombra(b,412,184,54,8);cola(b,copa(124,88,'mata',16,11),350,38)
+    forma(b,mask(b,[(404,110),(420,110),(424,176),(432,182),(396,182),(402,174)]),'madeira',7);sombra(b,412,184,54,8);cola(b,copa(124,88,'mata',16,11) if not sitio else copa(124,88,'ipe',0,11),350,38)
     # as construções são desenhadas à parte, por nível: ver predios.py
     for q in((92,182,98,7),(192,183,26,5),(262,184,46,6),(336,184,34,6),(380,184,18,4),(324,239,36,5)):sombra(b,*q)
     sombra(b,412,218,54,7)

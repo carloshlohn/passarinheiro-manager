@@ -546,7 +546,7 @@ O motor roda igual em Node. As tabelas migram para Postgres. Uma liga entre amig
 2. Oficina de gaiolas, bicos, encomendas e reformas em 3 níveis que mudam o desenho do quintal. **Feita.**
 3. Licença, venda, leilão e funcionários. **Feita.**
 4. Roda clandestina e fiscalização. **Feita.**
-5. Curió, bicudo, sítio, Nacional e Campeões.
+5. Curió, bicudo, sítio, Nacional e Campeões. **Feita.**
 
 Como ficou a entrega 1: coleiro e trinca têm rodas e rankings separados, e o jogador leva uma ave de cada espécie por etapa. A etapa acontece mesmo sem o jogador. A divisão que ele não disputa é decidida pelo nível dos criadouros, com sorte. São 17 metas com prêmio. O patrocínio aparece entre agosto e novembro, em três marcas (reputação 4, 20 e 40; R$ 80, 200 e 380 por semana), cada uma com uma meta segura e uma ousada; não cumprir custa 3 de reputação. O save passou à versão 3 e converte as anteriores.
 
@@ -563,6 +563,10 @@ Medido em 25 carreiras automáticas de 12 anos com tudo ligado: nenhuma travou; 
 Como ficou a entrega 4, em relação à seção 4.12: vai uma ave por roda, não duas; prêmios de R$ 2.500, 1.500 e 800, com adversárias de média 42; o atravessador aparece em 40% dos convites. O filhote só fica sem anilha quando o limite da temporada acabou ou um dos pais não tem registro. Ave sem registro pode ser entregue ao centro de triagem, sem multa. Save na versão 6.
 
 Medido em 40 carreiras automáticas de 12 anos, honestas e aceitando todos os convites (cerca de 40 rodas, 4 batidas e 1,8 ave perdida por carreira): no fim do 2º ano, o clandestino está mais rico em 33% dos casos (a meta era 40%; o robô vai mesmo com ave fraca) e com média parecida, R$ 4.368 contra R$ 4.301. No 12º ano tem R$ 10,4 mil contra R$ 22,5 mil, e venceu etapa do Estadual em 3 carreiras contra 15. Nenhum robô foi campeão estadual em 12 anos, então a meta sobre o título não pôde ser medida.
+
+Como ficou a entrega 5: o sítio pede licença, reputação 30 e R$ 25.000, custa R$ 60 por semana, traz mais 12 gaiolas e abre curió e bicudo. As duas espécies são marcadas por segundos de canto, até 60 por minuto, e o placar mostra o tempo. Cada espécie tem três divisões, com troca de 4 criadouros entre vizinhas: Bairro (nível 35), Estadual (50, era 55) e Nacional (58, era 70), este com 50 criadouros, inscrição de R$ 250, viagem de R$ 600 e prêmios de R$ 8.000 a 1.000. O Torneio dos Campeões reúne, depois da última etapa, as 30 melhores aves do Nacional de cada espécie, com R$ 20.000, 10.000 e 5.000. A Copa do Sítio acontece uma vez por ano, em junho ou julho. O Mural da Fama guarda a história das aves. Save na versão 7.
+
+Medido em 24 carreiras automáticas de 20 anos: nenhuma travou. Medianas: Estadual no 6º ano, sítio no 7º, Nacional no 11º, campeão estadual no 13º (16 de 24), primeira vitória no Nacional no 13º (16 de 24) e campeão nacional no 15º (3 de 24). Nenhuma venceu o Torneio dos Campeões; com ave de nível 75, a chance medida é de 6 em 25. Pendência: depois do 12º ano o dinheiro volta a acumular, até cerca de R$ 120 mil no 20º.
 
 Cada fase termina com algo que se pode jogar ou medir.
 

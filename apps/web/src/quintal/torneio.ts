@@ -4,7 +4,7 @@ import {
 import { narrar, type Fala } from '../narracao/narrar.ts'
 import { abs, type Ave } from './aves.ts'
 import type { Estado } from './estado.ts'
-import { EU, rivaisDaEtapa, type Inscrita } from './liga.ts'
+import { EU, rivaisDaEtapa, rivaisDosCampeoes, type Inscrita } from './liga.ts'
 
 export interface Prova {
   titulo: string
@@ -15,15 +15,16 @@ export interface Prova {
   falas: Fala[]
 }
 
-export function montarTorneio(ave: Ave, estado: Estado) {
+/** Com `campeoes`, a roda reúne as 30 melhores aves do Nacional. */
+export function montarTorneio(ave: Ave, estado: Estado, campeoes = false) {
   if (!ave.atributos) throw new Error(`${ave.nome} não compete`)
   const { especie } = ave
-  const semente = `${estado.semente}/${abs(estado)}/${especie}`
+  const semente = `${estado.semente}/${abs(estado)}/${especie}${campeoes ? '/campeoes' : ''}`
   const eu: Concorrente = {
     id: ave.id, nome: ave.nome, criador: { nome: 'Criadouro do Avô', distanciaKm: 30, idade: 35 },
-    atributos: ave.atributos, estados: ave.estados, canto: ave.canto,
+    atributos: ave.atributos, estados: campeoes ? { ...ave.estados, energia: Math.min(100, ave.estados.energia + 20) } : ave.estados, canto: ave.canto,
   }
-  const inscritas: Inscrita[] = [{ concorrente: eu, dono: EU }, ...rivaisDaEtapa(estado, especie)]
+  const inscritas: Inscrita[] = [{ concorrente: eu, dono: EU }, ...(campeoes ? rivaisDosCampeoes : rivaisDaEtapa)(estado, especie)]
   const entrada: Entrada = { especie, semente, inscritos: inscritas.map((i) => i.concorrente) }
   const nomes = new Map(entrada.inscritos.map((a) => [a.id, a.nome]))
   const criadouros = new Map(entrada.inscritos.map((a) => [a.id, a.criador.nome]))
@@ -31,7 +32,7 @@ export function montarTorneio(ave: Ave, estado: Estado) {
     titulo,
     minutos: resultado.desempenhos[0]?.porMinuto.length ?? 0,
     resultado,
-    falas: narrar({ ...resultado, nomes, minhas: new Set([ave.id]), semente: `${semente}/${titulo}` }),
+    falas: narrar({ ...resultado, especie, nomes, minhas: new Set([ave.id]), semente: `${semente}/${titulo}` }),
   })
   const c = simularClassificatoria(entrada)
   return {

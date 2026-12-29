@@ -2,7 +2,7 @@ from px import *
 def ave(k,bico=0):
     """72x60, olhando para a direita, sem poleiro"""
     im=tela(72,60)
-    C={'coleiro':('cinza','branco','cinza','sol'),'femea':('marrom','creme','marrom','marrom'),'trinca':('oliva','creme','cinza','preto')}[k]
+    C={'coleiro':('cinza','branco','cinza','sol'),'femea':('marrom','creme','marrom','marrom'),'trinca':('oliva','creme','cinza','preto'),'curio':('preto','castanho','preto','preto'),'bicudo':('preto','preto','preto','creme')}[k]
     cost,bar,cab,bic=C
     f=lambda p,r,rel=6,l=0:forma(im,mask(im,spline(p)),r,rel,l)
     forma(im,mask(im,[(21,38),(3,52),(5,57),(11,57),(29,46)]),cost,3,-1)
@@ -30,11 +30,19 @@ def ave(k,bico=0):
     am=mask(im,spline(a));pinta(im,binary_dilation(am)&~am&(im[...,3]>0)&(np.mgrid[:60,:72][0]>24),R[cost][0])
     for q in ([(20,36),(31,31),(40,30)],[(17,40),(29,37),(39,34)],[(13,44),(25,42),(34,39)]):linha(im,spline(q,False),R[cost][0])
     for q in ([(21,34),(31,29),(39,28)],[(19,38),(29,35),(37,32)]):linha(im,spline(q,False),R[cost][3])
+    if k in('curio','bicudo'):
+        # espelho branco da asa
+        forma(im,mask(im,spline([(23,33),(30,30),(32,34),(25,37)])),'branco',3)
     # bico
     if bico:
         forma(im,mask(im,[(60,12),(66,8),(71,8),(70,12),(62,17)]),bic,3,0);forma(im,mask(im,[(60,18),(68,22),(67,25),(62,24),(58,21)]),bic,3,-1);pinta(im,mask(im,[(61,17),(66,15),(66,20),(61,19)]),R['vinho'][1])
     else:
         forma(im,mask(im,[(60,11),(65,12),(70,17),(71,20),(61,20)]),bic,3,0);forma(im,mask(im,[(60,20),(70,20),(66,24),(61,24)]),bic,3,-1);linha(im,[(61,19),(69,19)],R[bic][0])
+    if k=='bicudo':
+        # o bico grosso que dá nome a ele
+        forma(im,mask(im,spline([(58,9),(65,9),(71,16),(70,21),(64,26),(58,25)])),'creme',5,1);linha(im,[(60,19),(70,18)],R['creme'][0])
+        if bico:pinta(im,mask(im,[(62,18),(71,14),(71,22),(62,20)]),R['vinho'][1])
+    if k in('curio','bicudo'):pinta(im,elip(im,56,14.5,3.4,3.4),R['cinza'][1])
     pinta(im,elip(im,56,14.5,2.6,2.6),INK);pt(im,(255,255,255),(56,12),(55,12),(56,13));pt(im,R[cab][3],(53,17),(54,18))
     borda(im);linha(im,[(36,53),(35,59)],INK,2);linha(im,[(44,52),(44,59)],INK,2);pt(im,R['madeira'][3],(36,55),(35,57),(44,55),(44,57))
     return im

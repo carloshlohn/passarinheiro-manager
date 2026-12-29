@@ -8,6 +8,7 @@ import {
 import type { EventoClandestino } from './clandestina.ts'
 import { mudarAve, type Estado } from './estado.ts'
 import { licenciado, type EventoDoNegocio } from './negocio.ts'
+import type { EventoDoSitio } from './sitio.ts'
 import type { EventoDaOficina } from './oficina.ts'
 import type { FimDeTemporada } from './liga.ts'
 
@@ -28,6 +29,7 @@ export type Evento =
   | EventoDaOficina
   | EventoDoNegocio
   | EventoClandestino
+  | EventoDoSitio
   | { tipo: 'ano' }
   | { tipo: 'temporada'; fim: FimDeTemporada }
   | { tipo: 'proposta'; marca: string }
@@ -47,7 +49,7 @@ const FIM = 8
 /** Filhotes registrados por temporada: o amador para em 10, a licença abre até 35. */
 export const limiteDeFilhotes = (e: Estado) => (licenciado(e) ? 35 : 10)
 export const CUSTO_ANILHA = 20
-const REVELA = { coleiro: 28, trinca: ADULTA }
+const REVELA = { coleiro: 28, trinca: ADULTA, curio: 30, bicudo: 32 }
 const NINHADAS_POR_FEMEA = 2
 
 export const ninhadasAtivas = (e: Estado) => e.ninhadas.filter((n) => abs(e) - n.inicio < FIM)

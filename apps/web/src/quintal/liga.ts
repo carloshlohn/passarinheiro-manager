@@ -1,22 +1,27 @@
 import {
-  criarSorteio, simularClassificatoria, simularFinal, type Concorrente, type Especie, type LinhaApuracao,
+  criarSorteio, simularClassificatoria, simularFinal, type Concorrente, type Especie, type LinhaApuracao, type Sorteio,
 } from '@passarinheiro/motor'
 import { AVES, CRIADOUROS, ROMANOS } from '../rivais/aves-ficticias.ts'
-import { CAMPOS, abs, type Atributos } from './aves.ts'
+import { CAMPOS, abs, type Atributos, type Ave } from './aves.ts'
 import type { Estado } from './estado.ts'
 
-export type Divisao = 'bairro' | 'estadual'
+export type Divisao = 'bairro' | 'estadual' | 'nacional'
+/** Da base para o topo. */
+export const ORDEM: readonly Divisao[] = ['bairro', 'estadual', 'nacional']
 export const EU = 'eu'
-export const ESPECIES_DA_LIGA: readonly Especie[] = ['coleiro', 'trinca']
+const TODAS: readonly Especie[] = ['coleiro', 'trinca', 'curio', 'bicudo']
+/** Curió e bicudo só entram na vida do jogador depois do sítio. */
+export const especiesAbertas = (e: Pick<Estado, 'sitio'>) => (e.sitio ? TODAS : TODAS.slice(0, 2))
 
 export const DIVISOES: Record<Divisao, {
   nome: string; nivel: number; criadouros: number; inscricao: number; viagem: number; premios: number[]; fama: number
 }> = {
   bairro: { nome: 'Torneio de Bairro', nivel: 35, criadouros: 30, inscricao: 50, viagem: 0, premios: [600, 350, 200, 120, 80], fama: 1 },
-  estadual: { nome: 'Estadual', nivel: 55, criadouros: 40, inscricao: 120, viagem: 250, premios: [3000, 1800, 1000, 600, 400], fama: 2 },
+  estadual: { nome: 'Estadual', nivel: 50, criadouros: 40, inscricao: 120, viagem: 250, premios: [3000, 1800, 1000, 600, 400], fama: 2 },
+  nacional: { nome: 'Nacional', nivel: 58, criadouros: 50, inscricao: 250, viagem: 600, premios: [8000, 5000, 3000, 1800, 1000], fama: 3 },
 }
 export const custoDaEtapa = (d: Divisao) => DIVISOES[d].inscricao + DIVISOES[d].viagem
-/** Quantos criadouros sobem do Bairro e descem do Estadual por temporada. */
+/** Quantos criadouros trocam de lugar entre duas divisões vizinhas por temporada. */
 export const TROCAM = 4
 const ETAPAS_PARA_TITULO = 7
 
@@ -55,12 +60,14 @@ export interface Titulo {
   ano: number
   especie: Especie
   divisao: Divisao
-  tipo: 'criadouro' | 'ave'
+  tipo: 'criadouro' | 'ave' | 'campeoes'
   nome: string
 }
 export const tabelaVazia = (): Record<Especie, Tabela> => ({
   coleiro: { criadores: {}, aves: {} },
   trinca: { criadores: {}, aves: {} },
+  curio: { criadores: {}, aves: {} },
+  bicudo: { criadores: {}, aves: {} },
 })
 
 const CIDADES = `Pedra Branca|Vila Nova|Rio Manso|Santa Aurora|Serrinha|Campo Belo do Sul|Ipê Amarelo|Porto Velho do Rio
@@ -97,19 +104,19 @@ function semRepetir(rivais: Rival[]): Rival[] {
 }
 
 export function novaLiga(semente: string): Rival[] {
-  const rivais = ESPECIES_DA_LIGA.flatMap((especie) => {
+  const rivais = TODAS.flatMap((especie) => {
     const s = criarSorteio(semente, 'liga', especie)
     const nomes = s.embaralhar([...CRIADOUROS.filter(temLugar), ...LUGARES.flatMap((l) => CRIADOUROS.filter((c) => !temLugar(c)).map((c) => `${l} ${c}`))])
-    return (['bairro', 'estadual'] as const).flatMap((divisao) => {
+    return ORDEM.flatMap((divisao) => {
       const { criadouros, nivel } = DIVISOES[divisao]
       // No Bairro, uma vaga é do jogador.
       return Array.from({ length: criadouros - (divisao === 'bairro' ? 1 : 0) }, (_, i): Rival => {
-        const nestor = divisao === 'bairro' && i === 0
+        const nestor = divisao === 'bairro' && i === 0 && (especie === 'coleiro' || especie === 'trinca')
         const base = {
           id: nestor ? `nestor-${especie}` : `${especie}-${divisao}-${i}`,
           nome: nestor ? 'Nestor Bico de Ouro' : nomes.pop()!,
           cidade: nestor ? 'Rua de baixo' : CIDADES[s.inteiro(CIDADES.length)]!,
-          km: nestor ? 2 : 5 + s.inteiro(divisao === 'bairro' ? 60 : 400),
+          km: nestor ? 2 : 5 + s.inteiro(divisao === 'bairro' ? 60 : divisao === 'estadual' ? 400 : 2500),
           idade: nestor ? 47 : 22 + s.inteiro(55),
           especie,
           divisao,
@@ -133,7 +140,22 @@ export interface Inscrita {
   concorrente: Concorrente
   dono: string
 }
-/** Quem comparece à etapa desta semana, com o preparo do dia. */
+/** Uma ave rival com o preparo do dia. */
+function preparar(s: Sorteio, r: Rival, a: AveRival, meus: ReadonlySet<string>): Inscrita {
+  const estados = {
+    forma: limitar(s.normal(70, 12), 20, 100), energia: limitar(s.normal(85, 8), 40, 100), fogo: limitar(s.normal(70, 10), 20, 100),
+  }
+  const canto = limitar(s.normal(60, 10), 20, 95)
+  const atributos = Object.fromEntries(CAMPOS.map((c, i) => [c, a.valores[i]!])) as Atributos
+  return {
+    dono: r.id,
+    concorrente: {
+      id: a.id, nome: meus.has(a.nome) ? `${a.nome} do ${r.cidade}` : a.nome,
+      criador: { nome: r.nome, distanciaKm: r.km, idade: r.idade }, atributos, estados, canto,
+    },
+  }
+}
+/** Quem comparece à etapa desta semana. */
 export function rivaisDaEtapa(e: Estado, especie: Especie): Inscrita[] {
   const s = criarSorteio(e.semente, 'etapa', abs(e), especie)
   const meus = new Set(e.aves.map((a) => a.nome))
@@ -141,22 +163,39 @@ export function rivaisDaEtapa(e: Estado, especie: Especie): Inscrita[] {
     .filter((r) => r.especie === especie && r.divisao === e.divisao[especie])
     .flatMap((r) => {
       const falta = s.uniforme() >= 0.9 && !r.id.startsWith('nestor')
-      return r.aves.flatMap((a) => {
-        const estados = {
-          forma: limitar(s.normal(70, 12), 20, 100), energia: limitar(s.normal(85, 8), 40, 100), fogo: limitar(s.normal(70, 10), 20, 100),
-        }
-        const canto = limitar(s.normal(60, 10), 20, 95)
-        if (falta) return []
-        const atributos = Object.fromEntries(CAMPOS.map((c, i) => [c, a.valores[i]!])) as Atributos
-        return [{
-          dono: r.id,
-          concorrente: {
-            id: a.id, nome: meus.has(a.nome) ? `${a.nome} do ${r.cidade}` : a.nome,
-            criador: { nome: r.nome, distanciaKm: r.km, idade: r.idade }, atributos, estados, canto,
-          },
-        }]
-      })
+      const aves = r.aves.map((a) => preparar(s, r, a, meus))
+      return falta ? [] : aves
     })
+}
+
+/* ---------- Torneio dos Campeões ---------- */
+const VAGAS_DOS_CAMPEOES = 30
+export const PREMIOS_DOS_CAMPEOES = [20000, 10000, 5000]
+const classificadas = (e: Estado, especie: Especie) => rankingDasAves(e, especie).slice(0, VAGAS_DOS_CAMPEOES)
+const chaveDosCampeoes = (e: Estado, especie: Especie) => `${e.ano}:${especie}`
+/** Aves do jogador entre as 30 melhores do Nacional, depois da última etapa do ano. */
+export const minhasNosCampeoes = (e: Estado): Ave[] =>
+  e.semana !== 48 ? [] : especiesAbertas(e).flatMap((especie) => {
+    if (e.divisao[especie] !== 'nacional' || e.disputadas[especie] !== abs(e) || e.campeoes.includes(chaveDosCampeoes(e, especie))) return []
+    const ids = new Set(classificadas(e, especie).filter((a) => a.pontos > 0).map((a) => a.id))
+    return e.aves.filter((a) => ids.has(a.id) && !a.semRegistro).slice(0, 1)
+  })
+export function rivaisDosCampeoes(e: Estado, especie: Especie): Inscrita[] {
+  const s = criarSorteio(e.semente, 'campeoes', e.ano, especie)
+  const meus = new Set(e.aves.map((a) => a.nome))
+  const ids = new Set(classificadas(e, especie).map((a) => a.id))
+  return e.rivais.filter((r) => r.especie === especie).flatMap((r) => r.aves.filter((a) => ids.has(a.id)).map((a) => preparar(s, r, a, meus)))
+}
+export function fecharCampeoes(e: Estado, ave: Ave, posicao: number | null): Estado {
+  const { especie } = ave
+  const venceu = posicao === 1
+  return {
+    ...e,
+    campeoes: [...e.campeoes, chaveDosCampeoes(e, especie)],
+    dinheiro: e.dinheiro + (posicao ? (PREMIOS_DOS_CAMPEOES[posicao - 1] ?? 0) : 0),
+    reputacao: Math.min(100, e.reputacao + (venceu ? 15 : posicao && posicao <= 3 ? 8 : 3)),
+    titulos: venceu ? [...e.titulos, { ano: e.ano, especie, divisao: 'nacional', tipo: 'campeoes', nome: ave.nome }] : e.titulos,
+  }
 }
 
 /** Soma uma etapa à tabela da espécie e marca a semana como disputada. */
@@ -227,26 +266,28 @@ export function fecharLiga(e: Estado): { estado: Estado; fins: FimDeTemporada[] 
   const proximoAno = e.ano + 1
   let rivais = e.rivais
 
-  for (const especie of ESPECIES_DA_LIGA) {
+  for (const especie of especiesAbertas(e)) {
     const minha = e.divisao[especie]
-    const outra: Divisao = minha === 'bairro' ? 'estadual' : 'bairro'
     const s = criarSorteio(e.semente, 'virada', e.ano, especie)
     const tabela = ranking(e, especie)
-    // A divisão que o jogador não vê é decidida pelo nível, com um pouco de sorte.
-    const deFora = rivais
-      .filter((r) => r.especie === especie && r.divisao === outra)
-      .map((r) => ({ id: r.id, valor: r.nivel + s.normal(0, 6) }))
-      .sort((a, b) => b.valor - a.valor)
-      .map((r) => r.id)
-    const ordem: Record<Divisao, string[]> = {
-      bairro: minha === 'bairro' ? tabela.map((l) => l.id) : deFora,
-      estadual: minha === 'estadual' ? tabela.map((l) => l.id) : deFora,
+    // As divisões que o jogador não vê são decididas pelo nível, com um pouco de sorte.
+    const ordem = ORDEM.map((d) =>
+      d === minha
+        ? tabela.map((l) => l.id)
+        : rivais
+            .filter((r) => r.especie === especie && r.divisao === d)
+            .map((r) => ({ id: r.id, valor: r.nivel + s.normal(0, 6) }))
+            .sort((a, b) => b.valor - a.valor)
+            .map((r) => r.id),
+    )
+    const muda = new Map<string, Divisao>()
+    for (let i = 0; i + 1 < ORDEM.length; i++) {
+      for (const id of ordem[i]!.slice(0, TROCAM)) muda.set(id, ORDEM[i + 1]!)
+      for (const id of ordem[i + 1]!.slice(-TROCAM)) muda.set(id, ORDEM[i]!)
     }
-    const sobem = new Set(ordem.bairro.slice(0, TROCAM))
-    const descem = new Set(ordem.estadual.slice(-TROCAM))
     rivais = rivais.map((r) => {
       if (r.especie !== especie) return r
-      const nova: Divisao = sobem.has(r.id) ? 'estadual' : descem.has(r.id) ? 'bairro' : r.divisao
+      const nova = muda.get(r.id) ?? r.divisao
       const alvo = DIVISOES[nova].nivel
       const passo = nova === r.divisao ? s.normal(0, 1.5) : Math.sign(alvo - r.nivel) * Math.min(10, Math.abs(alvo - r.nivel))
       // O Nestor não se acomoda: melhora um pouco todo ano.
@@ -266,8 +307,9 @@ export function fecharLiga(e: Estado): { estado: Estado; fins: FimDeTemporada[] 
     const eu = tabela.find((l) => l.id === EU)!
     const disputei = eu.pontos > 0
     if (!disputei && minha === 'bairro') continue
-    const destino = minha === 'bairro' ? (sobem.has(EU) ? 'sobe' : 'fica') : descem.has(EU) ? 'desce' : 'fica'
-    if (destino !== 'fica') divisao[especie] = outra
+    const nova = muda.get(EU) ?? minha
+    const destino = nova === minha ? 'fica' : ORDEM.indexOf(nova) > ORDEM.indexOf(minha) ? 'sobe' : 'desce'
+    divisao[especie] = nova
     const titulos: Titulo[] = []
     if (disputei && eu.posicao === 1) titulos.push({ ano: e.ano, especie, divisao: minha, tipo: 'criadouro', nome: eu.nome })
     const ave = rankingDasAves(e, especie).find((a) => a.etapas >= ETAPAS_PARA_TITULO)
@@ -290,4 +332,10 @@ export function fecharLiga(e: Estado): { estado: Estado; fins: FimDeTemporada[] 
 function semRepetirMenosNestor(rivais: Rival[]): Rival[] {
   const nestor = new Map(rivais.filter((r) => r.id.startsWith('nestor')).map((r) => [r.id, r]))
   return semRepetir(rivais).map((r) => nestor.get(r.id) ?? r)
+}
+
+/** Completa a liga de um save antigo com as divisões e espécies que ainda não existiam. */
+export function completarLiga(semente: string, tem: Rival[]): Rival[] {
+  const ja = new Set(tem.map((r) => r.id))
+  return [...tem, ...novaLiga(semente).filter((r) => !ja.has(r.id) && (r.divisao === 'nacional' || r.especie === 'curio' || r.especie === 'bicudo'))]
 }

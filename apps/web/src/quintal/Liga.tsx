@@ -2,11 +2,12 @@ import type { Especie } from '@passarinheiro/motor'
 import { useState } from 'react'
 import { ESPECIES } from './aves.ts'
 import { reais, type Estado } from './estado.ts'
-import { DIVISOES, ESPECIES_DA_LIGA, EU, TROCAM, minhaPosicao, ranking, rankingDasAves } from './liga.ts'
+import { DIVISOES, EU, ORDEM, TROCAM, especiesAbertas, minhaPosicao, ranking, rankingDasAves, type Divisao } from './liga.ts'
 import { METAS, proximasMetas } from './metas.ts'
 import { textoDaMeta } from './patrocinio.ts'
 import { Icone } from './pecas.tsx'
 
+const NOME: Record<Divisao, string> = { bairro: 'Bairro', estadual: 'Estadual', nacional: 'Nacional' }
 const temPontos = (e: Estado, s: Especie) => Object.keys(e.tabela[s].criadores).length > 0
 /** Lugar no ranking, ou a divisão quando a temporada ainda não começou. */
 export const lugarNoRanking = (e: Estado, s: Especie) => (temPontos(e, s) ? `${minhaPosicao(e, s)}°` : '-')
@@ -17,7 +18,7 @@ export function Resumo({ estado, aoVerRanking, aoVerMetas }: { estado: Estado; a
     <div className="resumo">
       <button type="button" onClick={aoVerRanking}>
         <Icone nome="trofeu" />
-        <span>Ranking<small>{ESPECIES_DA_LIGA.map((s) => `${ESPECIES[s]} ${lugarNoRanking(estado, s)}`).join(', ')}</small></span>
+        <span>Ranking<small>{especiesAbertas(estado).map((s) => `${ESPECIES[s]} ${lugarNoRanking(estado, s)}`).join(', ')}</small></span>
       </button>
       {meta && (
         <button type="button" onClick={aoVerMetas}>
@@ -30,23 +31,27 @@ export function Resumo({ estado, aoVerRanking, aoVerMetas }: { estado: Estado; a
 }
 
 export function Ranking({ estado }: { estado: Estado }) {
-  const [especie, setEspecie] = useState<Especie>(estado.divisao.trinca === 'estadual' && estado.divisao.coleiro === 'bairro' ? 'trinca' : 'coleiro')
+  const [especie, setEspecie] = useState<Especie>(() => [...especiesAbertas(estado)].sort((a, b) => ORDEM.indexOf(estado.divisao[b]) - ORDEM.indexOf(estado.divisao[a]))[0]!)
+  const [mural, setMural] = useState(false)
   const divisao = estado.divisao[especie]
   const linhas = ranking(estado, especie)
   const aves = rankingDasAves(estado, especie).slice(0, 10)
   const donos = new Map(linhas.map((l) => [l.id, l.nome]))
-  const bairro = divisao === 'bairro'
+  const acima = ORDEM[ORDEM.indexOf(divisao) + 1]
+  const abaixo = ORDEM[ORDEM.indexOf(divisao) - 1]
   const comecou = temPontos(estado, especie)
-  const zona = (p: number) => (!comecou ? '' : bairro ? (p <= TROCAM ? 'sobe' : '') : p > linhas.length - TROCAM ? 'desce' : '')
+  const zona = (p: number) => (!comecou ? '' : acima && p <= TROCAM ? 'sobe' : abaixo && p > linhas.length - TROCAM ? 'desce' : '')
   return (
     <>
       <div className="fichas">
-        {ESPECIES_DA_LIGA.map((s) => (
-          <button key={s} type="button" aria-pressed={s === especie} onClick={() => setEspecie(s)}>{ESPECIES[s]}</button>
+        {especiesAbertas(estado).map((s) => (
+          <button key={s} type="button" aria-pressed={!mural && s === especie} onClick={() => { setEspecie(s); setMural(false) }}>{ESPECIES[s]}</button>
         ))}
+        <button type="button" aria-pressed={mural} onClick={() => setMural(true)}>Mural da Fama</button>
       </div>
+      {mural ? <Mural estado={estado} /> : <>
       <p>
-        {DIVISOES[divisao].nome}. {bairro ? `Os ${TROCAM} primeiros criadouros sobem para o Estadual.` : `Os ${TROCAM} últimos criadouros caem para o Bairro.`}{' '}
+        {DIVISOES[divisao].nome}. {acima && `Os ${TROCAM} primeiros sobem para o ${NOME[acima]}. `}{abaixo && `Os ${TROCAM} últimos caem para o ${NOME[abaixo]}. `}{!acima && 'As 30 melhores aves do ano vão ao Torneio dos Campeões.'}{' '}
         {!comecou && 'A temporada começa em agosto, com todos em zero.'}
       </p>
       <div className="ficha">
@@ -80,22 +85,77 @@ export function Ranking({ estado }: { estado: Estado }) {
             <p>Nenhuma ave pontuou ainda.</p>
           )}
           <small>Para ser a ave do ano, é preciso disputar 7 das 12 etapas.</small>
-          <h3>Suas taças</h3>
-          {estado.titulos.length ? (
-            <ul className="tacas">
-              {estado.titulos.map((t) => (
-                <li key={`${t.ano}${t.especie}${t.tipo}`}>
-                  <Icone nome="trofeu" />
-                  <span>{t.tipo === 'ave' ? `${t.nome}, ave do ano` : 'Criadouro campeão'}<small>{DIVISOES[t.divisao].nome} de {ESPECIES[t.especie]}, ano {t.ano}</small></span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p>A primeira taça vai ficar ao pé da lousa, no quintal.</p>
-          )}
         </div>
       </div>
+      </>}
     </>
+  )
+}
+
+const TITULO = { ave: 'ave do ano', criadouro: 'Criadouro campeão', campeoes: 'vencedor dos Campeões' }
+function Mural({ estado }: { estado: Estado }) {
+  const { resultados: r } = estado
+  const vitorias = r.filter((x) => x.posicao === 1)
+  const nomes = new Map([...estado.arquivo, ...estado.aves].map((a) => [a.id, a]))
+  const fama = Object.values(
+    r.reduce<Record<string, { id: string; nome: string; especie: Especie; pontos: number; vitorias: number; etapas: number }>>((t, x) => {
+      const a = (t[x.aveId] ??= { id: x.aveId, nome: x.ave, especie: x.especie, pontos: 0, vitorias: 0, etapas: 0 })
+      a.pontos += x.pontos * DIVISOES[x.divisao].fama
+      a.etapas++
+      if (x.posicao === 1) a.vitorias++
+      return t
+    }, {}),
+  ).sort((a, b) => b.pontos - a.pontos).slice(0, 10)
+  return (
+    <div className="ficha">
+      <div className="lado">
+        <h3>Sua história</h3>
+        <table>
+          <tbody>
+            <tr><td>Temporadas</td><td>{estado.ano}</td></tr>
+            <tr><td>Etapas disputadas</td><td>{r.length}</td></tr>
+            <tr><td>Vitórias</td><td>{vitorias.length}</td></tr>
+            <tr><td>Pódios</td><td>{r.filter((x) => x.posicao && x.posicao <= 3).length}</td></tr>
+            <tr><td>Aves nascidas aqui</td><td>{[...nomes.values()].filter((a) => a.paiId).length}</td></tr>
+            <tr><td>Taças</td><td>{estado.titulos.length}</td></tr>
+          </tbody>
+        </table>
+        <h3>Suas taças</h3>
+        {estado.titulos.length ? (
+          <ul className="tacas">
+            {estado.titulos.map((t) => (
+              <li key={`${t.ano}${t.especie}${t.tipo}`}>
+                <Icone nome="trofeu" />
+                <span>{t.tipo === 'criadouro' ? TITULO.criadouro : `${t.nome}, ${TITULO[t.tipo]}`}<small>{t.tipo === 'campeoes' ? 'Torneio dos Campeões' : DIVISOES[t.divisao].nome} de {ESPECIES[t.especie]}, ano {t.ano}</small></span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>A primeira taça vai ficar ao pé da lousa, no quintal.</p>
+        )}
+      </div>
+      <div className="lado">
+        <h3>Aves da casa</h3>
+        {fama.length ? (
+          <table>
+            <tbody>
+              {fama.map((a, i) => {
+                const destino = estado.arquivo.find((x) => x.id === a.id)?.destino
+                return (
+                  <tr key={a.id}>
+                    <td>{i + 1}° {a.nome}<small>{ESPECIES[a.especie]}{destino ? `, ${destino}` : ', no quintal'}</small></td>
+                    <td>{a.pontos}<small>{a.vitorias === 1 ? '1 vitória' : `${a.vitorias} vitórias`}</small></td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        ) : (
+          <p>Quem brilhar na roda ganha lugar aqui para sempre, mesmo depois de se aposentar.</p>
+        )}
+        <small>Pontos no Estadual valem o dobro, e no Nacional, o triplo.</small>
+      </div>
+    </div>
   )
 }
 

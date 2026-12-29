@@ -39,7 +39,7 @@ export const METAS: readonly Meta[] = [
       return r.findIndex((l) => l.id === EU) < r.findIndex((l) => l.id === nestor.id)
     }),
   },
-  { id: 'estadual', texto: 'Suba para o Estadual', premio: 1000, feita: (e) => Object.values(e.divisao).includes('estadual') || e.resultados.some((r) => r.divisao === 'estadual') },
+  { id: 'estadual', texto: 'Suba para o Estadual', premio: 1000, feita: (e) => Object.values(e.divisao).some((d) => d !== 'bairro') || e.resultados.some((r) => r.divisao !== 'bairro') },
   { id: 'cria-podio', texto: 'Faça pódio com uma ave nascida no quintal', premio: 1000, feita: (e) => algum(e, (r) => ate(3)(r) && cria(e, r.aveId)) },
   { id: 'bairro', texto: 'Seja campeão do Bairro', premio: 1200, feita: (e) => e.titulos.some((t) => t.tipo === 'criadouro') },
   {
@@ -53,10 +53,18 @@ export const METAS: readonly Meta[] = [
   { id: 'equipe', texto: 'Tenha 3 pessoas trabalhando com você', premio: 1000, feita: (e) => e.equipe.length >= 3 },
   { id: 'reforma-3', texto: 'Leve uma construção ao nível 3', premio: 1500, feita: (e) => Object.values(e.obras).some((o) => o.nivel === 3) },
   { id: 'estadual-vitoria', texto: 'Vença uma etapa do Estadual', premio: 2500, feita: (e) => algum(e, (r) => ate(1)(r) && r.divisao === 'estadual') },
-  { id: 'dois', texto: 'Tenha coleiro e trinca no Estadual ao mesmo tempo', premio: 2500, feita: (e) => Object.values(e.divisao).every((d) => d === 'estadual') },
+  { id: 'dois', texto: 'Tenha coleiro e trinca no Estadual ao mesmo tempo', premio: 2500, feita: (e) => e.divisao.coleiro !== 'bairro' && e.divisao.trinca !== 'bairro' },
   { id: 'quintal', texto: 'Leve todas as construções ao nível 2', premio: 4000, feita: (e) => Object.values(e.obras).every((o) => o.nivel >= 2) },
   { id: 'vendas-30', texto: 'Venda 30 aves da sua criação', premio: 5000, feita: (e) => e.vendas >= 30 },
   { id: 'campeao', texto: 'Seja campeão estadual', premio: 6000, feita: (e) => e.titulos.some((t) => t.tipo === 'criadouro' && t.divisao === 'estadual') },
+  { id: 'sitio', texto: 'Compre o sítio', premio: 5000, feita: (e) => e.sitio },
+  { id: 'copa', texto: 'Organize a Copa do Sítio', premio: 2000, feita: (e) => e.copas > 0 },
+  { id: 'tempo', texto: 'Faça pódio com um curió ou um bicudo', premio: 3000, feita: (e) => algum(e, (r) => ate(3)(r) && (r.especie === 'curio' || r.especie === 'bicudo')) },
+  { id: 'nacional', texto: 'Suba para o Nacional', premio: 6000, feita: (e) => Object.values(e.divisao).includes('nacional') || e.resultados.some((r) => r.divisao === 'nacional') },
+  { id: 'nacional-vitoria', texto: 'Vença uma etapa do Nacional', premio: 8000, feita: (e) => algum(e, (r) => ate(1)(r) && r.divisao === 'nacional') },
+  { id: 'nacional-campeao', texto: 'Seja campeão nacional', premio: 15000, feita: (e) => e.titulos.some((t) => t.tipo === 'criadouro' && t.divisao === 'nacional') },
+  { id: 'campeoes', texto: 'Vença o Torneio dos Campeões', premio: 25000, feita: (e) => e.titulos.some((t) => t.tipo === 'campeoes') },
+  { id: 'quatro', texto: 'Tenha as quatro espécies no Nacional', premio: 30000, feita: (e) => Object.values(e.divisao).every((d) => d === 'nacional') },
 ]
 
 export function cumprirMetas(e: Estado): { estado: Estado; novas: Meta[] } {

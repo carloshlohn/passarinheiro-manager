@@ -1,7 +1,8 @@
-import { criarSorteio, type Especie } from '@passarinheiro/motor'
+import { criarSorteio } from '@passarinheiro/motor'
 import { CAMPOS, DESMAME, abs, deFora, faixa, idade, noQuintal, precoPorGeral, type Atributos, type Ave } from './aves.ts'
 import { criando } from './cruza.ts'
 import { AUGE, reais, tirarDoQuintal, vagas, type Estado } from './estado.ts'
+import { especiesAbertas } from './liga.ts'
 import { nivelDaMao } from './oficina.ts'
 
 export type EventoDoNegocio =
@@ -133,7 +134,8 @@ export function lotes(e: Estado): Lote[] {
   return [0, 1, 2]
     .map((i): Lote => {
       const s = criarSorteio(e.semente, 'leilao', abs(e), i)
-      const especie: Especie = s.uniforme() < 0.5 ? 'coleiro' : 'trinca'
+      const abertas = especiesAbertas(e)
+      const especie = abertas[s.inteiro(abertas.length)]!
       const sexo = s.uniforme() < 0.5 ? 'macho' : 'femea'
       const potencial = {} as Atributos
       const atributos = {} as Atributos

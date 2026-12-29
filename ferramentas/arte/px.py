@@ -8,7 +8,7 @@ R=dict(
  mata=H('12352f 1d5a3c 3a8a3e 74b743 b9dc5a'), terra=H('6b3a2e 9a5636 c07a46 dba162 f0c684'), madeira=H('3d2226 653a2b 915a34 c08747 e3b566'),
  metal=H('39435a 6b7a92 a7b6c4 e2edf0'), sol=H('9a5a12 d98f1c ffc93c fff09a'), oliva=H('2c3a24 4c6129 768c36 a5b653'),
  cinza=H('2b2f42 485066 6d798d a0acb8'), branco=H('8f97b0 c9cddb f2f1ec ffffff'), preto=H('120f1c 221e30 38344a 5a566e'),
- marrom=H('4a2f22 77502f a57a42 cfa562'), creme=H('a5824e d0b173 ecd9a4 fbf3cf'), caramelo=H('6d3518 a85a22 d6863a f0b469'),
+ marrom=H('4a2f22 77502f a57a42 cfa562'), creme=H('a5824e d0b173 ecd9a4 fbf3cf'), ipe=H('5a3a10 b06a14 e8a81c ffd23c fff08a'), castanho=H('3f1a14 6b2c1c 96452a bd6a3c'), caramelo=H('6d3518 a85a22 d6863a f0b469'),
  agua=H('1c4a5a 1f7f86 34b3a4 8ee6c6'), vinho=H('45152f 7c2340 b53a4c e2696a'), jeans=H('1f2747 34437a 5066a4 8296c8'),
  p1=H('7a4030 b06a48 d99a6c f3c79a'), p2=H('4a2620 75402c a2643f c98d5c'), p3=H('8a4c38 c57d58 ecb08a ffdcb8'), p4=H('5e3226 8e5236 bd7c50 e0a878'),
  cabelo=H('1d1218 38211f 5a3627 7f5436'), verde2=H('173a2e 24603a 3f8e4a 7cc06a'))

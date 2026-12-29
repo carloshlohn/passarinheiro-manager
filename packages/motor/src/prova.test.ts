@@ -192,3 +192,22 @@ test('minuto forte exige 1,35 vez o esperado', () => {
   expect(fortes(11)).toEqual([])
   expect(fortes(12)).toEqual([{ tipo: 'minutoForte', minuto: 1, aveId: 'a', cantos: 12 }])
 })
+
+test('curió e bicudo contam segundos: nunca mais de 60 por minuto, e a melhor ave canta mais', () => {
+  const ave = (id: string, n: number) => ({
+    id, nome: id, criador: { nome: 'x', distanciaKm: 1, idade: 30 },
+    atributos: { fibra: n, ritmo: n, folego: n, regularidade: n, temperamento: n }, estados: { forma: 90, energia: 95, fogo: 70 }, canto: 80,
+  })
+  for (const especie of ['curio', 'bicudo'] as const) {
+    let boa = 0
+    let fraca = 0
+    for (let i = 0; i < 40; i++) {
+      const { desempenhos } = simularProva({ especie, minutos: 15, roda: [ave('boa', 90), ave('fraca', 40)], sorteio: criarSorteio('tempo', especie, i) })
+      for (const d of desempenhos) for (const s of d.porMinuto) expect(s).toBeLessThanOrEqual(60)
+      boa += desempenhos[0]!.cantos
+      fraca += desempenhos[1]!.cantos
+    }
+    expect(boa / 40).toBeGreaterThan(400)
+    expect(boa).toBeGreaterThan(fraca * 1.3)
+  }
+})

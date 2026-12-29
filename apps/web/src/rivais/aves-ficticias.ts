@@ -14,7 +14,7 @@ Pedra Bonita|Lagoa Funda|Cantinho do Tião|Campo Largo|Serra Mansa|Flor do Campo
 Rancho da Viola|Beira Rio|Alto da Colina|Vila Esperança|Boa Esperança|Santo Antônio|Paineira|Laranjeiras
 Ninho Feliz|Alvorada do Sul|Capim Dourado|Várzea Grande do Canto|Chapadão`.split(/[|\n]/)
 
-export const ROMANOS = ['', ' II', ' III', ' IV', ' V', ' VI', ' VII']
+export const ROMANOS = ['', ' II', ' III', ' IV', ' V', ' VI', ' VII', ' VIII', ' IX', ' X', ' XI', ' XII', ' XIII', ' XIV', ' XV', ' XVI']
 
 export function gerarRoda(e: { quantidade: number; media: number; semente: string }): Concorrente[] {
   const s = criarSorteio(e.semente, 'aves')

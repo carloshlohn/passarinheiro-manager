@@ -1,5 +1,6 @@
 import { BALANCEAMENTO } from './balanceamento.ts'
 import type { Sorteio } from './sorteio.ts'
+import { medePorTempo } from './tipos.ts'
 import type { Concorrente, DesempenhoProva, Especie, Evento, ResultadoProva } from './tipos.ts'
 
 const P = BALANCEAMENTO.prova
@@ -89,6 +90,7 @@ export function simularProva({ especie, minutos, roda, sorteio }: EntradaProva):
       desclassificada: false,
     } satisfies DesempenhoProva as DesempenhoProva,
   }))
+  const porTempo = medePorTempo(especie)
   let lider: string | undefined
 
   for (let m = 0; m < minutos; m++) {
@@ -135,10 +137,11 @@ export function simularProva({ especie, minutos, roda, sorteio }: EntradaProva):
       }
       const esperado = cantosEsperados(e.ave, especie, m)
       const desvio = P.oscilacao.minima + P.oscilacao.ganho * (1 - regularidade / 100)
-      const cantos = sorteio.poisson(esperado * sorteio.normal(1, desvio))
+      const sorteado = sorteio.poisson(esperado * sorteio.normal(1, desvio))
+      const cantos = porTempo ? Math.min(P.segundosNoMinuto, sorteado) : sorteado
       e.d.porMinuto[m] = cantos
       e.d.cantos += cantos
-      if (cantos >= esperado * P.minutoForte) eventos.push({ tipo: 'minutoForte', minuto, aveId, cantos })
+      if (cantos >= esperado * (porTempo ? P.minutoForteNoTempo : P.minutoForte)) eventos.push({ tipo: 'minutoForte', minuto, aveId, cantos })
     })
 
     const ativas = estacas.filter((e) => !e.d.desclassificada)

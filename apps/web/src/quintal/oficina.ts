@@ -1,5 +1,6 @@
 import { criarSorteio, type Especie } from '@passarinheiro/motor'
 import { CAMPOS, ESPECIES, abs, ehAdulta, emMuda, faixa, noNinho, precoPorGeral, type Ave, type Campo } from './aves.ts'
+import { especiesAbertas } from './liga.ts'
 import { licenciado, naoVende, referencia, vender } from './negocio.ts'
 import { mudarAve, reais, type Estado } from './estado.ts'
 
@@ -131,7 +132,8 @@ function novaEncomenda(e: Estado): Encomenda | null {
   const fama = 1 + e.reputacao / 250
   const base = { id: `e${abs(e)}`, cliente, aceita: false }
   const sorte = s.uniforme()
-  const especie: Especie = s.uniforme() < 0.5 ? 'coleiro' : 'trinca'
+  const abertas = especiesAbertas(e)
+  const especie = abertas[s.inteiro(abertas.length)]!
   const machos = e.aves.filter((a) => a.especie === especie && a.sexo === 'macho' && ehAdulta(a, e))
   if (licenciado(e) && sorte < 0.45) {
     const temPodio = machos.some((a) => e.resultados.some((r) => r.aveId === a.id && r.posicao !== null && r.posicao <= 3))

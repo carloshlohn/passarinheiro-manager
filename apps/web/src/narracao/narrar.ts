@@ -1,5 +1,5 @@
-import { criarSorteio, placarNoMinuto, vizinhasDe, type Evento, type ResultadoProva } from '@passarinheiro/motor'
-import { FRASES } from './frases.ts'
+import { criarSorteio, medePorTempo, placarNoMinuto, vizinhasDe, type Especie, type Evento, type ResultadoProva } from '@passarinheiro/motor'
+import { FRASES, MINUTO_FORTE_NO_TEMPO } from './frases.ts'
 
 export interface Fala {
   minuto: number
@@ -8,6 +8,7 @@ export interface Fala {
 
 interface EntradaNarracao {
   eventos: readonly Evento[]
+  especie?: Especie
   nomes: ReadonlyMap<string, string>
   /** Ids das aves do jogador, que têm prioridade. */
   minhas: ReadonlySet<string>
@@ -43,7 +44,7 @@ function prioridade(evento: Evento, minhas: ReadonlySet<string>): number {
   return forte ? 7 : 6
 }
 
-export function narrar({ eventos, nomes, minhas, semente, desempenhos }: EntradaNarracao): Fala[] {
+export function narrar({ eventos, especie, nomes, minhas, semente, desempenhos }: EntradaNarracao): Fala[] {
   const porMinuto = new Map<number, Evento[]>()
   for (const e of eventos) porMinuto.set(e.minuto, [...(porMinuto.get(e.minuto) ?? []), e])
 
@@ -60,7 +61,7 @@ export function narrar({ eventos, nomes, minhas, semente, desempenhos }: Entrada
         .slice(0, FALAS_POR_MINUTO)
         .sort((a, b) => doMinuto.indexOf(a) - doMinuto.indexOf(b))
         .map((evento) => {
-          const frases = FRASES[evento.tipo]
+          const frases = evento.tipo === 'minutoForte' && especie && medePorTempo(especie) ? MINUTO_FORTE_NO_TEMPO : FRASES[evento.tipo]
           const aveId = 'aveId' in evento ? evento.aveId : ''
           let i = criarSorteio(semente, 'fala', minuto, evento.tipo, aveId).inteiro(frases.length)
           if (i === ultimaFrase.get(evento.tipo)) i = (i + 1) % frases.length

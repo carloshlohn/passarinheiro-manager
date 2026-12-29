@@ -6,12 +6,13 @@ import {
 } from './aves.ts'
 import { andarNinhadas, crescer, criando, ensina, qualidadeDoProfessor, type Evento, type Ninhada } from './cruza.ts'
 import {
-  DIVISOES, ESPECIES_DA_LIGA, EU, custoDaEtapa, etapaSemMim, fecharLiga, novaLiga, registrarEtapa, tabelaVazia,
+  DIVISOES, EU, completarLiga, custoDaEtapa, especiesAbertas, etapaSemMim, fecharLiga, novaLiga, registrarEtapa, tabelaVazia,
   type Divisao, type Inscrita, type Rival, type Tabela, type Titulo,
 } from './liga.ts'
 import { andarClandestina, suspenso, type Convite } from './clandestina.ts'
 import { EQUIPE, LICENCA, andarNegocio, licenciado, type Anuncio, type Papel } from './negocio.ts'
 import { andarEncomendas, bancadaVazia, passarFolga, type Bancada, type Encomenda, type Folga } from './oficina.ts'
+import { SITIO, andarSitio } from './sitio.ts'
 import { contarParaContrato, proposta, type Contrato } from './patrocinio.ts'
 
 export type Reforma = 'voadeira' | 'escuta' | 'cabine' | 'viveiro' | 'gaiolas' | 'oficina'
@@ -31,7 +32,7 @@ export interface Resultado {
   pontos: number
 }
 export interface Estado {
-  versao: 6
+  versao: 7
   semente: string
   ano: number
   /** Semana do ano, de 1 a 48. O ano começa em fevereiro. */
@@ -81,6 +82,12 @@ export interface Estado {
   suspensoAte: number
   autuadoEm: number
   clandestinas: number
+  sitio: boolean
+  /** Torneios dos Campeões já disputados, como "9:curio". */
+  campeoes: string[]
+  /** Ano da última Copa do Sítio. */
+  copaEm: number
+  copas: number
 }
 
 export const MESES = ['Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro', 'Janeiro']
@@ -95,7 +102,7 @@ export const GANHO_OBRA = [1, 1.25, 1.5, 1.75] as const
 export const GANHO_CABINE = [1, 1.3, 1.45, 1.6] as const
 export const VAGAS = [6, 12, 20, 30] as const
 export const reais = (n: number) => `R$ ${n.toLocaleString('pt-BR')}`
-export const vagas = (e: Estado) => VAGAS[e.obras.gaiolas.nivel]
+export const vagas = (e: Estado) => VAGAS[e.obras.gaiolas.nivel] + (e.sitio ? SITIO.gaiolas : 0)
 
 const semObras = (): Record<Reforma, Obra> => ({
   voadeira: { nivel: 0, semanas: 0 },
@@ -108,9 +115,9 @@ const semObras = (): Record<Reforma, Obra> => ({
 
 const semLiga = (semente: string) => ({
   rivais: novaLiga(semente),
-  divisao: { coleiro: 'bairro', trinca: 'bairro' } as Record<Especie, Divisao>,
+  divisao: { coleiro: 'bairro', trinca: 'bairro', curio: 'bairro', bicudo: 'bairro' } as Record<Especie, Divisao>,
   tabela: tabelaVazia(),
-  disputadas: { coleiro: 0, trinca: 0 },
+  disputadas: { coleiro: 0, trinca: 0, curio: 0, bicudo: 0 },
   titulos: [],
   metas: [],
   patrocinio: null,
@@ -138,12 +145,15 @@ const semNegocio = () => ({
 
 const semClandestina = () => ({ convite: null as Convite | null, suspeita: 0, suspensoAte: 0, autuadoEm: 0, clandestinas: 0 })
 
+const semSitio = () => ({ sitio: false, campeoes: [] as string[], copaEm: 0, copas: 0 })
+
 export const novaCarreira = (semente: string): Estado => ({
   ...semLiga(semente),
   ...semOficina(),
   ...semNegocio(),
   ...semClandestina(),
-  versao: 6,
+  ...semSitio(),
+  versao: 7,
   semente,
   ano: 1,
   semana: 21,
@@ -174,7 +184,8 @@ export function proximaEtapa(e: Estado): string {
   return 'Só na próxima temporada'
 }
 
-const trato = (a: Ave) => (a.especie === 'trinca' ? 8 : 5)
+const TRATO: Record<Especie, number> = { coleiro: 5, trinca: 8, curio: 10, bicudo: 14 }
+const trato = (a: Ave) => TRATO[a.especie]
 export function contasDaSemana(e: Estado) {
   const aves = noQuintal(e)
   const obras = Object.values(e.obras).reduce((s, o) => s + o.nivel, 0)
@@ -183,6 +194,7 @@ export function contasDaSemana(e: Estado) {
     ['Casa e criadouro', -150 - 20 * obras],
     [`Trato de ${aves.length} aves`, -aves.reduce((s, a) => s + trato(a), 0)],
     ...(e.patrocinio ? [[e.patrocinio.marca, e.patrocinio.semanal] as [string, number]] : []),
+    ...(e.sitio ? [['Sítio', -SITIO.semanal] as [string, number]] : []),
     ...(licenciado(e) ? [['Licença comercial', -LICENCA.semanal] as [string, number]] : []),
     ...e.equipe.map((p): [string, number] => [`${EQUIPE[p].nome}, ${EQUIPE[p].oficio.toLowerCase()}`, -EQUIPE[p].salario]),
   ]
@@ -221,8 +233,8 @@ function semanaDaAve(a: Ave, e: Estado): Ave {
   return a.sexo === 'macho' ? { ...treinada, estudo: a.estudo + 0.25 } : treinada
 }
 
-const APOSENTA = { coleiro: 10, trinca: 13 }
-export const AUGE = { coleiro: 6, trinca: 8 }
+const APOSENTA = { coleiro: 10, trinca: 13, curio: 14, bicudo: 15 }
+export const AUGE = { coleiro: 6, trinca: 8, curio: 8, bicudo: 9 }
 
 /** Primeiro de fevereiro: quem já deu o que tinha se aposenta, e as adultas entram na muda. */
 function virarAno(antes: Estado): { estado: Estado; eventos: Evento[] } {
@@ -272,7 +284,7 @@ function virarAno(antes: Estado): { estado: Estado; eventos: Evento[] } {
 export function avancarSemana(atual: Estado): { estado: Estado; eventos: Evento[] } {
   let antes = atual
   if (ehEtapa(antes.semana)) {
-    for (const s of ESPECIES_DA_LIGA) if (!jaCompetiu(antes, s)) antes = etapaSemMim(antes, s)
+    for (const s of especiesAbertas(antes)) if (!jaCompetiu(antes, s)) antes = etapaSemMim(antes, s)
   }
   const folga = passarFolga(antes)
   antes = folga.estado
@@ -287,7 +299,7 @@ export function avancarSemana(atual: Estado): { estado: Estado; eventos: Evento[
     semana: virou ? 1 : antes.semana + 1,
   }
   const eventos: Evento[] = [...folga.eventos]
-  for (const passo of [...(virou ? [virarAno] : []), andarNinhadas, crescer, andarNegocio, andarEncomendas, andarClandestina]) {
+  for (const passo of [...(virou ? [virarAno] : []), andarNinhadas, crescer, andarNegocio, andarEncomendas, andarClandestina, andarSitio]) {
     const r = passo(estado)
     estado = r.estado
     eventos.push(...r.eventos)
@@ -414,9 +426,19 @@ interface EstadoV1 {
   resultados: Omit<Resultado, 'ano' | 'aveId' | 'especie' | 'divisao'>[]
   comprados: string[]
 }
+/** Sexta versão: duas espécies, duas divisões e nenhum sítio. */
+type EstadoV6 = Omit<Estado, 'versao' | keyof ReturnType<typeof semSitio>> & { versao: 6 }
+function daV6(v: EstadoV6): Estado {
+  const novo = semLiga(v.semente)
+  return {
+    ...v, ...semSitio(), versao: 7, rivais: completarLiga(v.semente, v.rivais),
+    divisao: { ...novo.divisao, ...v.divisao }, tabela: { ...novo.tabela, ...v.tabela }, disputadas: { ...novo.disputadas, ...v.disputadas },
+  }
+}
+
 /** Quinta versão: já tinha negócio, ainda sem roda clandestina. */
-type EstadoV5 = Omit<Estado, 'versao' | keyof ReturnType<typeof semClandestina>> & { versao: 5 }
-const daV5 = (v: EstadoV5): Estado => ({ ...v, ...semClandestina(), versao: 6 })
+type EstadoV5 = Omit<EstadoV6, 'versao' | keyof ReturnType<typeof semClandestina>> & { versao: 5 }
+const daV5 = (v: EstadoV5): Estado => daV6({ ...v, ...semClandestina(), versao: 6 })
 
 /** Quarta versão: já tinha oficina, ainda sem licença, vendas e equipe. */
 type EstadoV4 = Omit<EstadoV5, 'versao' | keyof ReturnType<typeof semNegocio>> & { versao: 4 }
@@ -456,7 +478,7 @@ function daV2(v: EstadoV2): Estado {
   let e = daV3({ ...semLiga(v.semente), ...v, versao: 3, resultados })
   // As etapas já passadas deste ano são refeitas para os rivais, e os pontos do jogador entram na tabela.
   for (let semana = PRIMEIRA_ETAPA; semana <= v.semana; semana += 2) {
-    for (const especie of ESPECIES_DA_LIGA) {
+    for (const especie of ['coleiro', 'trinca'] as const) {
       const meu = resultados.find((r) => r.ano === v.ano && r.semana === semana && r.especie === especie)
       if (semana === v.semana && !meu) continue
       e = etapaSemMim({ ...e, semana }, especie)
@@ -474,10 +496,10 @@ function daV2(v: EstadoV2): Estado {
 
 export function carregar(): Estado | null {
   try {
-    const e = JSON.parse(localStorage.getItem(CHAVE) ?? 'null') as Estado | EstadoV1 | EstadoV2 | EstadoV3 | EstadoV4 | EstadoV5 | null
+    const e = JSON.parse(localStorage.getItem(CHAVE) ?? 'null') as Estado | EstadoV1 | EstadoV2 | EstadoV3 | EstadoV4 | EstadoV5 | EstadoV6 | null
     if (!e || !Array.isArray(e.aves)) return null
     if (e.versao === 1) return daV2(daV1(e))
-    return e.versao === 2 ? daV2(e) : e.versao === 3 ? daV3(e) : e.versao === 4 ? daV4(e) : e.versao === 5 ? daV5(e) : e.versao === 6 ? e : null
+    return e.versao === 2 ? daV2(e) : e.versao === 3 ? daV3(e) : e.versao === 4 ? daV4(e) : e.versao === 5 ? daV5(e) : e.versao === 6 ? daV6(e) : e.versao === 7 ? e : null
   } catch {
     return null
   }

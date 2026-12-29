@@ -117,7 +117,7 @@ export function montarClandestina(ave: Ave, e: Estado) {
   const minutoDaBatida = s.uniforme() < chanceDeBatida(e) ? 3 + s.inteiro(12) : null
   const resultado = simularProva({ especie, minutos: MINUTOS, roda: criarSorteio(semente, 'estacas').embaralhar([eu, ...outros]), sorteio: criarSorteio(semente, 'prova') })
   const nomes = new Map([eu, ...outros].map((a) => [a.id, a.nome]))
-  const falas = narrar({ ...resultado, nomes, minhas: new Set([ave.id]), semente })
+  const falas = narrar({ ...resultado, especie, nomes, minhas: new Set([ave.id]), semente })
   const classificacao = resultado.desempenhos
     .filter((d) => !d.desclassificada)
     .map((d) => ({ id: d.aveId, cantos: d.cantos }))
