@@ -31,4 +31,18 @@ export const BALANCEAMENTO = {
     minutoForte: 1.35,
     minutosDaRetaFinal: 3,
   },
+  /** Seção 4.4 do GDD. Efeitos por turno. */
+  treino: {
+    taxaPrincipal: 0.03,
+    taxaSecundaria: 0.0075,
+    fimDeSemana: { forma: -3, energia: 10, fogoMeta: 50, fogoVolta: 0.1 },
+    atividades: {
+      voadeira: { principal: 'folego', secundario: 'regularidade', forma: 4, energia: -6, fogo: 0 },
+      passeio: { principal: 'temperamento', secundario: 'regularidade', forma: 2, energia: -2, fogo: -2 },
+      parelha: { principal: 'fibra', secundario: 'ritmo', forma: 2, energia: -8, fogo: 5 },
+      escuta: { principal: 'ritmo', secundario: 'regularidade', forma: 0, energia: -1, fogo: 0 },
+      enfemear: { principal: null, secundario: null, forma: 0, energia: -3, fogo: 8 },
+      descanso: { principal: null, secundario: null, forma: 0, energia: 10, fogo: -4 },
+    },
+  },
 } as const

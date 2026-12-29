@@ -22,6 +22,7 @@ Requer Node 22.22.2 ou mais novo.
 - `packages/motor`: regras e simulação, sem tela, relógio ou rede.
 - `apps/web`: página e narração.
 - `ferramentas`: comandos de terminal.
+- `ferramentas/arte`: gera a pixel art (`python3 ferramentas/arte/gerar.py`, requer numpy, scipy e pillow).
 
 ## Publicação
 

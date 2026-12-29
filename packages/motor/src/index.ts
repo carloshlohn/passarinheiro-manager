@@ -13,3 +13,4 @@ export {
   type Entrada,
   type LinhaApuracao,
 } from './torneio.ts'
+export { treinarSemana, type Atividade, type AveEmTreino } from './treino.ts'

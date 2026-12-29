@@ -1,0 +1,115 @@
+import { useEffect, useRef, useState } from 'react'
+import { arteDe } from './pecas.tsx'
+import type { Estado } from './estado.ts'
+import type { Imagens } from './imagens.ts'
+
+const L = 480
+const A = 270
+export type Lugar = 'casa' | 'aves' | 'avo' | 'viveiro' | 'voadeira' | 'escuta' | 'mercado' | 'torneio' | 'cachorro'
+
+/** Áreas de toque, em pixels da arte. `placa` é a altura do letreiro. */
+const LUGARES: { id: Lugar; nome: string; x: number; y: number; l: number; a: number; placa?: number }[] = [
+  { id: 'casa', nome: 'Casa', x: 14, y: 100, l: 42, a: 84, placa: 88 },
+  { id: 'aves', nome: 'Aves', x: 56, y: 108, l: 62, a: 56, placa: 100 },
+  { id: 'viveiro', nome: 'Cruza', x: 168, y: 104, l: 50, a: 80, placa: 90 },
+  { id: 'voadeira', nome: 'Voadeira', x: 222, y: 90, l: 82, a: 92, placa: 78 },
+  { id: 'escuta', nome: 'Sala de escuta', x: 310, y: 102, l: 50, a: 82, placa: 90 },
+  { id: 'avo', nome: 'Vô Tonico', x: 98, y: 182, l: 48, a: 60, placa: 172 },
+  { id: 'cachorro', nome: 'Caramelo', x: 166, y: 210, l: 40, a: 22 },
+  { id: 'mercado', nome: 'Mercado', x: 218, y: 186, l: 64, a: 54, placa: 224 },
+  { id: 'torneio', nome: 'Torneio', x: 360, y: 164, l: 102, a: 56, placa: 152 },
+]
+const POLEIROS = [[236, 126], [272, 147]] as const
+
+function pintar(g: CanvasRenderingContext2D, img: Imagens, e: Estado, t: number) {
+  const s = (nome: string, x: number, y: number, quadro = 0, quadros = 1) => {
+    const im = img.get(nome)
+    if (!im) return
+    const l = im.width / quadros
+    g.drawImage(im, quadro * l, 0, l, im.height, x, y, l, im.height)
+  }
+  const canta = (i: number) => ((t + i * 5) % 11 < 2 ? 1 : 0)
+  s('fundo', 0, 0)
+  // na parede, as duas primeiras; o resto fica solto na voadeira
+  e.aves.slice(0, 2).forEach((a, i) => {
+    const [x, y] = i ? [86, 124] : [56, 110]
+    s('gaiolinha', x, y)
+    const q = a.sexo === 'macho' ? canta(i) : 0
+    s(`mini-${arteDe(a)}`, x + 7, y + 11, q, 2)
+    g.globalAlpha = 0.55
+    g.fillStyle = '#e2edf0'
+    for (let k = 4; k < 27; k += 4) g.fillRect(x + k, y + 5, 1, 21)
+    g.globalAlpha = 1
+    if (q) s('icone-nota', x + 26, y - 6 - (t % 3))
+  })
+  e.aves.slice(2).forEach((a, i) => {
+    const [x, y] = POLEIROS[i % 2]!
+    s(`mini-${arteDe(a)}`, x + (i > 1 ? 14 : 0), y - (i > 1 ? 1 : 0), a.sexo === 'macho' ? canta(i + 3) : 0, 2)
+  })
+  s('avo-quintal', 98, 182, t % 14 < 7 ? 0 : 1, 2)
+  s('cachorro', 168, 211, t % 10 < 5 ? 0 : 1, 2)
+  s('galinha', 306 + (Math.floor(t / 9) % 4) * 3, 226, t % 9 < 4 ? 1 : 0, 2)
+  s('galinha', 336, 238, t % 7 < 3 ? 1 : 0, 2)
+  s('kombi', 358, 162)
+  if (e.voadeira.semanas) s('icone-obra', 256, 166 - (t % 2))
+  if (e.escuta.semanas) s('icone-obra', 330, 166 - (t % 2))
+}
+
+export function Cena({ img, estado, aoIr, alerta }: {
+  img: Imagens; estado: Estado; aoIr: (l: Lugar) => void; alerta?: Lugar
+}) {
+  const caixa = useRef<HTMLDivElement>(null)
+  const tela = useRef<HTMLCanvasElement>(null)
+  const [escala, setEscala] = useState(2)
+
+  useEffect(() => {
+    const c = caixa.current
+    if (!c || typeof ResizeObserver === 'undefined') return
+    const medir = () => setEscala(c.clientWidth >= 700 ? c.clientWidth / L : Math.max(c.clientHeight / A, c.clientWidth / L))
+    const o = new ResizeObserver(medir)
+    o.observe(c)
+    medir()
+    return () => o.disconnect()
+  }, [])
+
+  // Pinta em escala inteira e deixa o navegador só reduzir: o pixel fica nítido em qualquer tela.
+  const k = Math.min(6, Math.ceil(escala * (globalThis.devicePixelRatio || 1)))
+  useEffect(() => {
+    const g = tela.current?.getContext('2d')
+    if (!g) return
+    let t = 0
+    const quadro = () => {
+      g.setTransform(k, 0, 0, k, 0, 0)
+      g.imageSmoothingEnabled = false
+      pintar(g, img, estado, t++)
+    }
+    quadro()
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const id = setInterval(quadro, 240)
+    return () => clearInterval(id)
+  }, [img, estado, k])
+
+  return (
+    <div className="cena" ref={caixa}>
+      <div className="mundo" style={{ width: L * escala, height: A * escala }}>
+        <canvas ref={tela} width={L * k} height={A * k} aria-hidden="true" />
+        {LUGARES.map((l) => (
+          <button
+            key={l.id}
+            type="button"
+            className="lugar"
+            aria-label={l.nome}
+            style={{ left: l.x * escala, top: l.y * escala, width: l.l * escala, height: l.a * escala }}
+            onClick={() => aoIr(l.id)}
+          >
+            {l.placa !== undefined && (
+              <span className={alerta === l.id ? 'placa alerta' : 'placa'} style={{ top: (l.placa - l.y) * escala }}>
+                {l.nome}
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}

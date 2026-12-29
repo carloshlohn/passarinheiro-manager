@@ -1,91 +1,70 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { App } from './App.tsx'
+import { avancarSemana, carregar, gravar, novaCarreira, type Estado } from './quintal/estado.ts'
 
-beforeEach(() => void vi.useFakeTimers())
-afterEach(() => {
-  cleanup()
-  vi.useRealTimers()
+vi.mock('./quintal/imagens.ts', () => ({ url: () => '', carregarImagens: async () => new Map() }))
+beforeEach(() => {
+  localStorage.clear()
+  vi.stubGlobal('matchMedia', () => ({ matches: true }))
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
 })
-
-const botao = (name: string | RegExp) => screen.getByRole('button', { name })
-const clicar = (name: string | RegExp) => fireEvent.click(botao(name))
-const passar = (segundos: number) => act(() => void vi.advanceTimersByTime(segundos * 1000))
-const comecar = (semente = 'roda') => {
-  render(<App />)
-  fireEvent.change(screen.getByLabelText('Semente'), { target: { value: semente } })
-  clicar('Começar torneio')
+afterEach(cleanup)
+const clicar = (nome: string | RegExp) => fireEvent.click(screen.getAllByRole('button', { name: nome })[0]!)
+const naSemana = (n: number) => {
+  let e: Estado = novaCarreira('teste')
+  while (e.semana < n) e = avancarSemana(e)
+  gravar(e)
 }
-const falas = () => within(screen.getByRole('log')).queryAllByRole('listitem').length
 
-test('mostra o nome do jogo', () => {
+test('carreira nova começa com o avô, e o diálogo termina no quintal', async () => {
   render(<App />)
-  expect(screen.getByRole('heading', { name: 'Passarinheiro Manager' })).toBeTruthy()
+  expect(screen.getByRole('dialog', { name: 'Vô Tonico' })).toBeTruthy()
+  for (const o of ['E os passarinhos, vô?', 'Quando é o torneio?', 'E se eu puxar demais?', 'Deixa comigo']) clicar(o)
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(await screen.findByRole('button', { name: 'Mercado' })).toBeTruthy()
 })
 
-test('a prova avança um minuto a cada 6 segundos, e 4x acelera', () => {
-  comecar()
-  expect(screen.getByRole('heading', { name: 'Classificatória' })).toBeTruthy()
-  expect(screen.getByText('0 de 10 min')).toBeTruthy()
-  expect(falas()).toBe(0)
-  passar(6)
-  expect(screen.getByText('1 de 10 min')).toBeTruthy()
-  expect(falas()).toBeGreaterThan(0)
-  clicar('4x')
-  passar(1.5)
-  passar(1.5)
-  expect(screen.getByText('3 de 10 min')).toBeTruthy()
-})
-
-test('pausar segura o relógio', () => {
-  comecar()
-  clicar('Pausar')
-  passar(60)
-  expect(screen.getByText('0 de 10 min')).toBeTruthy()
-  clicar('Continuar')
-  passar(6)
-  expect(screen.getByText('1 de 10 min')).toBeTruthy()
-})
-
-test('vai da classificatória ao resultado', () => {
-  comecar()
-  clicar('Pular')
-  expect(screen.getByText(/Faísca passou em 2º no desempate/)).toBeTruthy()
-  clicar('Ir para a final')
-  expect(screen.getByRole('heading', { name: 'Final' })).toBeTruthy()
-  clicar('Pular')
-  clicar('Ver resultado')
-  const linha = screen.getByRole('row', { name: /Faísca/ })
-  expect(linha.textContent).toContain('101')
-  expect(linha.textContent).toContain('27')
-  clicar('Novo torneio')
-  expect(botao('Começar torneio')).toBeTruthy()
-})
-
-test('não revela o resultado antes da hora', () => {
-  comecar()
-  expect(screen.queryByText(/Faísca passou|ficou fora/)).toBeNull()
-  expect(screen.queryByRole('button', { name: 'Ir para a final' })).toBeNull()
-})
-
-test('Faísca fraca que não passa ainda pode ver a final', () => {
+test('avançar a semana abre a cena do rival e a escolha muda a ave', () => {
+  naSemana(21)
   render(<App />)
-  fireEvent.change(screen.getByRole('slider', { name: /Nível da Faísca/ }), { target: { value: '5' } })
-  fireEvent.click(screen.getByRole('radio', { name: /Estadual/ }))
-  clicar('Começar torneio')
-  clicar('Pular')
-  expect(screen.getByText(/Faísca (ficou fora|foi desclassificada)/)).toBeTruthy()
-  clicar('Ver a final assim mesmo')
-  clicar('Pular')
-  clicar('Ver resultado')
-  expect(screen.getByRole('row', { name: /Faísca/ })).toBeTruthy()
+  clicar('Avançar semana')
+  expect(screen.getByRole('dialog', { name: /Nestor/ })).toBeTruthy()
+  const antes = carregar()!.aves[0]!.estados.fogo
+  clicar(/Canta aí/)
+  expect(screen.getByRole('status').textContent).toContain('fogo')
+  expect(carregar()!.aves[0]!.estados.fogo).toBeCloseTo(antes + 6)
 })
 
-test('Sortear troca a semente', () => {
+test('plano de treino muda e fica salvo', () => {
+  naSemana(21)
   render(<App />)
-  const campo = screen.getByLabelText<HTMLInputElement>('Semente')
-  const antes = campo.value
-  clicar('Sortear')
-  expect(campo.value).not.toBe(antes)
+  clicar(/^Faísca/)
+  clicar('Escuta')
+  expect(carregar()!.aves[0]!.plano).toEqual(['escuta', 'passeio'])
+})
+
+test('torneio vai da inscrição ao resultado e não se repete na semana', async () => {
+  naSemana(26)
+  render(<App />)
+  clicar('Ir ao torneio')
+  clicar('Levar Faísca')
+  await screen.findByRole('button', { name: 'Pular' })
+  clicar('Pular')
+  clicar('Ver a apuração')
+  clicar(/Vai para a final|Assistir à final/)
+  clicar('Pular')
+  clicar('Ver a apuração')
+  clicar('Voltar para o quintal')
+  expect(carregar()!.resultados).toHaveLength(1)
+  expect(screen.queryByRole('button', { name: 'Ir ao torneio' })).toBeNull()
+})
+
+test('dá para pular a etapa', () => {
+  naSemana(26)
+  render(<App />)
+  clicar('Ir ao torneio')
+  clicar(/Pular esta etapa/)
+  expect(carregar()!.semana).toBe(27)
 })

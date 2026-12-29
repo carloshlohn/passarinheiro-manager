@@ -412,7 +412,7 @@ Começa na **semana 21**, com 4 semanas de preparo antes de agosto. Um tutorial 
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
-Tudo funciona de 375 px a telas largas, por toque e teclado. **A direção visual está aberta** e será definida com o Carlos em mockups antes da fase 3.
+Tudo funciona de 375 px a telas largas, por toque e teclado. **Direção visual [decidido]:** pixel art, com o quintal do criadouro como tela principal, personagens e diálogos com escolhas. O cenário tem 480 × 270 pixels e paleta própria; toda a arte é gerada por `ferramentas/arte/gerar.py`.
 
 ### 4.12 Roda clandestina
 
@@ -536,6 +536,8 @@ aviso(id, ano, semana, tipo, dados_json, lido)
 O motor roda igual em Node. As tabelas migram para Postgres. Uma liga entre amigos recebe comandos, e o servidor simula. As carreiras solo ficam fora do online, porque o save local pode ser editado.
 
 ## 6. Roadmap do MVP
+
+**Mudança em 28/12/2026, a pedido do Carlos:** a interface vem antes. As fases 2 e 3 passam a andar juntas, e cada regra nova entra já com sua tela. Prontos no quintal: treino semanal, calendário até janeiro, torneio de Bairro, mercado inicial, duas obras, cenas de história e save simples no `localStorage` (vai para o IndexedDB quando o histórico crescer). Faltam: muda, virada de ano, rivais persistentes, ranking e as fases 4 a 7.
 
 Cada fase termina com algo que se pode jogar ou medir.
 
