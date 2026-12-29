@@ -87,5 +87,5 @@ test('save da versão 9 ganha o circuito clássico', () => {
   const velho: Partial<Estado> = { ...base, dinheiro: 777 }
   delete velho.classico
   delete velho.classicos
-  expect(lerCarreira(JSON.stringify({ ...velho, versao: 9 }))).toMatchObject({ versao: 11, dinheiro: 777, classico: { praia: 'bairro' }, classicos: [] })
+  expect(lerCarreira(JSON.stringify({ ...velho, versao: 9 }))).toMatchObject({ versao: 12, dinheiro: 777, classico: { praia: 'bairro' }, classicos: [] })
 })

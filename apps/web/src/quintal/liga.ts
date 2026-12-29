@@ -2,7 +2,7 @@ import {
   criarSorteio, simularClassificatoria, simularFinal, type Concorrente, type Especie, type LinhaApuracao, type Sorteio,
 } from '@passarinheiro/motor'
 import { AVES, CRIADOUROS, ROMANOS } from '../rivais/aves-ficticias.ts'
-import { CAMPOS, ESPECIES, abs, deMolho, idade, podeCompetir, type Atributos, type Ave } from './aves.ts'
+import { CAMPOS, ESPECIES, abs, deMolho, especiesAbertas, idade, podeCompetir, type Atributos, type Ave } from './aves.ts'
 import { suspenso } from './clandestina.ts'
 import type { Estado } from './estado.ts'
 
@@ -10,9 +10,8 @@ export type Divisao = 'bairro' | 'estadual' | 'nacional'
 /** Da base para o topo. */
 export const ORDEM: readonly Divisao[] = ['bairro', 'estadual', 'nacional']
 export const EU = 'eu'
-const TODAS: readonly Especie[] = ['coleiro', 'trinca', 'curio', 'bicudo']
-/** Curió e bicudo só entram na vida do jogador depois do sítio. */
-export const especiesAbertas = (e: Pick<Estado, 'sitio'>) => (e.sitio ? TODAS : TODAS.slice(0, 2))
+const TODAS: readonly Especie[] = ['coleiro', 'trinca', 'curio', 'bicudo', 'canario', 'azulao']
+export { especiesAbertas }
 
 export const DIVISOES: Record<Divisao, {
   nome: string; nivel: number; criadouros: number; inscricao: number; viagem: number; premios: number[]; fama: number
@@ -71,6 +70,8 @@ export const tabelaVazia = (): Record<Especie, Tabela> => ({
   trinca: { criadores: {}, aves: {} },
   curio: { criadores: {}, aves: {} },
   bicudo: { criadores: {}, aves: {} },
+  canario: { criadores: {}, aves: {} },
+  azulao: { criadores: {}, aves: {} },
 })
 
 const CIDADES = `Pedra Branca|Vila Nova|Rio Manso|Santa Aurora|Serrinha|Campo Belo do Sul|Ipê Amarelo|Porto Velho do Rio
@@ -373,5 +374,5 @@ function semRepetirMenosNestor(rivais: Rival[]): Rival[] {
 /** Completa a liga de um save antigo com as divisões e espécies que ainda não existiam. */
 export function completarLiga(semente: string, tem: Rival[]): Rival[] {
   const ja = new Set(tem.map((r) => r.id))
-  return [...tem, ...novaLiga(semente).filter((r) => !ja.has(r.id) && (r.divisao === 'nacional' || r.especie === 'curio' || r.especie === 'bicudo'))]
+  return [...tem, ...novaLiga(semente).filter((r) => !ja.has(r.id) && (r.divisao === 'nacional' || (r.especie !== 'coleiro' && r.especie !== 'trinca')))]
 }

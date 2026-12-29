@@ -28,7 +28,7 @@ export function vizinhasDe(indice: number, total: number): number[] {
   return [...new Set(lados)].filter((i) => i !== indice)
 }
 
-export function chanceDeEsfriar(ave: Concorrente, vizinhas: Vizinha[]): number {
+export function chanceDeEsfriar(ave: Concorrente, vizinhas: Vizinha[], especie: Especie = 'coleiro'): number {
   const E = P.esfriar
   const { fibra, temperamento } = ave.atributos
   const { fogo } = ave.estados
@@ -38,7 +38,7 @@ export function chanceDeEsfriar(ave: Concorrente, vizinhas: Vizinha[]): number {
     : E.pressaoSemVizinhas
   return limitar(
     E.base +
-      E.contagio * (vizinhas.length - cantando.length) +
+      E.contagio * E.contagioDaEspecie[especie] * (vizinhas.length - cantando.length) +
       E.pressao * (pressao - fibra) +
       E.temperamento * (50 - temperamento) +
       E.fogoBaixo * Math.max(0, E.fogoMinimo - fogo) +
@@ -125,7 +125,7 @@ export function simularProva({ especie, minutos, roda, sorteio }: EntradaProva):
         }
       } else {
         const vizinhas = vizinhasDe(i, roda.length).flatMap((j) => antes[j] ?? [])
-        if (sorteio.uniforme() < chanceDeEsfriar(e.ave, vizinhas)) {
+        if (sorteio.uniforme() < chanceDeEsfriar(e.ave, vizinhas, especie)) {
           e.fria = true
           eventos.push({ tipo: 'esfriou', minuto, aveId })
         }

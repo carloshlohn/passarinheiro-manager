@@ -34,6 +34,9 @@ export function Inscricao({ estado, aoLevar, aoIrAosCampeoes, aoIrAnilha, classi
   const livres = podemIr(estado)
   const eleitas = minhasNosCampeoes(estado)
   const crias = minhasNaAnilha(estado)
+  const temMacho = (x: Especie) => estado.aves.some((a) => a.especie === x && a.sexo === 'macho')
+  const comMacho = especiesAbertas(estado).filter(temMacho)
+  const semMacho = especiesAbertas(estado).filter((x) => !temMacho(x))
   return (
     <>
       {eleitas.map((a) => (
@@ -63,7 +66,7 @@ export function Inscricao({ estado, aoLevar, aoIrAosCampeoes, aoIrAnilha, classi
       )}
       {classico}
       {ehEtapa(estado.semana) && <p>Coleiro só canta contra coleiro, trinca só contra trinca. Cada espécie sobe de divisão por conta própria: um coleiro no Nacional não leva o seu trinca junto.</p>}
-      {ehEtapa(estado.semana) && especiesAbertas(estado).map((especie) => {
+      {ehEtapa(estado.semana) && comMacho.map((especie) => {
         const divisao = estado.divisao[especie]
         const { nome, inscricao, viagem } = DIVISOES[divisao]
         const minhas = livres.filter((a) => a.especie === especie)
@@ -82,7 +85,7 @@ export function Inscricao({ estado, aoLevar, aoIrAosCampeoes, aoIrAnilha, classi
             {feita ? (
               <p>{feita.ave} já cantou: {feita.posicao ? `${feita.posicao}° lugar, ${feita.pontos} pontos` : 'ficou fora da final'}.</p>
             ) : !minhas.length ? (
-              <p>{estado.aves.some((a) => a.especie === especie && a.sexo === 'macho') ? `Nenhum ${nomeDaEspecie(especie)} seu pode cantar nesta semana.` : `Você ainda não tem ${nomeDaEspecie(especie)} macho. O mercado pode ajudar.`}</p>
+              <p>Nenhum {nomeDaEspecie(especie)} seu pode cantar nesta semana.</p>
             ) : (
               <div className="vitrine">
                 {minhas.map((a) => (
@@ -100,6 +103,7 @@ export function Inscricao({ estado, aoLevar, aoIrAosCampeoes, aoIrAnilha, classi
           </section>
         )
       })}
+      {ehEtapa(estado.semana) && semMacho.length > 0 && <p>Também tem roda de {semMacho.map(nomeDaEspecie).join(', ')}. Falta um macho seu, e o mercado pode ajudar.</p>}
       <button type="button" onClick={aoPular}>Seguir sem competir e avançar a semana</button>
     </>
   )

@@ -7,6 +7,8 @@ export const BALANCEAMENTO = {
     esfriar: {
       base: 0.035,
       contagio: 0.05,
+      /** O azulão se abala com a vizinha fria; o canário quase não liga. */
+      contagioDaEspecie: { coleiro: 1, trinca: 1, curio: 1, bicudo: 1, canario: 0.6, azulao: 1.7 },
       pressao: 0.0015,
       pressaoSemVizinhas: 40,
       temperamento: 0.0008,
@@ -18,8 +20,8 @@ export const BALANCEAMENTO = {
     },
     voltar: { base: 0.25, fibra: 0.005, limites: [0.25, 0.75] },
     piados: { base: 0.3, temperamento: 0.012, aviso: 3, desclassifica: 5 },
-    /** Para curió e bicudo, são segundos de canto por minuto. */
-    cantosPorMinuto: { coleiro: 14, trinca: 11, curio: 56, bicudo: 50 },
+    /** Para curió, bicudo e canário, são segundos de canto por minuto. */
+    cantosPorMinuto: { coleiro: 14, trinca: 11, curio: 56, bicudo: 50, canario: 53, azulao: 9 },
     segundosNoMinuto: 60,
     ritmo: { minimo: 0.35, ganho: 0.65 },
     quedaDeFolego: { maxima: 0.6, minutos: 15 },
@@ -31,6 +33,8 @@ export const BALANCEAMENTO = {
       trinca: { minimo: 0.8, ganho: 0.2 },
       curio: { minimo: 0.8, ganho: 0.2 },
       bicudo: { minimo: 0.85, ganho: 0.15 },
+      canario: { minimo: 0.88, ganho: 0.12 },
+      azulao: { minimo: 0.8, ganho: 0.2 },
     },
     minutoForte: 1.35,
     /** O tempo varia menos que a contagem de cantos. */
@@ -59,7 +63,7 @@ export const BALANCEAMENTO = {
     desvioDoPotencial: 5,
     perdaPorConsanguinidade: 40,
     estreia: [0.5, 0.7],
-    chanceDeDoisOvos: { coleiro: 0.8, trinca: 0.6, curio: 0.8, bicudo: 0.7 },
+    chanceDeDoisOvos: { coleiro: 0.8, trinca: 0.6, curio: 0.8, bicudo: 0.7, canario: 0.3, azulao: 0.75 },
     vingar: { base: 0.65, porNivelDoViveiro: 0.03, consanguinidade: 0.6 },
   },
   encarte: { inicio: 30, passo: 0.08 },

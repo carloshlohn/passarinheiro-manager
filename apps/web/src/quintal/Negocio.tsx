@@ -1,3 +1,4 @@
+import type { Especie } from '@passarinheiro/motor'
 import { useState } from 'react'
 import { CAMPOS, ESPECIES, faixa, noQuintal, ofertas, textoDaIdade, type Ave, type Oferta } from './aves.ts'
 import { reais, vagas, type Estado } from './estado.ts'
@@ -37,10 +38,19 @@ const Espaco = ({ estado }: { estado: Estado }) => (
 )
 
 function Comprar({ estado, aoComprar }: { estado: Estado; aoComprar: (o: Oferta) => void }) {
-  const livres = ofertas(estado)
+  const todas = ofertas(estado)
+  const especies = [...new Set(todas.map((o) => o.ave.especie))]
+  const [filtro, setFiltro] = useState<Especie | null>(null)
+  const livres = todas.filter((o) => !filtro || o.ave.especie === filtro)
   return (
     <>
       <Espaco estado={estado} />
+      {especies.length > 2 && (
+        <div className="fichas">
+          <button type="button" aria-pressed={!filtro} onClick={() => setFiltro(null)}>Todas</button>
+          {especies.map((x) => <button key={x} type="button" aria-pressed={filtro === x} onClick={() => setFiltro(x)}>{ESPECIES[x]}</button>)}
+        </div>
+      )}
       <div className="vitrine">
         {livres.map((o) => (
           <article key={o.ave.id}>

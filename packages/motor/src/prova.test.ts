@@ -211,3 +211,11 @@ test('curió e bicudo contam segundos: nunca mais de 60 por minuto, e a melhor a
     expect(boa).toBeGreaterThan(fraca * 1.3)
   }
 })
+
+test('vizinha fria abala mais o azulão e menos o canário', () => {
+  const a = ave('a', {})
+  const fria = [{ fibra: 50, fria: true }, { fibra: 50, fria: false }]
+  const [canario, coleiro, azulao] = (['canario', 'coleiro', 'azulao'] as const).map((x) => chanceDeEsfriar(a, fria, x))
+  expect(canario).toBeLessThan(coleiro!)
+  expect(azulao).toBeGreaterThan(coleiro!)
+})

@@ -156,6 +156,10 @@ export function falaDoEvento(ev: Evento, e: Estado): Fala {
         { texto: 'Ver o ranking', abre: 'ranking' }, 'Que canto bonito, vô',
       )
     }
+    case 'novaEspecie':
+      return ev.especie === 'canario'
+        ? avo('Um amigo de Minas vai trazer canário-da-terra para a nossa feira. Ave valente, canta comprido, e cada ninhada vem cheia. Só te digo uma coisa: canário é para CANTAR. Quem põe para brigar é criminoso, e aqui não entra.', { texto: 'Ver o mercado', abre: 'mercado' }, 'Aqui não entra mesmo')
+        : avo('Olha aquele azul no fio! Azulão. Canta pouco, mas canto dele vale ouro, e é ave que estranha barulho. Seu nome já chegou em quem cria. Se quiser começar, o mercado tem.', { texto: 'Ver o mercado', abre: 'mercado' }, 'Que ave bonita')
     case 'podeReserva':
       return fala('iara', 'Oi! Sou a Iara, cuido de uma vereda a dois dias daqui. O bicudo sumiu de lá faz tempo. Ouvi dizer que você cria direito, com papel e família conhecida. Quer me ajudar a trazer ele de volta?', {
         texto: 'Como funciona?',

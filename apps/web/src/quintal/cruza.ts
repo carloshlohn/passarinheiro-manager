@@ -10,6 +10,7 @@ import { mudarAve, type Estado } from './estado.ts'
 import { licenciado, type EventoDoNegocio } from './negocio.ts'
 import type { EventoDeSaude } from './saude.ts'
 import type { EventoClassico } from './classico.ts'
+import type { EventoDeEspecie } from './especies.ts'
 import type { EventoDaReserva } from './reserva.ts'
 import type { EventoDoClube } from './clube.ts'
 import type { EventoDoSitio } from './sitio.ts'
@@ -38,6 +39,7 @@ export type Evento =
   | EventoDoClube
   | EventoClassico
   | EventoDaReserva
+  | EventoDeEspecie
   | { tipo: 'ano' }
   | { tipo: 'temporada'; fim: FimDeTemporada }
   | { tipo: 'proposta'; marca: string }
@@ -57,7 +59,7 @@ const FIM = 8
 /** Filhotes registrados por temporada: o amador para em 10, a licença abre até 35. */
 export const limiteDeFilhotes = (e: Estado) => (licenciado(e) ? 35 : 10)
 export const CUSTO_ANILHA = 20
-const REVELA = { coleiro: 28, trinca: ADULTA, curio: 30, bicudo: 32 }
+const REVELA = { coleiro: 28, trinca: ADULTA, curio: 30, bicudo: 32, canario: 30, azulao: 32 }
 const NINHADAS_POR_FEMEA = 2
 
 export const ninhadasAtivas = (e: Estado) => e.ninhadas.filter((n) => abs(e) - n.inicio < FIM)

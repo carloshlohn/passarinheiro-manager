@@ -2,7 +2,7 @@ from px import *
 def ave(k,bico=0):
     """72x60, olhando para a direita, sem poleiro"""
     im=tela(72,60)
-    C={'coleiro':('cinza','branco','cinza','sol'),'femea':('marrom','creme','marrom','marrom'),'trinca':('oliva','creme','cinza','preto'),'curio':('preto','castanho','preto','preto'),'bicudo':('preto','preto','preto','creme')}[k]
+    C={'coleiro':('cinza','branco','cinza','sol'),'femea':('marrom','creme','marrom','marrom'),'trinca':('oliva','creme','cinza','preto'),'curio':('preto','castanho','preto','preto'),'bicudo':('preto','preto','preto','creme'),'canario':('citrino','canario','canario','marrom'),'azulao':('anil','anil','anil','preto')}[k]
     cost,bar,cab,bic=C
     f=lambda p,r,rel=6,l=0:forma(im,mask(im,spline(p)),r,rel,l)
     forma(im,mask(im,[(21,38),(3,52),(5,57),(11,57),(29,46)]),cost,3,-1)
@@ -24,6 +24,12 @@ def ave(k,bico=0):
         forma(im,mask(im,spline([(61,20),(55,23),(49,22),(50,27),(56,29),(61,25)])),'branco',4)
         linha(im,spline([(61,20),(55,22),(50,26),(49,30)],False),ink[1],2)
         pinta(im,mask(im,[(62,12),(52,12),(47,16),(53,17),(62,17)]),R['cinza'][1])
+    if k=='canario':
+        # a fronte alaranjada do macho
+        forma(im,mask(im,spline([(48,7),(54,5),(61,9),(62,14),(56,11),(50,12)])),'fronte',4)
+    if k=='azulao':
+        # fronte e ombro de azul mais claro
+        forma(im,mask(im,spline([(50,7),(56,5),(62,10),(60,13),(54,10)])),'anilclaro',3)
     # asa
     a=[(17,38),(22,27),(33,22),(43,25),(42,34),(33,42),(21,45),(9,46)]
     f(a,cost,7,0)
@@ -33,6 +39,7 @@ def ave(k,bico=0):
     if k in('curio','bicudo'):
         # espelho branco da asa
         forma(im,mask(im,spline([(23,33),(30,30),(32,34),(25,37)])),'branco',3)
+    if k=='azulao':forma(im,mask(im,spline([(33,24),(41,25),(41,31),(34,30)])),'anilclaro',3)
     # bico
     if bico:
         forma(im,mask(im,[(60,12),(66,8),(71,8),(70,12),(62,17)]),bic,3,0);forma(im,mask(im,[(60,18),(68,22),(67,25),(62,24),(58,21)]),bic,3,-1);pinta(im,mask(im,[(61,17),(66,15),(66,20),(61,19)]),R['vinho'][1])

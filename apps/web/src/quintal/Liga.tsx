@@ -16,6 +16,12 @@ const temPontos = (e: Estado, s: Especie) => Object.keys(e.tabela[s].criadores).
 /** Lugar no ranking, ou a divisão quando a temporada ainda não começou. */
 export const lugarNoRanking = (e: Estado, s: Especie) => (temPontos(e, s) ? `${minhaPosicao(e, s)}°` : '-')
 
+/** Espécies em que o jogador compete, das divisões mais altas para as mais baixas. */
+const minhasEspecies = (e: Estado) =>
+  especiesAbertas(e)
+    .filter((x) => e.aves.some((a) => a.especie === x && a.sexo === 'macho') || (e.tabela[x].criadores[EU] ?? 0) > 0)
+    .sort((a, b) => ORDEM.indexOf(e.divisao[b]) - ORDEM.indexOf(e.divisao[a]))
+
 export function Resumo({ estado, aoVerRanking, aoVerMetas, aoVerJornal }: { estado: Estado; aoVerJornal: () => void; aoVerRanking: () => void; aoVerMetas: () => void }) {
   const meta = proximasMetas(estado)[0]
   return (
@@ -26,7 +32,7 @@ export function Resumo({ estado, aoVerRanking, aoVerMetas, aoVerJornal }: { esta
       </button>
       <button type="button" onClick={aoVerRanking}>
         <Icone nome="trofeu" />
-        <span>Campeonatos{especiesAbertas(estado).map((x) => <small key={x}>{ESPECIES[x]}, {NOME[estado.divisao[x]]}: {lugarNoRanking(estado, x)}</small>)}</span>
+        <span>Campeonatos{minhasEspecies(estado).slice(0, 4).map((x) => <small key={x}>{ESPECIES[x]}, {NOME[estado.divisao[x]]}: {lugarNoRanking(estado, x)}</small>)}</span>
       </button>
       {meta && (
         <button type="button" onClick={aoVerMetas}>

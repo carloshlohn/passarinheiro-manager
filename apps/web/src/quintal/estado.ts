@@ -15,6 +15,7 @@ import { EQUIPE, LICENCA, andarNegocio, licenciado, type Anuncio, type Papel } f
 import { andarEncomendas, bancadaVazia, passarFolga, type Bancada, type Encomenda, type Folga } from './oficina.ts'
 import { andarClassico, aulaDeCurio, fecharCircuito, type ResultadoClassico } from './classico.ts'
 import { RESERVA, andarReserva, type Reserva } from './reserva.ts'
+import { andarEspecies } from './especies.ts'
 import { andarClube, clubePadrao, pagarDesafio, type Clube } from './clube.ts'
 import { SITIO, andarSitio } from './sitio.ts'
 import { contarParaContrato, proposta, type Contrato } from './patrocinio.ts'
@@ -36,7 +37,7 @@ export interface Resultado {
   pontos: number
 }
 export interface Estado {
-  versao: 11
+  versao: 12
   semente: string
   ano: number
   /** Semana do ano, de 1 a 48. O ano começa em fevereiro. */
@@ -134,9 +135,9 @@ const semObras = (): Record<Reforma, Obra> => ({
 
 const semLiga = (semente: string) => ({
   rivais: novaLiga(semente),
-  divisao: { coleiro: 'bairro', trinca: 'bairro', curio: 'bairro', bicudo: 'bairro' } as Record<Especie, Divisao>,
+  divisao: { coleiro: 'bairro', trinca: 'bairro', curio: 'bairro', bicudo: 'bairro', canario: 'bairro', azulao: 'bairro' } as Record<Especie, Divisao>,
   tabela: tabelaVazia(),
-  disputadas: { coleiro: 0, trinca: 0, curio: 0, bicudo: 0 },
+  disputadas: { coleiro: 0, trinca: 0, curio: 0, bicudo: 0, canario: 0, azulao: 0 },
   titulos: [],
   metas: [],
   patrocinio: null,
@@ -187,7 +188,7 @@ export const novaCarreira = (semente: string): Estado => ({
   ...semClube(),
   ...semClassico(),
   ...semReserva(),
-  versao: 11,
+  versao: 12,
   semente,
   ano: 1,
   semana: 21,
@@ -218,7 +219,7 @@ export function proximaEtapa(e: Estado): string {
   return 'Só na próxima temporada'
 }
 
-const TRATO: Record<Especie, number> = { coleiro: 5, trinca: 8, curio: 10, bicudo: 14 }
+const TRATO: Record<Especie, number> = { coleiro: 5, trinca: 8, curio: 10, bicudo: 14, canario: 5, azulao: 9 }
 const trato = (a: Ave) => TRATO[a.especie]
 export function contasDaSemana(e: Estado) {
   const aves = noQuintal(e)
@@ -276,8 +277,8 @@ function semanaDaAve(a: Ave, e: Estado): Ave {
   return a.sexo === 'macho' ? { ...treinada, estudo: a.estudo + 0.25 } : treinada
 }
 
-const APOSENTA = { coleiro: 10, trinca: 13, curio: 14, bicudo: 15 }
-export const AUGE = { coleiro: 6, trinca: 8, curio: 8, bicudo: 9 }
+const APOSENTA = { coleiro: 10, trinca: 13, curio: 14, bicudo: 15, canario: 11, azulao: 13 }
+export const AUGE = { coleiro: 6, trinca: 8, curio: 8, bicudo: 9, canario: 6, azulao: 8 }
 
 /** Primeiro de fevereiro: quem já deu o que tinha se aposenta, e as adultas entram na muda. */
 function virarAno(antes: Estado): { estado: Estado; eventos: Evento[] } {
@@ -344,7 +345,7 @@ export function avancarSemana(atual: Estado): { estado: Estado; eventos: Evento[
     semana: virou ? 1 : antes.semana + 1,
   }
   const eventos: Evento[] = [...folga.eventos]
-  for (const passo of [...(virou ? [virarAno] : []), andarNinhadas, crescer, andarNegocio, andarEncomendas, andarClandestina, andarSitio, andarSaude, andarClube, andarClassico, andarReserva]) {
+  for (const passo of [...(virou ? [virarAno] : []), andarNinhadas, crescer, andarNegocio, andarEncomendas, andarClandestina, andarSitio, andarSaude, andarClube, andarClassico, andarReserva, andarEspecies]) {
     const r = passo(estado)
     estado = r.estado
     eventos.push(...r.eventos)
@@ -495,9 +496,19 @@ interface EstadoV1 {
   resultados: Omit<Resultado, 'ano' | 'aveId' | 'especie' | 'divisao'>[]
   comprados: string[]
 }
+/** Décima primeira versão: ainda sem canário e azulão. */
+type EstadoV11 = Omit<Estado, 'versao'> & { versao: 11 }
+function daV11(v: EstadoV11): Estado {
+  const novo = semLiga(v.semente)
+  return {
+    ...v, versao: 12, rivais: completarLiga(v.semente, v.rivais),
+    divisao: { ...novo.divisao, ...v.divisao }, tabela: { ...novo.tabela, ...v.tabela }, disputadas: { ...novo.disputadas, ...v.disputadas },
+  }
+}
+
 /** Décima versão: ainda sem a reserva. */
-type EstadoV10 = Omit<Estado, 'versao' | keyof ReturnType<typeof semReserva>> & { versao: 10 }
-const daV10 = (v: EstadoV10): Estado => ({ ...v, ...semReserva(), versao: 11 })
+type EstadoV10 = Omit<EstadoV11, 'versao' | keyof ReturnType<typeof semReserva>> & { versao: 10 }
+const daV10 = (v: EstadoV10): Estado => daV11({ ...v, ...semReserva(), versao: 11 })
 
 /** Nona versão: ainda sem canto clássico. */
 type EstadoV9 = Omit<EstadoV10, 'versao' | keyof ReturnType<typeof semClassico>> & { versao: 9 }
@@ -582,10 +593,10 @@ function daV2(v: EstadoV2): Estado {
 /** Lê um save de qualquer versão. Devolve nada se o texto não for uma carreira. */
 export function lerCarreira(texto: string): Estado | null {
   try {
-    const e = JSON.parse(texto) as Estado | EstadoV1 | EstadoV2 | EstadoV3 | EstadoV4 | EstadoV5 | EstadoV6 | EstadoV7 | EstadoV8 | EstadoV9 | EstadoV10 | null
+    const e = JSON.parse(texto) as Estado | EstadoV1 | EstadoV2 | EstadoV3 | EstadoV4 | EstadoV5 | EstadoV6 | EstadoV7 | EstadoV8 | EstadoV9 | EstadoV10 | EstadoV11 | null
     if (!e || !Array.isArray(e.aves)) return null
     if (e.versao === 1) return daV2(daV1(e))
-    return e.versao === 2 ? daV2(e) : e.versao === 3 ? daV3(e) : e.versao === 4 ? daV4(e) : e.versao === 5 ? daV5(e) : e.versao === 6 ? daV6(e) : e.versao === 7 ? daV7(e) : e.versao === 8 ? daV8(e) : e.versao === 9 ? daV9(e) : e.versao === 10 ? daV10(e) : e.versao === 11 ? e : null
+    return e.versao === 2 ? daV2(e) : e.versao === 3 ? daV3(e) : e.versao === 4 ? daV4(e) : e.versao === 5 ? daV5(e) : e.versao === 6 ? daV6(e) : e.versao === 7 ? daV7(e) : e.versao === 8 ? daV8(e) : e.versao === 9 ? daV9(e) : e.versao === 10 ? daV10(e) : e.versao === 11 ? daV11(e) : e.versao === 12 ? e : null
   } catch {
     return null
   }

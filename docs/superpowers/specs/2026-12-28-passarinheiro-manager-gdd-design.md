@@ -596,6 +596,10 @@ Medido em carreiras automáticas: em 12 de 20 anos, nenhuma travou, 8 abriram a 
 
 Fontes: https://www.gov.br/ibama/pt-br/servicos/conversao-multas-ambientais/arquivos/2026/20260707_Projeto_Ibama_Bicudo_Anga.pdf e https://news.mongabay.com/2024/05/rewilding-efforts-throw-a-lifeline-to-brazils-most-trafficked-endangered-bird/
 
+**29/12/2026, canário-da-terra e azulão (entrega 10).** Cada um com campeonato, divisões e 119 criadouros próprios. Chegam ao mercado com a fama, a partir do 2º ano: canário com reputação 10, azulão com 20. Não achei regulamento oficial de nenhum dos dois; só um clube descreve o canário marcado por tempo. São decisões do jogo: canário por tempo, azulão por contagem de cantos; canário costuma ter 3 ovos por ninhada e sente menos a vizinha fria (contágio x0,6); azulão canta pouco, vale mais e sente muito (x1,7). O avô deixa claro que briga de canário é crime e não entra no jogo. O caderno mostra até 4 campeonatos, e o dia de torneio só detalha as espécies com macho no quintal. Save na versão 12, com cerca de 280 mil caracteres no 3º ano.
+
+Medido em 12 carreiras automáticas de 20 anos: nenhuma travou, e todas fizeram pódio com uma espécie nova, na mediana no 3º ano. Um criador que compra toda ave que pode e disputa tudo passa 14% das semanas no vermelho: manter as seis espécies custa caro, e escolher faz parte do jogo.
+
 Cada fase termina com algo que se pode jogar ou medir.
 
 | Fase | Entrega | Pronta quando |

@@ -1,6 +1,6 @@
-/** Coleiro e trinca contam cantos. Curió e bicudo contam segundos de canto. */
-export type Especie = 'coleiro' | 'trinca' | 'curio' | 'bicudo'
-export const medePorTempo = (e: Especie) => e === 'curio' || e === 'bicudo'
+/** Coleiro, trinca e azulão contam cantos. Curió, bicudo e canário contam segundos de canto. */
+export type Especie = 'coleiro' | 'trinca' | 'curio' | 'bicudo' | 'canario' | 'azulao'
+export const medePorTempo = (e: Especie) => e === 'curio' || e === 'bicudo' || e === 'canario'
 
 /** Uma ave pronta para a roda. Atributos, estados e canto vão de 0 a 100. */
 export interface Concorrente {

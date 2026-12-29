@@ -1,6 +1,11 @@
 import { criarSorteio, medePorTempo, type Atividade, type Concorrente, type Especie, type Pedigree } from '@passarinheiro/motor'
 import type { Estado } from './estado.ts'
 
+const ORDEM_DE_CHEGADA: readonly Especie[] = ['coleiro', 'trinca', 'canario', 'azulao', 'curio', 'bicudo']
+/** Coleiro e trinca vêm do avô, canário e azulão com a fama, curió e bicudo com o sítio. */
+export const especiesAbertas = (e: Pick<Estado, 'sitio' | 'avisos'>) =>
+  ORDEM_DE_CHEGADA.filter((x) => (x === 'curio' || x === 'bicudo' ? e.sitio : x === 'canario' || x === 'azulao' ? e.avisos.includes(x) : true))
+
 export type Atributos = Concorrente['atributos']
 export type Campo = keyof Atributos
 
@@ -61,7 +66,7 @@ export type Lembranca = Pick<Ave, 'id' | 'nome' | 'especie' | 'sexo' | 'pai' | '
   destino: 'doada' | 'aposentada' | 'vendida' | 'apreendida' | 'solta'
 }
 
-export const ESPECIES: Record<Especie, string> = { coleiro: 'Coleiro', trinca: 'Trinca-ferro', curio: 'Curió', bicudo: 'Bicudo' }
+export const ESPECIES: Record<Especie, string> = { coleiro: 'Coleiro', trinca: 'Trinca-ferro', curio: 'Curió', bicudo: 'Bicudo', canario: 'Canário-da-terra', azulao: 'Azulão' }
 /** Espécie no meio de uma frase. */
 export const nomeDaEspecie = (x: Especie) => ESPECIES[x].toLowerCase()
 /** Resultado como o placar mostra: cantos, ou tempo cantado no curió e no bicudo. */
@@ -157,7 +162,7 @@ export const iniciais = (hoje: number): Ave[] =>
     },
   ] satisfies Base[]).map((b) => deFora(b, hoje))
 
-const VALOR: Record<Especie, number> = { coleiro: 1, trinca: 1.2, curio: 1.6, bicudo: 2.2 }
+const VALOR: Record<Especie, number> = { coleiro: 1, trinca: 1.2, curio: 1.6, bicudo: 2.2, canario: 0.9, azulao: 1.4 }
 /** Preço em reais para um valor geral de 0 a 100. */
 export const precoPorGeral = (geral: number, especie: Especie) => 60 * 1.07 ** geral * VALOR[especie]
 
@@ -209,7 +214,7 @@ export function ofertas(e: Estado): Oferta[] {
   const todas =
     e.ano === 1
       ? PRIMEIRO_ANO.map(({ preco, base }) => ({ preco, ave: deFora(base, hoje) }))
-      : ([...(['coleiro', 'trinca'] as const), ...(e.sitio ? (['curio', 'bicudo'] as const) : [])]).flatMap((especie) =>
+      : especiesAbertas(e).flatMap((especie) =>
           (['macho', 'femea'] as const).map((sexo): Oferta => {
             const s = criarSorteio(e.semente, 'mural', e.ano, trimestre, especie, sexo)
             const sortear = (m: number, d: number) => Math.round(Math.min(90, Math.max(20, s.normal(m, d))))

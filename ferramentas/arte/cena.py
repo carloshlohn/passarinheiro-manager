@@ -2,7 +2,7 @@ from px import *
 rng=np.random.default_rng(7)
 PAL={'k':INK,'w':(255,255,255)}
 def mini(k,b=0):
-    c={'coleiro':('cinza','branco','sol','preto'),'femea':('marrom','creme','marrom','marrom'),'trinca':('oliva','creme','preto','branco'),'curio':('preto','castanho','preto','preto'),'bicudo':('preto','preto','creme','branco')}[k]
+    c={'coleiro':('cinza','branco','sol','preto'),'femea':('marrom','creme','marrom','marrom'),'trinca':('oliva','creme','preto','branco'),'curio':('preto','castanho','preto','preto'),'bicudo':('preto','preto','creme','branco'),'canario':('citrino','canario','marrom','fronte'),'azulao':('anil','anil','preto','anilclaro')}[k]
     p=dict(k=INK,D=R[c[0]][0],d=R[c[0]][1],m=R[c[0]][2],l=R[c[0]][3],b=R[c[1]][2],s=R[c[1]][1],o=R[c[2]][2],O=R[c[2]][1],x=R[c[3]][1] if k!='trinca' else R['branco'][2],w=(255,255,255))
     bico=("mkoo","mkOo") if not b else ("mkko","okkk")
     g=["........kkkk....","......kkllmmk...",".....kllmmkwk...",f".....klmmm{bico[0]}..".replace('k'+'o','ko'),f"...kkllmbb{bico[1]}..","..kllddmbxk.....",".kllddddbbk.....",".kmddDDbbbk.....","kddDDDbbsk......","kDDkkbbsk.......","kDk..kkk........",".k....k.k......."]

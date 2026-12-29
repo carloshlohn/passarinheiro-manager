@@ -62,6 +62,7 @@ export const METAS: readonly Meta[] = [
   { id: 'quintal', texto: 'Leve todas as construções ao nível 2', premio: 4000, feita: (e) => Object.values(e.obras).every((o) => o.nivel >= 2) },
   { id: 'vendas-30', texto: 'Venda 30 aves da sua criação', premio: 5000, feita: (e) => e.vendas >= 30 },
   { id: 'campeao', texto: 'Seja campeão estadual', premio: 6000, feita: (e) => e.titulos.some((t) => t.tipo === 'criadouro' && t.divisao === 'estadual') },
+  { id: 'novas', texto: 'Faça pódio com um canário ou um azulão', premio: 1500, feita: (e) => algum(e, (r) => ate(3)(r) && (r.especie === 'canario' || r.especie === 'azulao')) },
   { id: 'sitio', texto: 'Compre o sítio', premio: 5000, feita: (e) => e.sitio },
   { id: 'copa', texto: 'Organize a Copa do Sítio', premio: 2000, feita: (e) => e.copas > 0 },
   { id: 'tempo', texto: 'Faça pódio com um curió ou um bicudo', premio: 3000, feita: (e) => algum(e, (r) => ate(3)(r) && (r.especie === 'curio' || r.especie === 'bicudo')) },
@@ -76,7 +77,7 @@ export const METAS: readonly Meta[] = [
   { id: 'soltura', texto: 'Solte o primeiro casal de bicudos', premio: 2000, feita: (e) => !!e.reserva?.soltos },
   { id: 'livre', texto: 'Veja nascer um bicudo livre', premio: 4000, feita: (e) => !!e.reserva?.nascidos },
   { id: 'legado', texto: 'Traga o bicudo de volta: 60 aves livres, de 10 famílias', premio: 0, feita: (e) => !!e.reserva?.legado },
-  { id: 'quatro', texto: 'Tenha as quatro espécies no Nacional', premio: 30000, feita: (e) => Object.values(e.divisao).every((d) => d === 'nacional') },
+  { id: 'quatro', texto: 'Tenha quatro espécies no Nacional', premio: 30000, feita: (e) => Object.values(e.divisao).filter((d) => d === 'nacional').length >= 4 },
 ]
 
 export function cumprirMetas(e: Estado): { estado: Estado; novas: Meta[] } {

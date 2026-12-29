@@ -174,7 +174,7 @@ function Escola({ ave, estado, acoes }: { ave: Ave; estado: Estado; acoes: Acoes
             {ave.especie === 'coleiro'
               ? 'O macho começa a escurecer com 28 semanas. O exame de DNA diz antes.'
               : ave.especie !== 'trinca'
-                ? 'O macho nasce pardo e só escurece perto de virar adulto. O exame de DNA diz antes.'
+                ? 'O macho nasce pardo e só ganha a cor perto de virar adulto. O exame de DNA diz antes.'
               : 'No trinca, macho e fêmea são iguais por fora. Só o exame de DNA ou o tempo dizem.'}
           </p>
           <button type="button" disabled={ave.exame} onClick={acoes.aoExaminar}>

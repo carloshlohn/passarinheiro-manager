@@ -49,7 +49,7 @@ test('liga nasce completa, igual para a mesma semente e sem nomes repetidos', ()
 test('a roda tem perto de 40 aves no Bairro e de 80 no Estadual', () => {
   const media = (d: Divisao) => {
     let n = 0
-    for (let i = 0; i < 30; i++) n += rivaisDaEtapa({ ...novaCarreira(`m${i}`), semana: 26, divisao: { coleiro: d, trinca: d, curio: d, bicudo: d } }, 'coleiro').length
+    for (let i = 0; i < 30; i++) n += rivaisDaEtapa({ ...novaCarreira(`m${i}`), semana: 26, divisao: { coleiro: d, trinca: d, curio: d, bicudo: d, canario: d, azulao: d } }, 'coleiro').length
     return n / 30
   }
   expect(Math.abs(media('bairro') - 40)).toBeLessThan(4)
@@ -150,7 +150,7 @@ test('save da segunda versão ganha a liga, com os pontos já feitos', () => {
     ...v2, versao: 2, resultados: [{ ano: 1, semana: 28, aveId: 'faisca', ave: 'Faísca', posicao: 3, cantos: 90, pontos: 28 }],
   }))
   const s = carregar()!
-  expect(s).toMatchObject({ versao: 11, semana: 30, ano: 1 })
+  expect(s).toMatchObject({ versao: 12, semana: 30, ano: 1 })
   expect(s.resultados[0]).toMatchObject({ especie: 'coleiro', divisao: 'bairro' })
   expect(s.tabela.coleiro.criadores[EU]).toBe(28)
   expect(s.tabela.coleiro.aves.faisca).toMatchObject({ dono: EU, pontos: 28, etapas: 1 })
