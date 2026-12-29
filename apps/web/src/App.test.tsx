@@ -52,6 +52,19 @@ test('plano de treino muda e fica salvo', () => {
   expect(carregar()!.aves[0]!.plano).toEqual(['escuta', 'passeio'])
 })
 
+test('a ficha prevê o ganho do treino, e a semana seguinte mostra quanto subiu', () => {
+  naSemana(21)
+  render(<App />)
+  clicar(/^Faísca/)
+  expect(screen.getByText('Esta semana deve render').parentElement!.textContent).toMatch(/\+\d,\d Fôlego/)
+  clicar('Voltar')
+  clicar('Avançar semana')
+  while (document.querySelector('.opcoes button')) fireEvent.click(document.querySelector('.opcoes button:last-child')!)
+  expect(screen.getAllByRole('button', { name: /^Faísca/ })[0]!.textContent).toMatch(/\+\d,\d em 3 atributos/)
+  clicar(/^Faísca/)
+  expect(screen.getByText(/desde que começou a treinar aqui/)).toBeTruthy()
+})
+
 test('torneio vai da inscrição ao resultado e não se repete na semana', async () => {
   naSemana(26)
   render(<App />)

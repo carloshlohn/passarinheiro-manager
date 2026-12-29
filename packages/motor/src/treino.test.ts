@@ -9,16 +9,16 @@ const ave = (e: Partial<AveEmTreino> = {}): AveEmTreino => ({
   ...e,
 })
 
-test('cada turno fecha 3% do que falta no principal e 0,75% no secundário', () => {
+test('cada turno fecha 4,5% do que falta no principal e 1,5% no secundário', () => {
   const { atributos } = treinarSemana(ave(), ['voadeira', 'descanso'])
-  expect(atributos!.folego).toBeCloseTo(31.5)
-  expect(atributos!.regularidade).toBeCloseTo(30.375)
+  expect(atributos!.folego).toBeCloseTo(32.25)
+  expect(atributos!.regularidade).toBeCloseTo(30.75)
   expect(atributos!.fibra).toBe(30)
 })
 
 test('repetir a atividade treina de novo, e a instalação multiplica', () => {
-  expect(treinarSemana(ave(), ['voadeira', 'voadeira']).atributos!.folego).toBeCloseTo(32.955)
-  expect(treinarSemana(ave(), ['voadeira', 'descanso'], { voadeira: 1.25 }).atributos!.folego).toBeCloseTo(31.875)
+  expect(treinarSemana(ave(), ['voadeira', 'voadeira']).atributos!.folego).toBeCloseTo(34.39875)
+  expect(treinarSemana(ave(), ['voadeira', 'descanso'], { voadeira: 1.25 }).atributos!.folego).toBeCloseTo(32.8125)
 })
 
 test('forma, energia e fogo seguem a tabela e o fim de semana', () => {

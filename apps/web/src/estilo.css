@@ -75,6 +75,11 @@ nav { display: none; }
 .barra i { position: relative; height: 12px; background: var(--sombra); border: 2px solid var(--tinta); }
 .barra u { position: absolute; inset: 0 auto 0 0; box-shadow: inset 0 -3px #0003; }
 .barra s { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(90deg, #5aa4e6 0 3px, transparent 3px 6px); }
+em { font-style: normal; } .ganho, .barra em, .evoluiu em, .previsao em { color: var(--mata2); }
+.barra.treino { grid-template-columns: 7em 1fr 2.2em 2.2em; } .barra u.subiu { inset: 0 auto 0 auto; background: #5cc25f; } .barra em { text-align: right; }
+.evoluiu { display: grid; gap: 0.5rem; margin: 0; } .evoluiu p { margin: 0; } .evoluiu b { font: 400 1.75rem/1 'Jersey 10', system-ui, sans-serif; margin-right: 0.3rem; } .evoluiu small, .previsao small { display: block; }
+.grafico { display: flex; align-items: flex-end; gap: 2px; height: 56px; padding: 4px 4px 0; border: 2px solid var(--tinta); background: var(--sombra); } .grafico i { flex: 1; max-width: 18px; background: #5cc25f; box-shadow: inset 0 3px var(--mata); }
+.previsao { margin: 0; padding: 0.5rem 0.7rem; background: #e3f2dd; border: 2px solid var(--mata2); }
 u.azul { background: var(--ceu); } u.mata { background: var(--mata); } u.telha { background: var(--telha); } u.manga { background: var(--manga2); }
 
 .papo { position: absolute; z-index: 3; inset: auto 21.5rem 1.25rem 1.25rem; max-width: 47rem; margin: 0 auto; display: flex; align-items: flex-end; }
@@ -169,3 +174,7 @@ input { font: inherit; color: inherit; min-height: 2.75rem; padding: 0 0.7rem; b
 .volta { display: grid; grid-template-columns: auto auto 1fr auto auto; gap: 0.4rem; align-items: center; } .volta b { text-align: center; font-weight: 400; font-size: 1.375rem; } .volta button { padding-inline: 0.6rem; white-space: nowrap; }
 .cara-da-lenda { flex: none; background: #2f6cc0; border: 3px solid var(--tinta); height: 78px; } .cara-da-lenda.sombra .sprite { filter: brightness(0); opacity: 0.55; }
 @media (max-width: 44rem) { .volta { grid-template-columns: 1fr 1fr; } .volta b { grid-column: 1 / -1; grid-row: 1; } }
+@media (max-width: 700px) {
+  .da-ave > .lado:first-child { display: contents; } .da-ave > .lado:first-child > * { order: 2; } .da-ave > .lado:first-child > :nth-child(-n+2) { order: 0; } .da-ave > .lado:last-child { order: 1; }
+  .barra.treino { grid-template-columns: 5.9em 1fr 2em 2em; gap: 0.35rem; }
+}

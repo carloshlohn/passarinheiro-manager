@@ -1,4 +1,5 @@
 import { criarSorteio, medePorTempo, type Atividade, type Concorrente, type Especie, type Pedigree } from '@passarinheiro/motor'
+import type { Evolucao } from './evolucao.ts'
 import type { Estado } from './estado.ts'
 
 const ORDEM_DE_CHEGADA: readonly Especie[] = ['coleiro', 'trinca', 'canario', 'azulao', 'curio', 'bicudo']
@@ -58,6 +59,8 @@ export interface Ave {
   }
   /** Semana absoluta em que veio de fora. */
   chegou?: number
+  /** Registro do treino, só em macho adulto. */
+  evolucao?: Evolucao
   /** Saiu da quarentena antes da hora. */
   solta?: true
 }

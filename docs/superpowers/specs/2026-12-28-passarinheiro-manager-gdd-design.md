@@ -247,11 +247,11 @@ Cada adulto tem **dois turnos** por semana. O plano se repete até ser mudado. E
 | **Professor** | nenhum; ensina os filhotes | 0 | −2 | 0 |
 | **Descanso** | nenhum | 0 | +10 | −4 |
 
-- **Ganho por turno:** `taxa · instalação · (potencial − atual)`, com taxa 0,03 no principal e 0,0075 no secundário. Atividade repetida nos dois turnos rende o dobro.
+- **Ganho por turno:** `taxa · instalação · (potencial − atual)`, com taxa 0,045 no principal e 0,015 no secundário (eram 0,03 e 0,0075 até 29/12/2026). Atividade repetida nos dois turnos rende o dobro.
 - **Todo fim de semana:** forma −3; energia +10; fogo anda 10% em direção a 50.
 - **Parelha** é disputa só de canto, com gaiolas separadas. Exige outro macho adulto da espécie. **Enfemear** exige uma fêmea adulta da espécie.
 - **Fêmeas** só fazem Voadeira (apenas pela forma) ou Descanso, e não competem.
-- Com um plano equilibrado, uma ave de potencial 80 estreia perto de 48 no geral, chega a cerca de 61 ao fim da primeira temporada adulta, 68 na segunda e 72 na terceira.
+- O crescimento é rápido longe do potencial e lento perto dele.
 - **Muda:** começa entre as semanas 1 e 5 e dura 8. Só permite Descanso, e a forma cai 5 por semana até o mínimo de 30, no lugar da queda normal. Com nutrição nível 2 ou mais, a ave sai com forma +15.
 - **Doença:** chance semanal de 1%, mais 3% se energia abaixo de 25, mais 1% durante a muda. Dura 3 semanas sem treinar, competir ou cruzar.
 
@@ -615,6 +615,10 @@ No rolo, troca-se uma ave por outra, com volta em dinheiro para qualquer lado. A
 A Renata pergunta o preço de cada ave comprada. Dá para dizer a verdade, dizer metade ou dizer que foi presente. A verdade custa confiança conforme a parte do dinheiro gasta; a mentira custa menos na hora, mas pode ser descoberta por 24 semanas (2,5% por semana na metade, 5% no presente) e aí custa mais, sobretudo na reincidência. Dá para confessar antes, jantar fora ou folgar com a família. Com confiança 20 ela dá um ultimato; em zero, vai embora com metade do dinheiro (até R$ 20 mil), e acaba o salário dela (R$ 100 por semana). Há uma única chance de reconquista, depois de 24 semanas. Save na versão 13.
 
 Medido em 40 casamentos simulados de 4 anos: quem compra uma ave por mês e não cuida da relação separa em 40 de 40, com ou sem mentira. Cuidando, separa em 0 de 40 com a verdade, 3 com a metade e 34 com o "presente". Comprando a cada 3 meses sem cuidar: 0, 31 e 40. Em 12 carreiras automáticas de 20 anos: nenhuma travou, nenhuma separação (o robô diz a verdade), e 11% das semanas no vermelho.
+
+**29/12/2026, evolução visível e treino mais rápido.** O Carlos achou difícil treinar e não via a ave evoluir. O ganho semanal, de 0,3 a 0,6 ponto, sumia no arredondamento. Agora o caderno mostra o ganho da semana, e a ficha mostra o valor geral, o total desde o primeiro treino, um gráfico de até 24 semanas, cada atributo com uma casa decimal e a previsão do plano escolhido. A previsão usa a faixa estimada do potencial só até a primeira semana de treino; depois é exata, e avisa quando a ave está perto do limite. Passar de uma dezena vira aviso na tela. O treino principal rende 50% a mais, e o secundário, o dobro.
+
+Medido em 16 carreiras automáticas de 12 anos: no 4º ano, 70% estão no Estadual (eram 40%); o título nacional continua raro (1 em 16), e nenhuma travou. Com o dobro da taxa antiga, o Nacional chegava cedo e as semanas no vermelho subiam de 28 para 50; por isso ficou no meio.
 
 Cada fase termina com algo que se pode jogar ou medir.
 

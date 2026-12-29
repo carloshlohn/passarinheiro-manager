@@ -43,8 +43,8 @@ export const BALANCEAMENTO = {
   },
   /** Seção 4.4 do GDD. Efeitos por turno. */
   treino: {
-    taxaPrincipal: 0.03,
-    taxaSecundaria: 0.0075,
+    taxaPrincipal: 0.045,
+    taxaSecundaria: 0.015,
     muda: { forma: -5, formaMinima: 30 },
     fimDeSemana: { forma: -3, energia: 10, fogoMeta: 50, fogoVolta: 0.1 },
     atividades: {

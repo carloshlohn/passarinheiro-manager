@@ -1,4 +1,5 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
+import { comVirgula } from './evolucao.ts'
 import { url } from './imagens.ts'
 
 export const Icone = ({ nome, tam = 24 }: { nome: string; tam?: number }) => (
@@ -24,17 +25,21 @@ export function Sprite({ nome, largura, altura, quadro = 0, escala, unico, anima
   )
 }
 
-export function Barra({ nome, valor, cor, faixa, semValor }: {
-  nome: string; valor?: number; cor: string; faixa?: [number, number]; semValor?: boolean
+/** `inicio` e `ganho` só entram no treino: mostram quanto a barra já andou. */
+export function Barra({ nome, valor, cor, faixa, semValor, inicio, ganho }: {
+  nome: string; valor?: number; cor: string; faixa?: [number, number]; semValor?: boolean; inicio?: number; ganho?: number
 }) {
+  const treino = ganho !== undefined && valor !== undefined
   return (
-    <div className="barra">
+    <div className={treino ? 'barra treino' : 'barra'}>
       <span>{nome}</span>
       <i>
         {faixa && <s style={{ left: `${faixa[0]}%`, width: `${faixa[1] - faixa[0]}%` }} />}
         {valor !== undefined && <u className={cor} style={{ width: `${valor}%` }} />}
+        {treino && inicio !== undefined && valor > inicio && <u className="subiu" style={{ left: `${inicio}%`, width: `${valor - inicio}%` }} />}
       </i>
-      <b>{semValor && faixa ? `${faixa[0]}-${faixa[1]}` : valor === undefined ? '?' : Math.round(valor)}</b>
+      <b>{semValor && faixa ? `${faixa[0]}-${faixa[1]}` : valor === undefined ? '?' : treino ? comVirgula(valor) : Math.round(valor)}</b>
+      {treino && <em>{ganho >= 0.05 ? `+${comVirgula(ganho)}` : ''}</em>}
     </div>
   )
 }

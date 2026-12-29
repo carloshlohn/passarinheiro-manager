@@ -6,9 +6,10 @@ import {
 } from './aves.ts'
 import { ensina, mestres } from './cruza.ts'
 import {
-  CUSTO_EXAME, CUSTO_OBRA, PRECO_DO_CD, contasDaSemana, daTemporada, numeroDaEtapa, reais,
+  CUSTO_EXAME, CUSTO_OBRA, PRECO_DO_CD, contasDaSemana, daTemporada, numeroDaEtapa, previsao, reais,
   type Estado, type Reforma,
 } from './estado.ts'
+import { comVirgula, ganhosDaSemana, geral, visiveis } from './evolucao.ts'
 import { DIALETOS, TODOS_OS_DIALETOS, dialetoDe, pureza, vozesDeFora } from './classico.ts'
 import { DIVISOES, campeonato } from './liga.ts'
 import { licenciado } from './negocio.ts'
@@ -16,17 +17,23 @@ import { podeCopa } from './sitio.ts'
 import { Barra, Icone, Sprite } from './pecas.tsx'
 
 export const ATIVIDADES: Record<Atividade, [nome: string, efeito: string]> = {
-  voadeira: ['Voadeira', 'Ganha fôlego e forma. Gasta energia.'],
-  passeio: ['Passeio', 'Melhora o temperamento e acalma.'],
+  voadeira: ['Voadeira', 'Sobe o fôlego e a forma. Gasta energia.'],
+  passeio: ['Passeio', 'Sobe o temperamento e acalma.'],
   parelha: ['Parelha', 'Disputa de canto: sobe a fibra e o fogo. Cansa muito.'],
-  escuta: ['Escuta', 'Gravação da espécie: melhora o ritmo.'],
+  escuta: ['Escuta', 'Gravação da espécie: sobe o ritmo.'],
   enfemear: ['Enfemear', 'Perto da fêmea, o fogo sobe rápido.'],
   professor: ['Professor', 'Ensina o próprio canto aos filhotes que são alunos dele.'],
   descanso: ['Descanso', 'Recupera energia e baixa o fogo.'],
 }
+/** O atributo principal de cada treino. */
+const FOCO: Partial<Record<Atividade, Campo>> = { voadeira: 'folego', passeio: 'temperamento', parelha: 'fibra', escuta: 'ritmo' }
 export const ATRIBUTOS: Record<Campo, string> = {
   fibra: 'Fibra', ritmo: 'Ritmo', folego: 'Fôlego', regularidade: 'Regularidade', temperamento: 'Temperamento',
 }
+/** "+0,9 Fôlego, +0,3 Regularidade" */
+const listar = (g: [Campo, number][]) => g.map(([c, v]) => `+${comVirgula(v)} ${ATRIBUTOS[c]}`).join(', ')
+const resumo = (g: [Campo, number][]) =>
+  `+${comVirgula(g.reduce((s, [, v]) => s + v, 0))} ${g.length === 1 ? `de ${ATRIBUTOS[g[0]![0]].toLowerCase()}` : `em ${g.length} atributos`}`
 export const descreve = (a: Ave, e: Estado) => `${ESPECIES[a.especie]}, ${textoDoSexo(a)}, ${textoDaIdade(a, e)}`
 
 /** O que a ave está fazendo nesta semana. */
@@ -57,6 +64,7 @@ export function Caderno({ estado, aoAbrir }: { estado: Estado; aoAbrir: (id: str
               <b>{a.nome}</b>
               <small className="especie">{ESPECIES[a.especie]}{a.semRegistro && <span className="selo">Sem registro</span>}</small>
               <small className={a.doenca && !a.doenca.alta ? 'alerta-texto' : ''}>{situacao(a, estado)}</small>
+              {ganhosDaSemana(a).length > 0 && <small className="ganho">{resumo(ganhosDaSemana(a))}</small>}
               {ehAdulta(a, estado) ? (
                 <>
                   <Barra nome="Energia" valor={a.estados.energia} cor={a.estados.energia < 45 ? 'telha' : 'mata'} />
@@ -70,6 +78,43 @@ export function Caderno({ estado, aoAbrir }: { estado: Estado; aoAbrir: (id: str
         </li>
       ))}
     </ul>
+  )
+}
+
+/** Quanto a ave cresceu desde que começou a treinar aqui. */
+function Evoluiu({ ave }: { ave: Ave }) {
+  if (!ave.atributos) return null
+  const hoje = geral(ave.atributos)
+  const { evolucao: ev } = ave
+  if (!ev) return <p className="evoluiu"><b>Geral {comVirgula(hoje)}</b><small>Avance uma semana de treino para ver quanto ele evolui.</small></p>
+  const total = hoje - geral(ev.inicio)
+  const base = Math.min(...ev.serie) - 1
+  const altura = Math.max(4, Math.max(...ev.serie) - base)
+  return (
+    <div className="evoluiu">
+      <p>
+        <b>Geral {comVirgula(hoje)}</b> <em>{total >= 0.05 && `+${comVirgula(total)} desde que começou a treinar aqui`}</em>
+        <small>{ganhosDaSemana(ave).length ? `Na última semana: ${listar(ganhosDaSemana(ave))}.` : 'Na última semana ele não treinou nenhum atributo.'}</small>
+      </p>
+      {ev.serie.length > 2 && (
+        <div className="grafico" role="img" aria-label={`Geral das últimas ${ev.serie.length} semanas: de ${comVirgula(ev.serie[0]!)} a ${comVirgula(ev.serie.at(-1)!)}`}>
+          {ev.serie.map((v, i) => <i key={i} style={{ height: `${((v - base) / altura) * 100}%` }} />)}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** O que o plano escolhido deve render, antes de avançar a semana. */
+function Previsao({ ave, estado }: { ave: Ave; estado: Estado }) {
+  const g = previsao(ave, estado)
+  const ganhos = visiveis(g)
+  const parados = CAMPOS.filter((c) => ave.plano.some((t) => FOCO[t] === c) && g[c] < 0.2)
+  return (
+    <p className="previsao">
+      <b>Esta semana deve render</b> {ganhos.length ? <em>{listar(ganhos)}</em> : 'nenhum atributo.'}
+      {parados.length > 0 && <small>Ele já está perto do limite em {parados.map((c) => ATRIBUTOS[c].toLowerCase()).join(' e ')}. Treinar outra coisa rende mais.</small>}
+    </p>
   )
 }
 
@@ -200,7 +245,7 @@ export function Ficha({ ave, estado, acoes }: { ave: Ave; estado: Estado; acoes:
   const historico = estado.resultados.filter((r) => r.aveId === ave.id)
   const [nome, setNome] = useState(ave.nome)
   return (
-    <div className="ficha">
+    <div className="ficha da-ave">
       <div className="lado">
         <Retrato ave={ave} estado={estado} escala={4} />
         <p>
@@ -245,14 +290,17 @@ export function Ficha({ ave, estado, acoes }: { ave: Ave; estado: Estado; acoes:
         ) : (
           <Escola ave={ave} estado={estado} acoes={acoes} />
         )}
+        {macho && adulta && <Evoluiu ave={ave} />}
         <div className="barras">
           {CAMPOS.map((c) => (
-            <Barra key={c} nome={ATRIBUTOS[c]} valor={adulta && macho ? ave.atributos?.[c] : undefined} cor="azul" faixa={faixa(ave, c)} />
+            <Barra key={c} nome={ATRIBUTOS[c]} valor={adulta && macho ? ave.atributos?.[c] : undefined} cor="azul" faixa={faixa(ave, c)}
+              {...(adulta && macho && { ganho: ave.evolucao?.ganho[c] ?? 0, inicio: ave.evolucao?.inicio[c] })} />
           ))}
-          <small>A faixa listrada é o potencial estimado.{adulta && !macho && ' Cada filho adulto mostra melhor o valor da mãe.'}</small>
+          <small>A faixa listrada é o potencial estimado.{adulta && macho && ' O verde é o que ele já ganhou com você.'}{adulta && !macho && ' Cada filho adulto mostra melhor o valor da mãe.'}</small>
         </div>
         {adulta && parada && <p>{deMolho(ave, estado) ? `${situacao(ave, estado)}. Os cuidados ficam na enfermaria.` : emMuda(ave, estado) ? 'Na muda, só descansa.' : 'Está com filhotes e só descansa por enquanto.'}</p>}
         {adulta && !macho && !parada && <p>Fêmea não treina para a roda. O lugar dela é no viveiro, a partir de setembro.</p>}
+        {macho && adulta && !parada && <Previsao ave={ave} estado={estado} />}
         {macho && adulta && !parada && ([0, 1] as const).map((t) => (
           <fieldset key={t}>
             <legend>{t ? 'Tarde' : 'Manhã'}</legend>

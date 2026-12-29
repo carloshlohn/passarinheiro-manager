@@ -2,8 +2,9 @@ import {
   aprenderCanto, criarSorteio, semanaDeMuda, treinarSemana, type Especie, type LinhaApuracao,
 } from '@passarinheiro/motor'
 import {
-  CAMPOS, CANTO_PADRAO, abs, deMolho, ehAdulta, emMuda, idade, iniciais, noNinho, noQuintal, podeCompetir, type Ave, type Dialeto, type Lembranca, type Oferta,
+  CAMPOS, CANTO_PADRAO, abs, deMolho, ehAdulta, emMuda, faixa, idade, iniciais, noNinho, noQuintal, podeCompetir, type Atributos, type Ave, type Dialeto, type Lembranca, type Oferta,
 } from './aves.ts'
+import { anotarTreino, diferenca } from './evolucao.ts'
 import { andarNinhadas, crescer, criando, ensina, qualidadeDoProfessor, type Evento, type Ninhada } from './cruza.ts'
 import {
   DIVISOES, EU, completarLiga, custoDaEtapa, especiesAbertas, etapaSemMim, fecharLiga, novaLiga, registrarEtapa, tabelaVazia,
@@ -272,6 +273,12 @@ function semanaDaAve(a: Ave, e: Estado): Ave {
   }
   if (emMuda(a, e)) return semanaDeMuda(a)
   if (noNinho(a, e)) return treinarSemana(a, ['descanso', 'descanso'])
+  const treinada = treinar(a, e)
+  return a.sexo === 'macho' ? { ...treinada, estudo: a.estudo + 0.25 } : treinada
+}
+
+/** Uma semana do plano, com as obras e o treinador. */
+function treinar(a: Ave, e: Estado): Ave {
   const treinador = e.equipe.includes('treinador') ? 1.2 : 1
   const instalacoes = {
     voadeira: GANHO_OBRA[e.obras.voadeira.nivel] * treinador,
@@ -281,8 +288,13 @@ function semanaDaAve(a: Ave, e: Estado): Ave {
   }
   // Sem aluno, o turno de professor vira descanso.
   const plano = a.plano.map((t) => (t === 'professor' && !ensina(a, e) ? 'descanso' : t)) as Ave['plano']
-  const treinada = treinarSemana(a, plano, instalacoes)
-  return a.sexo === 'macho' ? { ...treinada, estudo: a.estudo + 0.25 } : treinada
+  return treinarSemana(a, plano, instalacoes)
+}
+
+/** Ganho esperado do plano. Antes da primeira semana de treino, só se conhece a faixa do potencial, e vale o meio dela. */
+export function previsao(a: Ave, e: Estado): Atributos {
+  const potencial = a.evolucao ? a.potencial : Object.fromEntries(CAMPOS.map((c) => { const [de, ate] = faixa(a, c); return [c, (de + ate) / 2] })) as unknown as Atributos
+  return diferenca(treinar({ ...a, potencial }, e).atributos!, a.atributos!)
 }
 
 const APOSENTA = { coleiro: 10, trinca: 13, curio: 14, bicudo: 15, canario: 11, azulao: 13 }
@@ -345,7 +357,7 @@ export function avancarSemana(atual: Estado): { estado: Estado; eventos: Evento[
   const virou = antes.semana >= 48
   let estado: Estado = {
     ...antes,
-    aves: antes.aves.map((a) => semanaDaAve(a, antes)),
+    aves: antes.aves.map((a) => anotarTreino(a, semanaDaAve(a, antes), antes)),
     obras: Object.fromEntries(Object.entries(antes.obras).map(([k, o]) => [k, andarObra(o)])) as Estado['obras'],
     dinheiro: antes.dinheiro + contasDaSemana(antes).sobra,
     reputacao: Math.max(0, antes.reputacao - PERDA_DE_REPUTACAO),

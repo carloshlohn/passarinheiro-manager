@@ -28,7 +28,8 @@ import { preparar } from './quintal/saude.ts'
 import { Papo } from './quintal/Papo.tsx'
 import { Icone, Janela } from './quintal/pecas.tsx'
 import { ABERTURA, CACHORRO, avo, cenaDaSemana, conselho, falaDoEvento, perguntaDaRenata, valdir, voltaDaAnilha, voltaDaRoda, voltaDoClassico, voltaDoSitio, voltaDosCampeoes, MUDANCA, type Destino, type Fala } from './quintal/roteiro.ts'
-import { Caderno, Contas, Ficha, Obra } from './quintal/Telas.tsx'
+import { marcos } from './quintal/evolucao.ts'
+import { ATRIBUTOS, Caderno, Contas, Ficha, Obra } from './quintal/Telas.tsx'
 import { Inscricao, Torneio } from './quintal/Torneio.tsx'
 import { Nascimento, Viveiro } from './quintal/Viveiro.tsx'
 
@@ -119,6 +120,10 @@ export function App() {
     } while (!novas.length && e.semana < ate)
     pedidos = pedidos.filter((p) => e.encomendas.some((x) => x.id === p.encomenda.id))
     if (e.desafios > estado.desafios) setAviso(e.desafios - estado.desafios === 1 ? 'Desafio da semana cumprido!' : `${e.desafios - estado.desafios} desafios cumpridos!`)
+    else {
+      const m = marcos(estado, e)[0]
+      if (m) setAviso(`${m.nome} chegou a ${m.valor} de ${ATRIBUTOS[m.campo].toLowerCase()}!`)
+    }
     setEstado(e)
     setFalas([...pedidos.map((p) => falaDoEvento(p, e)), ...novas])
   }
