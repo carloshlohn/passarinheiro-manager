@@ -1,5 +1,6 @@
 import { parseArgs } from 'node:util'
 import {
+  placarNoMinuto,
   simularClassificatoria,
   simularFinal,
   vizinhasDe,
@@ -73,13 +74,9 @@ export function rodarNoTerminal(args: string[]): string {
     for (let m = 1; m <= minutos; m++) {
       for (const f of falas) if (f.minuto === m) saida.push(`${String(m).padStart(2)}' ${f.texto}`)
       if (m % 5 === 0) {
-        const parcial = desempenhos
-          .map((d) => ({ ...d, ate: d.porMinuto.slice(0, m).reduce((a, b) => a + b, 0) }))
-          .filter((d) => !d.desclassificada)
-          .sort((a, b) => b.ate - a.ate)
-        const ordem = parcial.map((d, i) => ({ ...d, texto: `${i + 1}. ${nomes.get(d.aveId)} ${d.ate}` }))
-        const mostrar = ordem.filter((d, i) => i < 3 || d.aveId === 'minha')
-        saida.push(`    [${m} min] ${mostrar.map((d) => d.texto).join('  ')}`)
+        const mostrar = placarNoMinuto(prova, m).filter((l, i) => i < 3 || l.aveId === 'minha')
+        const placar = mostrar.map((l) => `${l.posicao}º ${nomes.get(l.aveId)} ${l.cantos}`)
+        saida.push(`    [${m} min] ${placar.join('  ')}`)
       }
     }
   }
@@ -89,10 +86,13 @@ export function rodarNoTerminal(args: string[]): string {
   const classificatoria = simularClassificatoria(entrada)
   contar('CLASSIFICATÓRIA', 'classificatoria', classificatoria.prova)
   const passou = classificatoria.finalistas.indexOf('minha')
+  const placar = placarNoMinuto(classificatoria.prova, Infinity)
+  const meu = placar.find((l) => l.aveId === 'minha')
+  const empatou = placar.filter((l) => l.posicao === meu?.posicao).length > 1 ? ' no desempate' : ''
   saida.push(
     '',
     `Passam ${classificatoria.finalistas.length} para a final. ` +
-      (passou >= 0 ? `Faísca passou em ${passou + 1}º.` : 'Faísca ficou fora.'),
+      (passou >= 0 ? `Faísca passou em ${passou + 1}º${empatou}.` : 'Faísca ficou fora.'),
   )
 
   const { final, linhas } = simularFinal(entrada, classificatoria, [])

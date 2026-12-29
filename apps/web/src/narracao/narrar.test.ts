@@ -35,10 +35,16 @@ test('a minha ave tem prioridade, depois desclassificação e ponta', () => {
     { tipo: 'minutoForte', minuto: 1, aveId: 'd', cantos: 9 },
     { tipo: 'voltou', minuto: 1, aveId: 'eu' },
   ]
+  // escolhe pela importância, mas conta na ordem em que aconteceu
   const textos = falar(eventos).map((f) => f.texto)
-  expect(textos[0]).toContain('Ave-eu')
-  expect(textos[1]).toContain('Ave-c')
-  expect(falar(eventos.slice(0, 2)).map((f) => f.texto)[0]).toContain('Ave-b')
+  expect(textos[0]).toContain('Ave-c')
+  expect(textos[1]).toContain('Ave-eu')
+  const semDono: Evento[] = [
+    { tipo: 'esfriou', minuto: 1, aveId: 'a' },
+    { tipo: 'esfriou', minuto: 1, aveId: 'c' },
+    { tipo: 'assumiuPonta', minuto: 1, aveId: 'b' },
+  ]
+  for (let i = 0; i < 20; i++) expect(falar(semDono, `s${i}`)[1]!.texto).toContain('Ave-b')
 })
 
 test('todas as frases saem completas', () => {
@@ -81,4 +87,30 @@ test('com o placar, só comenta ponteiras, vizinhas da minha ave e quem saiu', (
   expect(comenta({ tipo: 'minutoForte', minuto: 1, aveId: 'r8', cantos: 9 })).toBe(0)
   expect(comenta({ tipo: 'desclassificada', minuto: 1, aveId: 'r8' })).toBe(1)
   expect(comenta({ tipo: 'esfriou', minuto: 1, aveId: 'eu' })).toBe(1)
+})
+
+test('a minha ave volta antes de disparar', () => {
+  const eventos: Evento[] = [
+    { tipo: 'voltou', minuto: 1, aveId: 'eu' },
+    { tipo: 'minutoForte', minuto: 1, aveId: 'eu', cantos: 8 },
+  ]
+  for (let i = 0; i < 20; i++) expect(falar(eventos, `s${i}`)[1]!.texto).toContain('8')
+})
+
+test('reta final nunca fica de fora', () => {
+  const eventos: Evento[] = [
+    { tipo: 'retaFinal', minuto: 13 },
+    { tipo: 'voltou', minuto: 13, aveId: 'eu' },
+    { tipo: 'minutoForte', minuto: 13, aveId: 'eu', cantos: 8 },
+    { tipo: 'desclassificada', minuto: 13, aveId: 'a' },
+  ]
+  const textos = falar(eventos).map((f) => f.texto)
+  expect(FRASES.retaFinal).toContain(textos[0])
+  expect(textos[1]).toContain('Ave-eu')
+})
+
+test('minuto forte de rival cede a vez a quem esfria, volta ou pia', () => {
+  for (let i = 0; i < 20; i++) {
+    expect(falar(cheio.slice(1, 4), `s${i}`).map((f) => f.texto).join()).not.toContain('12')
+  }
 })

@@ -55,3 +55,22 @@ test.each([
 test('--ajuda mostra só o uso', () => {
   expect(rodarNoTerminal(['--ajuda'])).toMatch(/^Uso:/)
 })
+
+test('placar mostra a ave que só depois é desclassificada', () => {
+  const final = rodarNoTerminal(['--semente', 'q63']).split('=== FINAL')[1]!
+  expect(final.match(/\[5 min\].*/)![0]).toContain('Faísca')
+})
+
+test('placar da classificatória combina com a colocação anunciada', () => {
+  let casos = 0
+  for (let i = 0; i < 100; i++) {
+    const texto = rodarNoTerminal(['--semente', `p${i}`])
+    const placar = texto.match(/\[10 min\].*?(\d+)º Faísca (\d+)/)
+    const passou = texto.match(/Faísca passou em (\d+)º( no desempate)?/)
+    if (!placar || !passou) continue
+    casos++
+    if (passou[2]) expect(Number(passou[1])).toBeGreaterThanOrEqual(Number(placar[1]))
+    else expect(passou[1]).toBe(placar[1])
+  }
+  expect(casos).toBeGreaterThan(50)
+})
