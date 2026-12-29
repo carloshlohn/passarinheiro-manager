@@ -477,7 +477,7 @@ O Carlos escolheu A: valida a diversão primeiro, com custo zero, e o motor vai 
 - **Interface:** React com Vite.
 - **Save [decidido]:** no armazenamento do próprio navegador, do jeito mais simples. A carreira inteira é gravada como um único registro no IndexedDB. Como escalar fica para depois. SQLite ou Postgres entram quando houver necessidade, sem mexer no motor. Usar IndexedDB, e não `localStorage`, porque o histórico de várias temporadas pode passar do limite deste.
 - **Testes:** Vitest no motor e no save; Playwright nos fluxos principais.
-- **Hospedagem:** Cloudflare Pages. O plano gratuito aceita 100 projetos por conta, então o jogo convive com o projeto atual. A página lida informa 500 builds por mês sem dizer se o limite é por conta ou projeto; assumir que é compartilhado. [CF]
+- **Hospedagem [decidido]:** GitHub Pages para os testes, publicado a cada push na `main`. O Cloudflare Pages continua como opção para depois. O plano gratuito aceita 100 projetos por conta, então o jogo convive com o projeto atual. A página lida informa 500 builds por mês sem dizer se o limite é por conta ou projeto; assumir que é compartilhado. [CF]
 
 ```
 apps/web            telas React, narração em texto

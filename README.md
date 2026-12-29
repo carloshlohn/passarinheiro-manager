@@ -23,7 +23,12 @@ Requer Node 22.22.2 ou mais novo.
 - `apps/web`: página e narração.
 - `ferramentas`: comandos de terminal.
 
-## Publicar no Cloudflare Pages
+## Publicação
+
+Cada push na `main` testa e publica a página no GitHub Pages:
+https://carloshlohn.github.io/passarinheiro-manager/
+
+### Alternativa: Cloudflare Pages
 
 Pode ficar na mesma conta de outros projetos. No painel, crie um projeto Pages
 ligado a este repositório, com:
