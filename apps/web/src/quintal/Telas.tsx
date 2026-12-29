@@ -274,8 +274,8 @@ export function Ficha({ ave, estado, acoes }: { ave: Ave; estado: Estado; acoes:
   )
 }
 
-export function Contas({ estado, aoRecomecar, aoReformar, aoVerSitio, aoVerCopa, aoVerClube, aoLevar }: {
-  estado: Estado; aoVerClube: () => void; aoLevar: () => void; aoVerSitio: () => void; aoVerCopa: () => void; aoRecomecar: () => void; aoReformar: (r: Reforma) => void
+export function Contas({ estado, aoRecomecar, aoReformar, aoVerSitio, aoVerCopa, aoVerClube, aoVerAmigos, aoLevar }: {
+  estado: Estado; aoVerAmigos: () => void; aoVerClube: () => void; aoLevar: () => void; aoVerSitio: () => void; aoVerCopa: () => void; aoRecomecar: () => void; aoReformar: (r: Reforma) => void
 }) {
   const { linhas, sobra } = contasDaSemana(estado)
   const resultados = daTemporada(estado)
@@ -313,6 +313,7 @@ export function Contas({ estado, aoRecomecar, aoReformar, aoVerSitio, aoVerCopa,
           <p>Nenhuma etapa disputada nesta temporada.</p>
         )}
         <button type="button" onClick={aoVerClube}>Nome e escudo do criadouro</button>
+        <button type="button" onClick={aoVerAmigos}>Roda entre amigos</button>
         {!estado.sitio && licenciado(estado) && <button type="button" onClick={aoVerSitio}>Ver o sítio à venda</button>}
         {podeCopa(estado) && <button type="button" onClick={aoVerCopa}>Organizar a Copa do Sítio</button>}
         <Obra qual="gaiolas" estado={estado} aoComecar={() => aoReformar('gaiolas')} />

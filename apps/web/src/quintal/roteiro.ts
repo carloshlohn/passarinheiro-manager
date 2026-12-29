@@ -20,7 +20,7 @@ export const NOMES: Record<Quem, string> = {
   fiscal: 'Fiscal Moreira',
   iara: 'Iara, bióloga',
 }
-export type Destino = 'inscricao' | 'viveiro' | 'casa' | 'oficina' | 'mercado' | 'vender' | 'leilao' | 'convite' | 'sitio' | 'copa' | 'bagagem' | 'saude' | 'clube' | 'jornal' | 'reserva' | 'ranking' | 'metas' | { nascimento: string } | { ficha: string }
+export type Destino = 'inscricao' | 'viveiro' | 'casa' | 'oficina' | 'mercado' | 'vender' | 'leilao' | 'convite' | 'sitio' | 'copa' | 'bagagem' | 'saude' | 'clube' | 'jornal' | 'reserva' | 'amigos' | 'ranking' | 'metas' | { nascimento: string } | { ficha: string }
 export interface Opcao {
   texto: string
   vai?: Fala

@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { App } from './App.tsx'
+import { cartaoDe, codigoDoCartao } from './quintal/amigos.ts'
 import { juntarCasal } from './quintal/cruza.ts'
 import { avancarSemana, carregar, gravar, novaCarreira, type Estado } from './quintal/estado.ts'
 
@@ -281,4 +282,26 @@ test('reserva: do casal ao viveiro e à porta aberta', async () => {
   clicar('Abrir as portas')
   expect(carregar()!.reserva).toMatchObject({ viveiro: [], soltos: 2 })
   expect(screen.getByText('As portas estão abertas')).toBeTruthy()
+})
+
+test('roda entre amigos: o link traz o cartão, e a roda vai até o campeão', async () => {
+  const outro = { ...novaCarreira('zé'), clube: { ...novaCarreira('zé').clube, nome: 'Rancho do Zé' } }
+  history.replaceState(null, '', `/#${codigoDoCartao(cartaoDe(outro.aves[0]!, outro))}`)
+  naSemana(21)
+  render(<App />)
+  expect((await screen.findByRole('alert')).textContent).toContain('Rancho do Zé')
+  expect(location.hash).toBe('')
+  // sem nome no criadouro, primeiro vem o batismo; depois a tela volta com o cartão
+  clicar('Dar nome ao criadouro')
+  fireEvent.change(screen.getByLabelText('Nome do criadouro'), { target: { value: 'Canto da Serra' } })
+  clicar('Salvar nome e escudo')
+  const antes = carregar()
+  clicar('Abrir a roda')
+  clicar('Começar a rodada 1')
+  clicar('Pular')
+  clicar('Ver a tabela')
+  clicar('Ir direto ao resultado')
+  expect(screen.getByRole('heading', { name: /venceu!/ })).toBeTruthy()
+  expect((screen.getByLabelText('Texto para mandar') as HTMLTextAreaElement).value).toContain('#RODA1.')
+  expect(carregar()).toEqual(antes)
 })

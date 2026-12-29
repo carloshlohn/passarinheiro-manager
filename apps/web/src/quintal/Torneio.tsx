@@ -122,7 +122,7 @@ function estadoDasAves(prova: Prova, minuto: number) {
 }
 
 function Palco({ img, prova, minuto, ave, nomes, arena }: {
-  arena: string; img: Imagens; prova: Prova; minuto: number; ave: Ave; nomes: ReadonlyMap<string, string>
+  arena: string; img: Imagens; prova: Prova; minuto: number; ave: Pick<Ave, 'id' | 'especie'>; nomes: ReadonlyMap<string, string>
 }) {
   const tela = useRef<HTMLCanvasElement>(null)
   const { desempenhos } = prova.resultado
@@ -213,7 +213,7 @@ function Roda({ prova, minuto, minha, especie }: { prova: Prova; minuto: number;
 }
 
 export function Assistir({ img, prova, ave, nomes, arena, aoAcabar, fim = 'Ver a apuração', voz = 'locutor' }: {
-  fim?: string; voz?: 'locutor' | 'portao'; arena: string; img: Imagens; prova: Prova; ave: Ave; nomes: ReadonlyMap<string, string>; aoAcabar: () => void
+  fim?: string; voz?: 'locutor' | 'portao'; arena: string; img: Imagens; prova: Prova; ave: Pick<Ave, 'id' | 'especie'>; nomes: ReadonlyMap<string, string>; aoAcabar: () => void
 }) {
   const [minuto, setMinuto] = useState(0)
   const [vel, setVel] = useState(2)

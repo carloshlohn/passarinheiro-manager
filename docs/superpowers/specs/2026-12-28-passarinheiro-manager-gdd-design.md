@@ -600,6 +600,12 @@ Fontes: https://www.gov.br/ibama/pt-br/servicos/conversao-multas-ambientais/arqu
 
 Medido em 12 carreiras automáticas de 20 anos: nenhuma travou, e todas fizeram pódio com uma espécie nova, na mediana no 3º ano. Um criador que compra toda ave que pode e disputa tudo passa 14% das semanas no vermelho: manter as seis espécies custa caro, e escolher faz parte do jogo.
 
+**29/12/2026, roda entre amigos (entrega 11).** Disputa sem servidor e sem conta. Cada jogador manda o cartão de uma ave, com link ou código de cerca de 110 caracteres (nome, criadouro, escudo, espécie, atributos e canto). Quem junta de 2 a 12 cartões da mesma espécie abre a roda e manda um código que contém todos eles. O motor é determinístico, então todos assistem à mesma disputa. São 3 rodadas de 10 minutos, com 10, 8, 6, 5, 4, 3, 2 e 1 pontos só entre os amigos; rodas com menos de 6 aves se completam com convidadas. Todos chegam com forma 80, energia 90 e fogo 66. É amistoso: não muda a carreira.
+
+Cartão recebido é dado de fora: tipo, limite e soma de conferência são checados. Isso pega código cortado, mas não impede quem souber programar de forjar um cartão. Quem ainda não batizou o criadouro precisa fazer isso antes. A agenda de amigos fica em `passarinheiro.amigos`, fora do save. Mudar os números do motor muda o resultado de rodas antigas.
+
+Ainda falta para um online de verdade: contas, save na nuvem, ranking público e proteção contra trapaça. Isso pede servidor e decisões de custo e privacidade.
+
 Cada fase termina com algo que se pode jogar ou medir.
 
 | Fase | Entrega | Pronta quando |

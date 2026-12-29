@@ -11,6 +11,7 @@ import { CantoClassico, InscricaoClassica } from './quintal/Classico.tsx'
 import { ehClassico, podemApresentar } from './quintal/classico.ts'
 import { Reserva } from './quintal/Reserva.tsx'
 import { prontosParaSoltar } from './quintal/reserva.ts'
+import { Amigos } from './quintal/Amigos.tsx'
 import { Metas, Ranking, Resumo } from './quintal/Liga.tsx'
 import { fecharAnilha, fecharCampeoes, minhasNaAnilha, minhasNosCampeoes } from './quintal/liga.ts'
 import { Bagagem } from './quintal/Bagagem.tsx'
@@ -39,7 +40,9 @@ export function App() {
   const [salvo] = useState(carregar)
   const [estado, setEstado] = useState<Estado>(salvo ?? outra)
   const [img, setImg] = useState<Imagens | null>(null)
-  const [tela, setTela] = useState<Tela>(null)
+  /** Cartão ou roda que veio no endereço, mandado por um amigo. */
+  const [mensagem, setMensagem] = useState(() => (/^#(PASSARO1|RODA1)\./.test(location.hash) ? location.hash : ''))
+  const [tela, setTela] = useState<Tela>(mensagem ? 'amigos' : null)
   const [falas, setFalas] = useState<Fala[]>(salvo ? [] : [ABERTURA])
   const [aviso, setAviso] = useState('')
   const fala = falas[0]
@@ -47,6 +50,10 @@ export function App() {
   const recemCriada = estado.ano === 1 && estado.semana === 21 && !estado.resultados.length
 
   useEffect(() => void carregarImagens().then(setImg), [])
+  // Depois de lido, o endereço volta ao normal: recarregar a página não reabre a roda.
+  useEffect(() => {
+    if (mensagem) history.replaceState(null, '', location.pathname + location.search)
+  }, [mensagem])
   useEffect(() => {
     const { estado: novo, novas } = cumprirMetas(estado)
     if (!novas.length) return
@@ -88,7 +95,7 @@ export function App() {
     else if (l === 'portao') setTela('convite')
     else if (l !== 'torneio') setTela(l)
     else if (temTorneio) setTela('inscricao')
-    else setFalas([avo(`Próxima etapa: ${proximaEtapa(estado).toLowerCase()}. Até lá, treino e descanso.`)])
+    else setFalas([avo(`Próxima etapa: ${proximaEtapa(estado).toLowerCase()}. Até lá, treino e descanso.`, { texto: 'Roda entre amigos', abre: 'amigos' }, 'Certo')])
   }
   /** Passa uma semana, ou várias até a semana dada, parando quando algo acontece. */
   const avancar = (ate = 0) => {
@@ -175,7 +182,7 @@ export function App() {
       </nav>
 
       {tela === 'aves' && <Janela titulo="Suas aves" aoFechar={fechar}><Caderno estado={estado} aoAbrir={(id) => setTela({ ficha: id })} /></Janela>}
-      {tela === 'casa' && <Janela titulo="Casa e contas" aoFechar={fechar}><Contas estado={estado} aoRecomecar={() => { setEstado(outra()); setTela(null); setFalas([ABERTURA]) }} aoReformar={reformar} aoVerSitio={() => setTela('sitio')} aoVerCopa={() => setTela('copa')} aoVerClube={() => setTela('clube')} aoLevar={() => setTela('bagagem')} /></Janela>}
+      {tela === 'casa' && <Janela titulo="Casa e contas" aoFechar={fechar}><Contas estado={estado} aoRecomecar={() => { setEstado(outra()); setTela(null); setFalas([ABERTURA]) }} aoReformar={reformar} aoVerSitio={() => setTela('sitio')} aoVerCopa={() => setTela('copa')} aoVerClube={() => setTela('clube')} aoVerAmigos={() => setTela('amigos')} aoLevar={() => setTela('bagagem')} /></Janela>}
       {tela === 'sitio' && <Janela titulo="Sítio do bisavô" aoFechar={fechar}><Sitio estado={estado} aoComprar={(r) => { if (tentar(r, 'O sítio é seu!')) { fechar(); setFalas([MUDANCA]) } }} /></Janela>}
       {tela === 'bagagem' && (
         <Janela titulo="Levar minha carreira" aoFechar={() => { fechar(); if (recemCriada) setFalas([ABERTURA]) }}>
@@ -204,7 +211,8 @@ export function App() {
       {tela === 'convite' && <Janela titulo="Proposta no portão" aoFechar={fechar}><ConviteDoSitio estado={estado} aoMudar={tentar} aoIr={(a) => setTela({ sitio: a.id })} aoRecusar={() => { setEstado(recusarConvite(estado)); fechar(); setAviso('Convite recusado') }} /></Janela>}
       {tela === 'saude' && <Janela titulo="Enfermaria" aoFechar={fechar}><Saude estado={estado} aoMudar={tentar} aoReformar={() => reformar('enfermaria')} /></Janela>}
       {tela === 'reserva' && img && <Janela titulo="Reserva do bicudo" aoFechar={fechar}><Reserva img={img} estado={estado} aoMudar={tentar} /></Janela>}
-      {tela === 'clube' && <Janela titulo="Nome e escudo" aoFechar={fechar}><Clube estado={estado} aoSalvar={(r) => tentar(r, 'Criadouro batizado') && fechar()} /></Janela>}
+      {tela === 'amigos' && img && <Amigos estado={estado} img={img} mensagem={mensagem} aoBatizar={() => setTela('clube')} aoFechar={() => { setMensagem(''); fechar() }} />}
+      {tela === 'clube' && <Janela titulo="Nome e escudo" aoFechar={fechar}><Clube estado={estado} aoSalvar={(r) => { if (tentar(r, 'Criadouro batizado')) setTela(mensagem ? 'amigos' : null) }} /></Janela>}
       {tela === 'jornal' && <Janela titulo="Jornal da semana" aoFechar={fechar}><Jornal estado={estado} /></Janela>}
       {recemChegada && (
         <Janela titulo="Ave nova no quintal" aoFechar={voltar}>
