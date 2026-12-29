@@ -47,3 +47,14 @@ export function treinarSemana<A extends AveEmTreino>(
   if (atributos) estados.fogo += (f.fogoMeta - estados.fogo) * f.fogoVolta
   return atributos ? { ...ave, estados, atributos } : { ...ave, estados }
 }
+
+/** Troca de penas: só descanso, e a forma cai até um piso. */
+export function semanaDeMuda<A extends AveEmTreino>(ave: A): A {
+  const treinada = treinarSemana(ave, ['descanso', 'descanso'])
+  const { forma } = ave.estados
+  const { muda } = T
+  return {
+    ...treinada,
+    estados: { ...treinada.estados, forma: Math.min(forma, Math.max(muda.formaMinima, forma + muda.forma)) },
+  }
+}

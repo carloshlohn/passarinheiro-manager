@@ -13,4 +13,14 @@ export {
   type Entrada,
   type LinhaApuracao,
 } from './torneio.ts'
-export { treinarSemana, type Atividade, type AveEmTreino } from './treino.ts'
+export {
+  aprenderCanto,
+  chanceDeVingar,
+  consanguinidade,
+  gerarFilhote,
+  parentesco,
+  sortearOvos,
+  type Filhote,
+  type Pedigree,
+} from './genetica.ts'
+export { semanaDeMuda, treinarSemana, type Atividade, type AveEmTreino } from './treino.ts'

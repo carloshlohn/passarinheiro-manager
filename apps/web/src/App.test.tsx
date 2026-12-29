@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { App } from './App.tsx'
+import { juntarCasal } from './quintal/cruza.ts'
 import { avancarSemana, carregar, gravar, novaCarreira, type Estado } from './quintal/estado.ts'
 
 vi.mock('./quintal/imagens.ts', () => ({ url: () => '', carregarImagens: async () => new Map() }))
@@ -14,7 +15,7 @@ afterEach(cleanup)
 const clicar = (nome: string | RegExp) => fireEvent.click(screen.getAllByRole('button', { name: nome })[0]!)
 const naSemana = (n: number) => {
   let e: Estado = novaCarreira('teste')
-  while (e.semana < n) e = avancarSemana(e)
+  while (e.semana < n) e = avancarSemana(e).estado
   gravar(e)
 }
 
@@ -74,4 +75,43 @@ test('o caderno mostra a espécie de cada ave', () => {
   render(<App />)
   expect(screen.getAllByRole('button', { name: /^Faísca\s*Coleiro/ })[0]).toBeTruthy()
   expect(screen.getAllByRole('button', { name: /^Trovão\s*Trinca-ferro/ })[0]).toBeTruthy()
+})
+
+test('do casal ao batismo e ao professor', async () => {
+  // procura uma carreira em que os ovos vinguem
+  let e = novaCarreira('x')
+  for (let i = 0; !e.aves.some((a) => a.paiId); i++) {
+    e = novaCarreira(`s${i}`)
+    while (e.semana < 29) e = avancarSemana(e).estado
+    gravar(e)
+    e = juntarCasal(e, 'faisca', 'estrela') as Estado
+    for (let k = 0; k < 3; k++) e = avancarSemana(e).estado
+  }
+  render(<App />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Cruza' }))
+  clicar('Estrela')
+  clicar('Faísca')
+  clicar('Juntar Faísca e Estrela')
+  expect(carregar()!.ninhadas).toHaveLength(1)
+  clicar('Voltar')
+  for (let k = 0; k < 3; k++) {
+    clicar(/^(Avançar semana|Ir ao torneio)$/)
+    if (screen.queryByRole('button', { name: /Pular esta etapa/ })) clicar(/Pular esta etapa/)
+    while (!screen.queryAllByLabelText(/^Filhote/).length && screen.queryByRole('dialog')) {
+      const d = screen.getByRole('dialog')
+      fireEvent.click(d.querySelector('.opcoes button:last-child')!)
+    }
+  }
+  fireEvent.change(screen.getAllByLabelText(/^Filhote/)[0]!, { target: { value: 'Campeão' } })
+  clicar(/Colocar a/)
+  expect(carregar()!.aves.map((a) => a.nome)).toContain('Campeão')
+})
+
+test('na muda dá para avançar até maio de uma vez', () => {
+  let e = novaCarreira('muda')
+  while (e.ano < 2) e = avancarSemana(e).estado
+  gravar(e)
+  render(<App />)
+  clicar(/até maio/)
+  expect(carregar()).toMatchObject({ ano: 2, semana: 13 })
 })

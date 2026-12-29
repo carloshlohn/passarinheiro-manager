@@ -35,14 +35,26 @@ export const BALANCEAMENTO = {
   treino: {
     taxaPrincipal: 0.03,
     taxaSecundaria: 0.0075,
+    muda: { forma: -5, formaMinima: 30 },
     fimDeSemana: { forma: -3, energia: 10, fogoMeta: 50, fogoVolta: 0.1 },
     atividades: {
       voadeira: { principal: 'folego', secundario: 'regularidade', forma: 4, energia: -6, fogo: 0 },
       passeio: { principal: 'temperamento', secundario: 'regularidade', forma: 2, energia: -2, fogo: -2 },
       parelha: { principal: 'fibra', secundario: 'ritmo', forma: 2, energia: -8, fogo: 5 },
+      professor: { principal: null, secundario: null, forma: 0, energia: -2, fogo: 0 },
       escuta: { principal: 'ritmo', secundario: 'regularidade', forma: 0, energia: -1, fogo: 0 },
       enfemear: { principal: null, secundario: null, forma: 0, energia: -3, fogo: 8 },
       descanso: { principal: null, secundario: null, forma: 0, energia: 10, fogo: -4 },
     },
   },
+  /** Seções 4.5 e 4.6 do GDD. */
+  genetica: {
+    desvioDosFilhos: 8.5,
+    desvioDoPotencial: 5,
+    perdaPorConsanguinidade: 40,
+    estreia: [0.5, 0.7],
+    chanceDeDoisOvos: { coleiro: 0.8, trinca: 0.6 },
+    vingar: { base: 0.65, porNivelDoViveiro: 0.03, consanguinidade: 0.6 },
+  },
+  encarte: { inicio: 30, passo: 0.08 },
 } as const

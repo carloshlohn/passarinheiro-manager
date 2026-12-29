@@ -539,6 +539,8 @@ O motor roda igual em Node. As tabelas migram para Postgres. Uma liga entre amig
 
 **Mudança em 28/12/2026, a pedido do Carlos:** a interface vem antes. As fases 2 e 3 passam a andar juntas, e cada regra nova entra já com sua tela. Prontos no quintal: treino semanal, calendário até janeiro, torneio de Bairro, mercado inicial, duas obras, cenas de história e save simples no `localStorage` (vai para o IndexedDB quando o histórico crescer). Faltam: muda, virada de ano, rivais persistentes, ranking e as fases 4 a 7.
 
+**29/12/2026:** entraram a cruza, os filhotes, o encarte, o exame de DNA, o pedigree, a muda, a virada de ano, a aposentadoria e três reformas (cabine, viveiro e gaiolas). Diferenças em relação às seções 4.4 a 4.7: fêmea não tem plano de treino, porque a forma dela não tinha efeito; o limite é de 10 filhotes registrados por temporada, sem a opção de filhote sem anilha, que chega com a roda clandestina; cada reforma tem um nível só; nutrição, veterinário e doença ainda não existem. Faltam: rivais persistentes, ranking, Estadual, patrocínio, venda, licença e roda clandestina.
+
 Cada fase termina com algo que se pode jogar ou medir.
 
 | Fase | Entrega | Pronta quando |

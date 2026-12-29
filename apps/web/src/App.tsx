@@ -1,27 +1,30 @@
-import type { Atividade } from '@passarinheiro/motor'
 import { useEffect, useState } from 'react'
 import { Cena, type Lugar } from './quintal/Cena.tsx'
+import { escolherMestre, juntarCasal, temCasal } from './quintal/cruza.ts'
 import {
-  avancarSemana, carregar, comecarObra, comprar, data, ehEtapa, fecharTorneio, gravar, jaCompetiu, mudarAve, novaCarreira,
-  proximaEtapa, reais, type Estado,
+  FIM_DA_MUDA, avancarSemana, carregar, comecarObra, comprar, comprarCd, data, doar, ehEtapa, fecharTorneio, gravar,
+  impedimento, jaCompetiu, mudarAve, novaCarreira, pedirExame, proximaEtapa, reais, type Estado, type Reforma,
 } from './quintal/estado.ts'
 import { carregarImagens, type Imagens } from './quintal/imagens.ts'
 import { Papo } from './quintal/Papo.tsx'
 import { Icone, Janela } from './quintal/pecas.tsx'
-import { ABERTURA, CACHORRO, CENAS, VIVEIRO, avo, conselho, type Fala } from './quintal/roteiro.ts'
+import { ABERTURA, CACHORRO, avo, cenaDaSemana, conselho, falaDoEvento, type Destino, type Fala } from './quintal/roteiro.ts'
 import { Caderno, Contas, Ficha, Mercado, Obra } from './quintal/Telas.tsx'
 import { Inscricao, Torneio } from './quintal/Torneio.tsx'
+import { Nascimento, Viveiro } from './quintal/Viveiro.tsx'
 
-type Tela = null | 'aves' | 'casa' | 'mercado' | 'voadeira' | 'escuta' | 'inscricao' | { ficha: string } | { roda: string }
+type Tela = null | 'aves' | 'mercado' | 'voadeira' | 'escuta' | Destino | { roda: string }
 const outra = () => novaCarreira(Math.random().toString(36).slice(2, 10))
+const temTorneioEm = (e: Estado) => ehEtapa(e.semana) && !jaCompetiu(e)
 
 export function App() {
   const [salvo] = useState(carregar)
   const [estado, setEstado] = useState<Estado>(salvo ?? outra)
   const [img, setImg] = useState<Imagens | null>(null)
   const [tela, setTela] = useState<Tela>(null)
-  const [fala, setFala] = useState<Fala | null>(salvo ? null : ABERTURA)
+  const [falas, setFalas] = useState<Fala[]>(salvo ? [] : [ABERTURA])
   const [aviso, setAviso] = useState('')
+  const fala = falas[0]
 
   useEffect(() => void carregarImagens().then(setImg), [])
   useEffect(() => {
@@ -33,47 +36,68 @@ export function App() {
     return () => clearTimeout(id)
   }, [aviso])
 
-  const temTorneio = ehEtapa(estado.semana) && !jaCompetiu(estado)
+  const temTorneio = temTorneioEm(estado)
   const tentar = (r: Estado | string, ok: string) => {
-    if (typeof r === 'string') return setAviso(r)
+    if (typeof r === 'string') {
+      setAviso(r)
+      return false
+    }
     setEstado(r)
     setAviso(ok)
+    return true
   }
+  const reformar = (qual: Reforma) => tentar(comecarObra(estado, qual), 'Obra começada')
   const ir = (l: Lugar) => {
-    if (l === 'avo') setFala(conselho(estado))
-    else if (l === 'cachorro') setFala(CACHORRO)
-    else if (l === 'viveiro') setFala(VIVEIRO)
+    if (l === 'avo') setFalas([conselho(estado)])
+    else if (l === 'cachorro') setFalas([CACHORRO])
     else if (l !== 'torneio') setTela(l)
     else if (temTorneio) setTela('inscricao')
-    else setFala(avo(`Próxima etapa: ${proximaEtapa(estado).toLowerCase()}. Até lá, treino e descanso.`))
+    else setFalas([avo(`Próxima etapa: ${proximaEtapa(estado).toLowerCase()}. Até lá, treino e descanso.`)])
   }
-  const avancar = () => {
-    if (estado.semana >= 48) return setFala(avo('A temporada acabou. A muda e o próximo ano chegam numa versão nova do jogo.'))
-    const novo = avancarSemana(estado)
-    setEstado(novo)
-    setFala(CENAS[novo.semana] ?? (ehEtapa(novo.semana) ? avo('Semana de torneio! Quem vai para a estaca?', { texto: 'Escolher a ave', torneio: true }, 'Depois eu vejo') : null))
+  /** Passa uma semana, ou várias até a semana dada, parando quando algo acontece. */
+  const avancar = (ate = 0) => {
+    let e = estado
+    let novas: Fala[] = []
+    do {
+      const motivo = impedimento(e)
+      if (motivo) {
+        novas = [avo(motivo, { texto: 'Ver as gaiolas', abre: 'casa' }, 'Vou resolver')]
+        break
+      }
+      const r = avancarSemana(e)
+      e = r.estado
+      const cena = cenaDaSemana(e, temTorneioEm(e))
+      novas = [...r.eventos.map((ev) => falaDoEvento(ev, r.estado)), ...(cena ? [cena] : [])]
+    } while (!novas.length && e.semana < ate)
+    setEstado(e)
+    setFalas(novas)
   }
-
   const seguir = () => (temTorneio ? setTela('inscricao') : avancar())
 
-  const ficha = tela && typeof tela === 'object' && 'ficha' in tela ? estado.aves.find((a) => a.id === tela.ficha) : undefined
-  const naRoda = tela && typeof tela === 'object' && 'roda' in tela ? estado.aves.find((a) => a.id === tela.roda) : undefined
+  const achar = (chave: 'ficha' | 'roda') => {
+    const id = tela && typeof tela === 'object' && chave in tela ? (tela as Record<string, string>)[chave] : undefined
+    return id ? estado.aves.find((a) => a.id === id) : undefined
+  }
+  const ficha = achar('ficha')
+  const naRoda = achar('roda')
+  const berco = tela && typeof tela === 'object' && 'nascimento' in tela ? estado.ninhadas.find((n) => n.id === tela.nascimento) : undefined
   const fechar = () => setTela(null)
 
   return (
     <div className="jogo">
       <header>
         <h1>Passarinheiro Manager</h1>
-        <p><Icone nome="agenda" /><span><b>{data(estado.semana)}</b><small>Torneio: {proximaEtapa(estado)}</small></span></p>
+        <p><Icone nome="agenda" /><span><b>{data(estado.semana)}{estado.ano > 1 && `, ano ${estado.ano}`}</b><small>Torneio: {proximaEtapa(estado)}</small></span></p>
         <p><Icone nome="moeda" /><span><b>{reais(estado.dinheiro)}</b><small>Saldo</small></span></p>
         <p><Icone nome="estrela" /><span><b>{Math.floor(estado.reputacao)}</b><small>Reputação</small></span></p>
       </header>
       <main>
-        {img ? <Cena img={img} estado={estado} aoIr={ir} alerta={temTorneio ? 'torneio' : undefined} /> : <div className="cena" />}
+        {img ? <Cena img={img} estado={estado} aoIr={ir} alertas={[...(temTorneio ? ['torneio' as const] : []), ...(temCasal(estado) ? ['viveiro' as const] : [])]} /> : <div className="cena" />}
         <aside>
           <h2>Caderno da semana</h2>
           <Caderno estado={estado} aoAbrir={(id) => setTela({ ficha: id })} />
           <button type="button" className="principal" onClick={seguir}>{temTorneio ? 'Ir ao torneio' : 'Avançar semana'}</button>
+          {estado.semana <= FIM_DA_MUDA && <button type="button" onClick={() => avancar(FIM_DA_MUDA + 1)}>Avançar até maio</button>}
         </aside>
         {fala && (
           <Papo
@@ -83,8 +107,8 @@ export function App() {
                 setEstado(o.efeito.aplicar)
                 setAviso(o.efeito.aviso)
               }
-              if (o.torneio) setTela('inscricao')
-              setFala(o.vai ?? null)
+              if (o.abre) setTela(o.abre)
+              setFalas(o.vai ? [o.vai, ...falas.slice(1)] : falas.slice(1))
             }}
           />
         )}
@@ -93,15 +117,18 @@ export function App() {
         <button type="button" onClick={() => setTela('aves')}><Icone nome="ave" />Aves</button>
         <button type="button" onClick={() => ir('mercado')}><Icone nome="mural" />Mercado</button>
         <button type="button" onClick={() => ir('torneio')}><Icone nome="trofeu" />Torneio</button>
-        <button type="button" className="principal" onClick={seguir}>{temTorneio ? 'Competir' : 'Avançar'}</button>
+        <button type="button" className="principal" onClick={estado.semana <= FIM_DA_MUDA ? () => avancar(FIM_DA_MUDA + 1) : seguir}>
+          {temTorneio ? 'Competir' : estado.semana <= FIM_DA_MUDA ? 'Ir até maio' : 'Avançar'}
+        </button>
       </nav>
 
       {tela === 'aves' && <Janela titulo="Suas aves" aoFechar={fechar}><Caderno estado={estado} aoAbrir={(id) => setTela({ ficha: id })} /></Janela>}
-      {tela === 'casa' && <Janela titulo="Casa e contas" aoFechar={fechar}><Contas estado={estado} aoRecomecar={() => { setEstado(outra()); setTela(null); setFala(ABERTURA) }} /></Janela>}
+      {tela === 'casa' && <Janela titulo="Casa e contas" aoFechar={fechar}><Contas estado={estado} aoRecomecar={() => { setEstado(outra()); setTela(null); setFalas([ABERTURA]) }} aoReformar={reformar} /></Janela>}
       {tela === 'mercado' && <Janela titulo="Mercado de criadores" aoFechar={fechar}><Mercado estado={estado} aoComprar={(o) => tentar(comprar(estado, o), `${o.ave.nome} chegou ao quintal`)} /></Janela>}
       {(tela === 'voadeira' || tela === 'escuta') && (
         <Janela titulo={tela === 'voadeira' ? 'Voadeira' : 'Sala de escuta'} aoFechar={fechar}>
-          <Obra qual={tela} estado={estado} aoComecar={() => tentar(comecarObra(estado, tela), 'Obra começada')} />
+          <Obra qual={tela} estado={estado} aoComecar={() => reformar(tela)} />
+          {tela === 'escuta' && <Obra qual="cabine" estado={estado} aoComecar={() => reformar('cabine')} />}
         </Janela>
       )}
       {tela === 'inscricao' && <Janela titulo="Torneio de Bairro" aoFechar={fechar}><Inscricao estado={estado} aoLevar={(a) => setTela({ roda: a.id })} aoPular={() => { setTela(null); avancar() }} /></Janela>}
@@ -110,7 +137,38 @@ export function App() {
           <Ficha
             ave={ficha}
             estado={estado}
-            aoPlanejar={(t: 0 | 1, a: Atividade) => setEstado(mudarAve(estado, ficha.id, (x) => ({ ...x, plano: t ? [x.plano[0], a] : [a, x.plano[1]] })))}
+            acoes={{
+              aoPlanejar: (t, a) => setEstado(mudarAve(estado, ficha.id, (x) => ({ ...x, plano: t ? [x.plano[0], a] : [a, x.plano[1]] }))),
+              aoRenomear: (nome) => tentar(mudarAve(estado, ficha.id, (x) => ({ ...x, nome })), `Agora se chama ${nome}`),
+              aoDoar: () => tentar(doar(estado, ficha.id), `${ficha.nome} foi para um novo quintal`) && fechar(),
+              aoExaminar: () => tentar(pedirExame(estado, ficha.id), 'Exame enviado'),
+              aoEscolherCd: (cd) =>
+                cd === 'nenhum'
+                  ? setEstado(mudarAve(estado, ficha.id, (x) => ({ ...x, professor: cd })))
+                  : tentar(comprarCd(estado, ficha, cd), `${ficha.nome} vai ouvir o CD`),
+              aoEscolherMestre: (id) => tentar(escolherMestre(estado, ficha.id, id), `Aulas para ${ficha.nome} todas as tardes`),
+            }}
+          />
+        </Janela>
+      )}
+      {tela === 'viveiro' && (
+        <Janela titulo="Viveiro de cruza" aoFechar={fechar}>
+          <Viveiro
+            estado={estado}
+            aoJuntar={(p, m) => tentar(juntarCasal(estado, p, m), 'Casal formado')}
+            aoReformar={() => reformar('viveiro')}
+          />
+        </Janela>
+      )}
+      {berco && (
+        <Janela titulo="Nasceram!" aoFechar={fechar}>
+          <Nascimento
+            ninhada={berco}
+            estado={estado}
+            aoBatizar={(nomes) => {
+              setEstado({ ...estado, aves: estado.aves.map((a) => (nomes[a.id] ? { ...a, nome: nomes[a.id]!.trim() } : a)) })
+              fechar()
+            }}
           />
         </Janela>
       )}
@@ -122,13 +180,13 @@ export function App() {
           aoFim={(f) => {
             setEstado(fecharTorneio(estado, naRoda.id, f))
             setTela(null)
-            setFala(
+            setFalas([
               f.posicao === 1
                 ? { quem: 'nestor', texto: 'Sorte de principiante. Na próxima etapa a gente conversa.', opcoes: [{ texto: 'Até lá, Nestor' }] }
                 : f.posicao && f.posicao <= 10
                   ? avo(`${f.posicao}° lugar! Seu bisavô nem passou da classificatória na estreia dele. Tô orgulhoso.`, 'Valeu, vô')
                   : avo('Hoje não foi o dia. Descansa ele, mexe no treino e volta. Roda é assim.', 'Semana que vem tem mais'),
-            )
+            ])
           }}
         />
       )}

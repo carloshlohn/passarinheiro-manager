@@ -1,8 +1,15 @@
 import type { Atividade } from '@passarinheiro/motor'
+import { useState } from 'react'
 import {
-  CUSTO_OBRA, ESPECIES, OFERTAS, PREMIOS, VAGAS, contasDaSemana, faixa, numeroDaEtapa, reais, type Ave, type Estado, type Oferta,
+  CAMPOS, DESMAME, ESPECIES, arteDe, ehAdulta, emMuda, faixa, idade, noNinho, noQuintal, ofertas, textoDaIdade, textoDoSexo,
+  type Ave, type Campo, type Oferta,
+} from './aves.ts'
+import { ensina, mestres } from './cruza.ts'
+import {
+  CUSTO_EXAME, CUSTO_OBRA, PRECO_DO_CD, PREMIOS, contasDaSemana, daTemporada, numeroDaEtapa, reais, vagas,
+  type Estado, type Reforma,
 } from './estado.ts'
-import { Barra, Icone, Sprite, arteDe } from './pecas.tsx'
+import { Barra, Icone, Sprite } from './pecas.tsx'
 
 export const ATIVIDADES: Record<Atividade, [nome: string, efeito: string]> = {
   voadeira: ['Voadeira', 'Ganha fôlego e forma. Gasta energia.'],
@@ -10,33 +17,48 @@ export const ATIVIDADES: Record<Atividade, [nome: string, efeito: string]> = {
   parelha: ['Parelha', 'Disputa de canto: sobe a fibra e o fogo. Cansa muito.'],
   escuta: ['Escuta', 'Gravação da espécie: melhora o ritmo.'],
   enfemear: ['Enfemear', 'Perto da fêmea, o fogo sobe rápido.'],
+  professor: ['Professor', 'Ensina o próprio canto aos filhotes que são alunos dele.'],
   descanso: ['Descanso', 'Recupera energia e baixa o fogo.'],
 }
-const ATRIBUTOS = [
-  ['fibra', 'Fibra'], ['ritmo', 'Ritmo'], ['folego', 'Fôlego'], ['regularidade', 'Regularidade'], ['temperamento', 'Temperamento'],
-] as const
-const descreve = (a: Ave) =>
-  `${ESPECIES[a.especie]}, ${a.sexo === 'macho' ? 'macho' : 'fêmea'}, ${a.anos} ${a.anos === 1 ? 'ano' : 'anos'}`
+export const ATRIBUTOS: Record<Campo, string> = {
+  fibra: 'Fibra', ritmo: 'Ritmo', folego: 'Fôlego', regularidade: 'Regularidade', temperamento: 'Temperamento',
+}
+const descreve = (a: Ave, e: Estado) => `${ESPECIES[a.especie]}, ${textoDoSexo(a)}, ${textoDaIdade(a, e)}`
 
-const Retrato = ({ ave, escala = 3 }: { ave: Ave; escala?: number }) => (
+/** O que a ave está fazendo nesta semana. */
+export function situacao(a: Ave, e: Estado): string {
+  if (!ehAdulta(a, e)) return `Filhote, ${textoDaIdade(a, e)}`
+  if (emMuda(a, e)) return 'Trocando as penas'
+  if (noNinho(a, e)) return 'Cuidando do ninho'
+  if (a.sexo === 'femea') return 'Livre para o viveiro'
+  return [...new Set(a.plano.map((p) => ATIVIDADES[p][0]))].join(' e ')
+}
+
+export const Retrato = ({ ave, estado, escala = 3 }: { ave: Ave; estado: Estado; escala?: number }) => (
   <div className="retrato-ave">
-    <Sprite nome={`ave-${arteDe(ave)}`} largura={72} altura={60} escala={escala} />
+    <Sprite nome={`ave-${arteDe(ave, estado)}`} largura={72} altura={60} escala={escala} />
   </div>
 )
 
 export function Caderno({ estado, aoAbrir }: { estado: Estado; aoAbrir: (id: string) => void }) {
   return (
     <ul className="caderno">
-      {estado.aves.map((a) => (
+      {noQuintal(estado).map((a) => (
         <li key={a.id}>
           <button type="button" onClick={() => aoAbrir(a.id)}>
-            <Sprite nome={`ave-${arteDe(a)}`} largura={72} altura={60} escala={1} />
+            <Sprite nome={`ave-${arteDe(a, estado)}`} largura={72} altura={60} escala={1} />
             <span className="dados">
               <b>{a.nome}</b>
               <small className="especie">{ESPECIES[a.especie]}</small>
-              <small>{a.plano.map((p) => ATIVIDADES[p][0]).join(' e ')}</small>
-              <Barra nome="Energia" valor={a.estados.energia} cor={a.estados.energia < 45 ? 'telha' : 'mata'} />
-              <Barra nome="Forma" valor={a.estados.forma} cor="azul" />
+              <small>{situacao(a, estado)}</small>
+              {ehAdulta(a, estado) ? (
+                <>
+                  <Barra nome="Energia" valor={a.estados.energia} cor={a.estados.energia < 45 ? 'telha' : 'mata'} />
+                  {a.sexo === 'macho' && <Barra nome="Forma" valor={a.estados.forma} cor="azul" />}
+                </>
+              ) : (
+                <Barra nome="Canto" valor={a.canto} cor="manga" />
+              )}
             </span>
           </button>
         </li>
@@ -45,91 +67,220 @@ export function Caderno({ estado, aoAbrir }: { estado: Estado; aoAbrir: (id: str
   )
 }
 
-export function Ficha({ ave, estado, aoPlanejar }: {
-  ave: Ave; estado: Estado; aoPlanejar: (turno: 0 | 1, a: Atividade) => void
-}) {
-  const macho = ave.sexo === 'macho'
+interface No {
+  nome: string
+  id?: string
+}
+/** Pais, avós e bisavós, até onde a família é conhecida. */
+function Arvore({ ave, estado }: { ave: Ave; estado: Estado }) {
+  const todas = [...estado.aves, ...estado.arquivo]
+  const paisDe = (n: No | null): (No | null)[] => {
+    const a = n?.id ? todas.find((x) => x.id === n.id) : undefined
+    return a ? [{ nome: a.pai, id: a.paiId }, { nome: a.mae, id: a.maeId }] : [null, null]
+  }
+  const niveis: (No | null)[][] = [paisDe({ nome: ave.nome, id: ave.id })]
+  while (niveis.length < 3) {
+    const proximo = niveis.at(-1)!.flatMap(paisDe)
+    if (!proximo.some(Boolean)) break
+    niveis.push(proximo)
+  }
+  const linhas = 2 ** niveis.length
+  return (
+    <div className="arvore" style={{ gridTemplateColumns: `repeat(${niveis.length}, minmax(0, 1fr))` }}>
+      {niveis.flatMap((nivel, i) =>
+        nivel.map((n, j) => {
+          const vao = linhas / nivel.length
+          return (
+            <span key={`${i}-${j}`} className={j % 2 ? 'mae' : 'pai'} style={{ gridColumn: i + 1, gridRow: `${j * vao + 1} / span ${vao}` }}>
+              {i === 0 && <small>{j ? 'Mãe' : 'Pai'}</small>}
+              {n?.nome ?? '?'}
+            </span>
+          )
+        }),
+      )}
+    </div>
+  )
+}
+
+export interface AcoesDaFicha {
+  aoPlanejar: (turno: 0 | 1, a: Atividade) => void
+  aoRenomear: (nome: string) => void
+  aoDoar: () => void
+  aoExaminar: () => void
+  aoEscolherCd: (cd: 'nenhum' | 'cd' | 'campeao') => void
+  aoEscolherMestre: (id: string) => void
+}
+
+function Escola({ ave, estado, acoes }: { ave: Ave; estado: Estado; acoes: AcoesDaFicha }) {
+  const semanas = idade(ave, estado)
+  const falta = 32 - semanas
+  const opcoes: [chave: string, nome: string, escolher: () => void][] = [
+    ['nenhum', 'Ninguém', () => acoes.aoEscolherCd('nenhum')],
+    ...(['cd', 'campeao'] as const).map((c): [string, string, () => void] => [
+      c,
+      `${c === 'cd' ? 'CD comum' : 'CD de campeão'}${estado.cds.includes(`${ave.especie}:${c}`) ? '' : `, ${reais(PRECO_DO_CD[c])}`}`,
+      () => acoes.aoEscolherCd(c),
+    ]),
+    ...mestres(ave, estado).map((m): [string, string, () => void] => [m.id, `Aulas com ${m.nome}`, () => acoes.aoEscolherMestre(m.id)]),
+  ]
+  return (
+    <>
+      <div className="barras">
+        <Barra nome="Canto" valor={ave.canto} cor="manga" />
+        <small>
+          {falta > 0
+            ? `Aprende por mais ${falta} semanas. Canto mal aprendido não conta na roda.`
+            : 'O canto já está formado. Falta crescer.'}
+        </small>
+      </div>
+      {falta > 0 && (
+        <fieldset>
+          <legend>Professor</legend>
+          <div className="fichas">
+            {opcoes.map(([c, nome, escolher]) => (
+              <button key={c} type="button" aria-pressed={ave.professor === c} onClick={escolher}>{nome}</button>
+            ))}
+          </div>
+          <small>
+            {mestres(ave, estado).some((m) => m.id === ave.professor)
+              ? 'O professor precisa de um turno de aula por semana. Reservamos a tarde dele.'
+              : 'O CD serve para todos os filhotes da espécie. Um macho do quintal ensina de graça, mas perde um turno de treino.'}
+          </small>
+        </fieldset>
+      )}
+      {!ave.sexoConhecido && (
+        <div className="exame">
+          <p>
+            {ave.especie === 'coleiro'
+              ? 'O macho começa a escurecer com 28 semanas. O exame de DNA diz antes.'
+              : 'No trinca, macho e fêmea são iguais por fora. Só o exame de DNA ou o tempo dizem.'}
+          </p>
+          <button type="button" disabled={ave.exame} onClick={acoes.aoExaminar}>
+            {ave.exame ? 'Resultado na semana que vem' : `Fazer exame por ${reais(CUSTO_EXAME)}`}
+          </button>
+        </div>
+      )}
+    </>
+  )
+}
+
+export function Ficha({ ave, estado, acoes }: { ave: Ave; estado: Estado; acoes: AcoesDaFicha }) {
+  const adulta = ehAdulta(ave, estado)
+  const macho = ave.sexoConhecido && ave.sexo === 'macho'
+  const parada = emMuda(ave, estado) || noNinho(ave, estado)
+  const outras = estado.aves.filter((o) => o.id !== ave.id && o.especie === ave.especie && ehAdulta(o, estado))
   const pode = (a: Atividade) => {
-    if (!macho) return a === 'voadeira' || a === 'descanso'
-    const outras = estado.aves.filter((o) => o.id !== ave.id && o.especie === ave.especie)
     if (a === 'parelha') return outras.some((o) => o.sexo === 'macho')
-    if (a === 'enfemear') return outras.some((o) => o.sexo === 'femea')
+    if (a === 'enfemear') return outras.some((o) => o.sexo === 'femea' && !noNinho(o, estado))
+    if (a === 'professor') return ensina(ave, estado)
     return true
   }
-  const historico = estado.resultados.filter((r) => r.ave === ave.nome)
+  const historico = estado.resultados.filter((r) => r.aveId === ave.id)
+  const [nome, setNome] = useState(ave.nome)
   return (
     <div className="ficha">
       <div className="lado">
-        <Retrato ave={ave} escala={4} />
+        <Retrato ave={ave} estado={estado} escala={4} />
         <p>
-          <b>{descreve(ave)}</b>
+          <b>{descreve(ave, estado)}</b>
           <br />
           {ave.nota}
         </p>
-        <dl>
-          <div><dt>Pai</dt><dd>{ave.pai}</dd></div>
-          <div><dt>Mãe</dt><dd>{ave.mae}</dd></div>
-          <div><dt>Etapas</dt><dd>{historico.length}</dd></div>
-          <div><dt>Pontos</dt><dd>{historico.reduce((s, r) => s + r.pontos, 0)}</dd></div>
-        </dl>
+        <Arvore ave={ave} estado={estado} />
+        {historico.length > 0 && (
+          <p>
+            {historico.length === 1 ? '1 etapa' : `${historico.length} etapas`} e {historico.reduce((s, r) => s + r.pontos, 0)} pontos na carreira.
+          </p>
+        )}
+        {ave.paiId && (
+          <form
+            className="batismo"
+            onSubmit={(ev) => {
+              ev.preventDefault()
+              if (nome.trim()) acoes.aoRenomear(nome.trim())
+            }}
+          >
+            <label htmlFor="nome-da-ave">Nome</label>
+            <input id="nome-da-ave" value={nome} maxLength={16} autoComplete="off" onChange={(ev) => setNome(ev.target.value)} />
+            <button disabled={!nome.trim() || nome.trim() === ave.nome}>Trocar</button>
+          </form>
+        )}
+        {idade(ave, estado) >= DESMAME && (
+          <button type="button" onClick={() => confirm(`Doar ${ave.nome} para outro criador? Não tem volta.`) && acoes.aoDoar()}>
+            Doar para outro criador
+          </button>
+        )}
       </div>
       <div className="lado">
+        {adulta ? (
+          <div className="barras">
+            {macho && <Barra nome="Forma" valor={ave.estados.forma} cor="mata" />}
+            <Barra nome="Energia" valor={ave.estados.energia} cor="mata" />
+            {macho && <Barra nome="Fogo" valor={ave.estados.fogo} cor="telha" />}
+            {macho && <Barra nome="Canto" valor={ave.canto} cor="manga" />}
+          </div>
+        ) : (
+          <Escola ave={ave} estado={estado} acoes={acoes} />
+        )}
         <div className="barras">
-          <Barra nome="Forma" valor={ave.estados.forma} cor="mata" />
-          <Barra nome="Energia" valor={ave.estados.energia} cor="mata" />
-          {macho && <Barra nome="Fogo" valor={ave.estados.fogo} cor="telha" />}
-        </div>
-        <div className="barras">
-          {ATRIBUTOS.map(([c, n]) => (
-            <Barra key={c} nome={n} valor={ave.atributos?.[c]} cor="azul" faixa={faixa(ave, c)} />
+          {CAMPOS.map((c) => (
+            <Barra key={c} nome={ATRIBUTOS[c]} valor={adulta && macho ? ave.atributos?.[c] : undefined} cor="azul" faixa={faixa(ave, c)} />
           ))}
-          <small>A faixa listrada é o potencial estimado.{!macho && ' O valor da fêmea aparece nos filhotes.'}</small>
+          <small>A faixa listrada é o potencial estimado.{adulta && !macho && ' Cada filho adulto mostra melhor o valor da mãe.'}</small>
         </div>
-        {([0, 1] as const).map((t) => (
+        {adulta && parada && <p>{emMuda(ave, estado) ? 'Na muda, só descansa.' : 'Está com filhotes e só descansa por enquanto.'}</p>}
+        {adulta && !macho && !parada && <p>Fêmea não treina para a roda. O lugar dela é no viveiro, a partir de setembro.</p>}
+        {macho && adulta && !parada && ([0, 1] as const).map((t) => (
           <fieldset key={t}>
             <legend>{t ? 'Tarde' : 'Manhã'}</legend>
             <div className="fichas">
-              {(Object.keys(ATIVIDADES) as Atividade[]).filter((a) => macho || pode(a)).map((a) => (
-                <button key={a} type="button" aria-pressed={ave.plano[t] === a} disabled={!pode(a) && ave.plano[t] !== a} onClick={() => aoPlanejar(t, a)}>
-                  {ATIVIDADES[a][0]}
-                </button>
-              ))}
+              {(Object.keys(ATIVIDADES) as Atividade[])
+                .filter((a) => a !== 'professor' || pode(a))
+                .map((a) => (
+                  <button key={a} type="button" aria-pressed={ave.plano[t] === a} disabled={!pode(a) && ave.plano[t] !== a} onClick={() => acoes.aoPlanejar(t, a)}>
+                    {ATIVIDADES[a][0]}
+                  </button>
+                ))}
             </div>
             <small>{ATIVIDADES[ave.plano[t]][1]}</small>
           </fieldset>
         ))}
-        {macho && !pode('parelha') && <small>Parelha pede outro macho da mesma espécie no quintal.</small>}
+        {adulta && !parada && macho && !pode('parelha') && <small>Parelha pede outro macho adulto da mesma espécie no quintal.</small>}
       </div>
     </div>
   )
 }
 
 export function Mercado({ estado, aoComprar }: { estado: Estado; aoComprar: (o: Oferta) => void }) {
-  const livres = OFERTAS.filter((o) => !estado.comprados.includes(o.ave.id))
+  const livres = ofertas(estado)
+  const cabem = vagas(estado)
   return (
     <>
       <p>
-        Você tem {reais(estado.dinheiro)} e {VAGAS - estado.aves.length} de {VAGAS} gaiolas livres. Todas as aves têm anilha e nota.
+        Você tem {reais(estado.dinheiro)} e {Math.max(0, cabem - noQuintal(estado).length)} de {cabem} gaiolas livres. Todas as aves têm anilha e nota.
       </p>
       <div className="vitrine">
         {livres.map((o) => (
           <article key={o.ave.id}>
-            <Retrato ave={o.ave} />
+            <Retrato ave={o.ave} estado={estado} />
             <h3>{o.ave.nome}</h3>
-            <p>{descreve(o.ave)}<br />{o.ave.nota}</p>
+            <p>{descreve(o.ave, estado)}<br />{o.ave.nota}</p>
             <button type="button" className="principal" onClick={() => aoComprar(o)}>
               Comprar por {reais(o.preco)}
             </button>
           </article>
         ))}
-        {!livres.length && <p>O mural está vazio. Ofertas novas chegam em outra versão do jogo.</p>}
+        {!livres.length && <p>O mural está vazio. As ofertas se renovam em fevereiro.</p>}
       </div>
     </>
   )
 }
 
-export function Contas({ estado, aoRecomecar }: { estado: Estado; aoRecomecar: () => void }) {
+export function Contas({ estado, aoRecomecar, aoReformar }: {
+  estado: Estado; aoRecomecar: () => void; aoReformar: (r: Reforma) => void
+}) {
   const { linhas, sobra } = contasDaSemana(estado)
+  const resultados = daTemporada(estado)
   return (
     <div className="ficha">
       <div className="lado">
@@ -146,10 +297,10 @@ export function Contas({ estado, aoRecomecar }: { estado: Estado; aoRecomecar: (
       </div>
       <div className="lado">
         <h3>Temporada</h3>
-        {estado.resultados.length ? (
+        {resultados.length ? (
           <table>
             <tbody>
-              {estado.resultados.map((r) => (
+              {resultados.map((r) => (
                 <tr key={r.semana}>
                   <td>Etapa {numeroDaEtapa(r.semana)}, {r.ave}</td>
                   <td>{r.posicao ? `${r.posicao}°, ${r.pontos} pontos` : 'Fora da final'}</td>
@@ -158,8 +309,9 @@ export function Contas({ estado, aoRecomecar }: { estado: Estado; aoRecomecar: (
             </tbody>
           </table>
         ) : (
-          <p>Nenhuma etapa disputada ainda.</p>
+          <p>Nenhuma etapa disputada nesta temporada.</p>
         )}
+        <Obra qual="gaiolas" estado={estado} aoComecar={() => aoReformar('gaiolas')} />
         <p><small>O jogo se salva sozinho neste navegador.</small></p>
         <button type="button" onClick={() => confirm('Apagar esta carreira e começar outra?') && aoRecomecar()}>
           Começar do zero
@@ -169,25 +321,30 @@ export function Contas({ estado, aoRecomecar }: { estado: Estado; aoRecomecar: (
   )
 }
 
-export function Obra({ qual, estado, aoComecar }: { qual: 'voadeira' | 'escuta'; estado: Estado; aoComecar: () => void }) {
-  const o = estado[qual]
-  const [treino, texto] = qual === 'voadeira'
-    ? ['Voadeira', 'Espaço para bater asa é o que dá fôlego. Do jeito que está, serve para o gasto.']
-    : ['Escuta', 'Aqui o passarinho ouve gravação de campeão sem barulho de rua. Falta uma caixa de som decente.']
+const REFORMAS: Record<Reforma, [titulo: string, texto: string, ganho: string]> = {
+  voadeira: ['Voadeira maior', 'Espaço para bater asa é o que dá fôlego. Do jeito que está, serve para o gasto.', 'o treino de Voadeira rende 25% a mais'],
+  escuta: ['Som novo', 'Aqui o passarinho ouve gravação de campeão sem barulho de rua. Falta uma caixa decente.', 'o treino de Escuta rende 25% a mais'],
+  cabine: ['Cabine de encarte', 'Um canto fechado, só para o filhote e o professor.', 'o filhote aprende a cantar 30% mais rápido'],
+  viveiro: ['Segundo ninho', 'O viveiro só aceita um casal por vez.', 'cabem dois casais, e os ovos vingam um pouco mais'],
+  gaiolas: ['Mais gaiolas', 'A varanda tem lugar para 6 aves.', 'cabem 12 aves'],
+}
+export function Obra({ qual, estado, aoComecar }: { qual: Reforma; estado: Estado; aoComecar: () => void }) {
+  const o = estado.obras[qual]
+  const [titulo, texto, ganho] = REFORMAS[qual]
   return (
     <div className="obra">
-      <Icone nome="obra" tam={72} />
+      <Icone nome="obra" tam={48} />
       <div>
-        <p>{texto}</p>
+        <h3>{titulo}</h3>
         <p>
           {o.nivel
-            ? `Reforma pronta: o treino de ${treino} rende 25% a mais.`
+            ? `Reforma pronta: ${ganho}.`
             : o.semanas
               ? `Obra em andamento. Falta ${o.semanas === 1 ? '1 semana' : `${o.semanas} semanas`}.`
-              : `Com a reforma, o treino de ${treino} rende 25% a mais. Leva 2 semanas.`}
+              : `${texto} Com a reforma, ${ganho}. Leva 2 semanas.`}
         </p>
         {!o.nivel && !o.semanas && (
-          <button type="button" className="principal" onClick={aoComecar}>
+          <button type="button" onClick={aoComecar}>
             Reformar por {reais(CUSTO_OBRA)}
           </button>
         )}
@@ -195,4 +352,3 @@ export function Obra({ qual, estado, aoComecar }: { qual: 'voadeira' | 'escuta';
     </div>
   )
 }
-

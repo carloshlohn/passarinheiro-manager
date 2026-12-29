@@ -3,7 +3,7 @@ import {
 } from '@passarinheiro/motor'
 import { narrar, type Fala } from '../narracao/narrar.ts'
 import { gerarRoda } from '../rivais/aves-ficticias.ts'
-import type { Ave } from './estado.ts'
+import type { Ave } from './aves.ts'
 
 export interface Prova {
   titulo: string
@@ -12,11 +12,9 @@ export interface Prova {
   falas: Fala[]
 }
 
-const CANTO = 60
-
 export function montarTorneio(ave: Ave, criador: Concorrente['criador'], semente: string, meusNomes: readonly string[] = [ave.nome]) {
   if (!ave.atributos) throw new Error(`${ave.nome} não compete`)
-  const eu: Concorrente = { id: ave.id, nome: ave.nome, criador, atributos: ave.atributos, estados: ave.estados, canto: CANTO }
+  const eu: Concorrente = { id: ave.id, nome: ave.nome, criador, atributos: ave.atributos, estados: ave.estados, canto: ave.canto }
   const rivais = gerarRoda({ quantidade: 39, media: 35, semente }).map((r) =>
     meusNomes.includes(r.nome) ? { ...r, nome: `${r.nome} Segundo` } : r,
   )

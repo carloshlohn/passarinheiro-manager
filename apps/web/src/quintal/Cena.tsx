@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { arteDe } from './pecas.tsx'
+import { abs, arteDe, noQuintal } from './aves.ts'
+import { NASCE, ninhadasAtivas } from './cruza.ts'
 import type { Estado } from './estado.ts'
 import type { Imagens } from './imagens.ts'
 
@@ -19,7 +20,7 @@ const LUGARES: { id: Lugar; nome: string; x: number; y: number; l: number; a: nu
   { id: 'mercado', nome: 'Mercado', x: 218, y: 186, l: 64, a: 54, placa: 224 },
   { id: 'torneio', nome: 'Torneio', x: 360, y: 164, l: 102, a: 56, placa: 152 },
 ]
-const POLEIROS = [[236, 126], [272, 147]] as const
+const POLEIROS = [[236, 126], [272, 147], [254, 148], [246, 125], [280, 146], [268, 169], [238, 169], [254, 169], [282, 169], [228, 169]] as const
 
 function pintar(g: CanvasRenderingContext2D, img: Imagens, e: Estado, t: number) {
   const s = (nome: string, x: number, y: number, quadro = 0, quadros = 1) => {
@@ -31,32 +32,44 @@ function pintar(g: CanvasRenderingContext2D, img: Imagens, e: Estado, t: number)
   const canta = (i: number) => ((t + i * 5) % 11 < 2 ? 1 : 0)
   s('fundo', 0, 0)
   // na parede, as duas primeiras; o resto fica solto na voadeira
-  e.aves.slice(0, 2).forEach((a, i) => {
+  const soltas = noQuintal(e)
+  soltas.slice(0, 2).forEach((a, i) => {
     const [x, y] = i ? [86, 124] : [56, 110]
     s('gaiolinha', x, y)
     const q = a.sexo === 'macho' ? canta(i) : 0
-    s(`mini-${arteDe(a)}`, x + 7, y + 11, q, 2)
+    s(`mini-${arteDe(a, e)}`, x + 7, y + 11, q, 2)
     g.globalAlpha = 0.55
     g.fillStyle = '#e2edf0'
     for (let k = 4; k < 27; k += 4) g.fillRect(x + k, y + 5, 1, 21)
     g.globalAlpha = 1
     if (q) s('icone-nota', x + 26, y - 6 - (t % 3))
   })
-  e.aves.slice(2).forEach((a, i) => {
-    const [x, y] = POLEIROS[i % 2]!
-    s(`mini-${arteDe(a)}`, x + (i > 1 ? 14 : 0), y - (i > 1 ? 1 : 0), a.sexo === 'macho' ? canta(i + 3) : 0, 2)
+  soltas.slice(2, 2 + POLEIROS.length).forEach((a, i) => {
+    const [x, y] = POLEIROS[i]!
+    s(`mini-${arteDe(a, e)}`, x, y, a.sexo === 'macho' ? canta(i + 3) : 0, 2)
+  })
+  ninhadasAtivas(e).forEach((n, i) => {
+    const y = i ? 153 : 123
+    const semanas = abs(e) - n.inicio
+    const mae = e.aves.find((a) => a.id === n.maeId)
+    if (semanas === 0) s('icone-coracao', 187, y + 5 - (t % 4 < 2 ? 0 : 1))
+    else if (semanas < NASCE) s('mini-ovos', 181, y + 13)
+    else if (n.filhotes.length) s('mini-ninhego', 180, y + 11, t % 4 < 2 ? 0 : 1, 2)
+    if (mae && semanas) s(`mini-${arteDe(mae, e)}`, 192, y + 7, 0, 2)
   })
   s('avo-quintal', 98, 182, t % 14 < 7 ? 0 : 1, 2)
   s('cachorro', 168, 211, t % 10 < 5 ? 0 : 1, 2)
   s('galinha', 306 + (Math.floor(t / 9) % 4) * 3, 226, t % 9 < 4 ? 1 : 0, 2)
   s('galinha', 336, 238, t % 7 < 3 ? 1 : 0, 2)
   s('kombi', 358, 162)
-  if (e.voadeira.semanas) s('icone-obra', 256, 166 - (t % 2))
-  if (e.escuta.semanas) s('icone-obra', 330, 166 - (t % 2))
+  if (e.obras.viveiro.semanas) s('icone-obra', 187, 166 - (t % 2))
+  if (e.obras.gaiolas.semanas) s('icone-obra', 126, 156 - (t % 2))
+  if (e.obras.voadeira.semanas) s('icone-obra', 256, 166 - (t % 2))
+  if (e.obras.escuta.semanas || e.obras.cabine.semanas) s('icone-obra', 330, 166 - (t % 2))
 }
 
-export function Cena({ img, estado, aoIr, alerta }: {
-  img: Imagens; estado: Estado; aoIr: (l: Lugar) => void; alerta?: Lugar
+export function Cena({ img, estado, aoIr, alertas }: {
+  img: Imagens; estado: Estado; aoIr: (l: Lugar) => void; alertas: Lugar[]
 }) {
   const caixa = useRef<HTMLDivElement>(null)
   const tela = useRef<HTMLCanvasElement>(null)
@@ -103,7 +116,7 @@ export function Cena({ img, estado, aoIr, alerta }: {
             onClick={() => aoIr(l.id)}
           >
             {l.placa !== undefined && (
-              <span className={alerta === l.id ? 'placa alerta' : 'placa'} style={{ top: (l.placa - l.y) * escala }}>
+              <span className={alertas.includes(l.id) ? 'placa alerta' : 'placa'} style={{ top: (l.placa - l.y) * escala }}>
                 {l.nome}
               </span>
             )}

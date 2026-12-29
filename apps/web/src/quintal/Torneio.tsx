@@ -1,8 +1,9 @@
 import { placarNoMinuto } from '@passarinheiro/motor'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { INSCRICAO, PREMIOS, numeroDaEtapa, reais, type Ave, type Estado, type FimDeTorneio } from './estado.ts'
+import { arteDe, podeCompetir, type Ave } from './aves.ts'
+import { INSCRICAO, PREMIOS, numeroDaEtapa, reais, type Estado, type FimDeTorneio } from './estado.ts'
 import type { Imagens } from './imagens.ts'
-import { Janela, Sprite, arteDe } from './pecas.tsx'
+import { Janela, Sprite } from './pecas.tsx'
 import { montarTorneio, type Prova } from './torneio.ts'
 
 const SEGUNDOS_POR_MINUTO = 6
@@ -16,10 +17,11 @@ export function Inscricao({ estado, aoLevar, aoPular }: {
   return (
     <>
       <p>Uma ave por etapa. A inscrição custa {reais(INSCRICAO)}. Quem você leva?</p>
+      {!estado.aves.some((a) => podeCompetir(a, estado)) && <p>Nenhuma ave pode competir nesta semana.</p>}
       <div className="vitrine">
-        {estado.aves.filter((a) => a.sexo === 'macho').map((a) => (
+        {estado.aves.filter((a) => podeCompetir(a, estado)).map((a) => (
           <article key={a.id}>
-            <div className="retrato-ave"><Sprite nome={`ave-${arteDe(a)}`} largura={72} altura={60} escala={3} /></div>
+            <div className="retrato-ave"><Sprite nome={`ave-${arteDe(a, estado)}`} largura={72} altura={60} escala={3} /></div>
             <h3>{a.nome}</h3>
             <p>
               Roda de {a.especie === 'trinca' ? 'trinca-ferro' : 'coleiro'}<br />
@@ -83,7 +85,7 @@ function Palco({ img, prova, minuto, ave, nomes }: {
         g.fillStyle = '#653a2b'
         g.fillRect(x + 44, y + 86, 4, 160)
         s(`gaiola-fundo-${minha}`, x, y)
-        s(`ave-${arteDe(ave)}`, x + 11, y + 11 - aberto, aberto, 2)
+        s(`ave-${ave.especie}`, x + 11, y + 11 - aberto, aberto, 2)
         s(`gaiola-frente-${minha}`, x, y)
         if (aberto) s('icone-nota', x + 78, y + 4 - (t % 5) * 3)
       })
@@ -190,7 +192,7 @@ export function Torneio({ img, estado, ave, aoFim }: {
 }) {
   const [inicio] = useState({ estado, ave })
   const t = useMemo(
-    () => montarTorneio(inicio.ave, { nome: 'Criadouro do Avô', distanciaKm: 30, idade: 35 }, `${inicio.estado.semente}/${inicio.estado.semana}/${inicio.ave.id}`, inicio.estado.aves.map((a) => a.nome)),
+    () => montarTorneio(inicio.ave, { nome: 'Criadouro do Avô', distanciaKm: 30, idade: 35 }, `${inicio.estado.semente}/${inicio.estado.ano}/${inicio.estado.semana}/${inicio.ave.id}`, inicio.estado.aves.map((a) => a.nome)),
     [inicio],
   )
   const [fase, setFase] = useState<'classificatoria' | 'intervalo' | 'final' | 'poupar' | 'resultado'>('classificatoria')

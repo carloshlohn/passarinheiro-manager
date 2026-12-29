@@ -1,7 +1,7 @@
 """Gera toda a arte do jogo. Uso: python3 ferramentas/arte/gerar.py (requer numpy, scipy e pillow)."""
 import os
 from px import *
-import sprites,cena,ginasio as g
+import sprites,cena,ginasio as g,ninho as n
 D=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../apps/web/src/quintal/arte')
 def s(n,im):
     a=Image.fromarray(im);t=np.unique(im[...,3]).size<=2
@@ -15,4 +15,11 @@ s('gaiolinha',cena.gaiolinha(None));s('avo-quintal',lado(cena.avo(0),cena.avo(1)
 s('ginasio',lado(g.ginasio(0),g.ginasio(1)))
 for m in(0,1):
     a,f=g.gaiolona(m);s(f'gaiola-fundo-{m}',a);s(f'gaiola-frente-{m}',f)
-for n,t in g.ICONES.items():s(f'icone-{n}',grade(t,g.P))
+for k,t in g.ICONES.items():s(f'icone-{k}',grade(t,g.P))
+for k,t in n.ICONES.items():s(f'icone-{k}',grade(t,n.P))
+s('ave-filhote',lado(n.filhote(0),n.filhote(1)))
+for q in(1,2,3):
+    s(f'ninho-ninhego-{q}',lado(n.ninho(q,'ninhego',0),n.ninho(q,'ninhego',1)))
+    for e in('coleiro','trinca'):s(f'ninho-{e}-{q}',n.ninho(q,e))
+s('mini-ovos',grade(n.MINI_OVOS,n.P));s('mini-ninhego',lado(*(grade(t,n.P) for t in n.MINI_FILHOTES)))
+s('mini-filhote',lado(*(np.array(Image.fromarray(n.filhote(b)).resize((14,12),Image.NEAREST)) for b in(0,1))))

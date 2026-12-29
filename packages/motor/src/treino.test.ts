@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { treinarSemana, type AveEmTreino } from './treino.ts'
+import { semanaDeMuda, treinarSemana, type AveEmTreino } from './treino.ts'
 
 const cinco = (n: number) => ({ fibra: n, ritmo: n, folego: n, regularidade: n, temperamento: n })
 const ave = (e: Partial<AveEmTreino> = {}): AveEmTreino => ({
@@ -44,4 +44,12 @@ test('não altera a ave recebida', () => {
   const a = ave()
   treinarSemana(a, ['parelha', 'parelha'])
   expect(a).toEqual(ave())
+})
+
+test('na muda a ave só descansa e a forma cai 5, até 30', () => {
+  const r = semanaDeMuda(ave())
+  expect(r.estados).toEqual({ forma: 55, energia: 90, fogo: 42.8 })
+  expect(r.atributos).toEqual(cinco(30))
+  expect(semanaDeMuda(ave({ estados: { forma: 32, energia: 60, fogo: 50 } })).estados.forma).toBe(30)
+  expect(semanaDeMuda(ave({ estados: { forma: 20, energia: 60, fogo: 50 } })).estados.forma).toBe(20)
 })
