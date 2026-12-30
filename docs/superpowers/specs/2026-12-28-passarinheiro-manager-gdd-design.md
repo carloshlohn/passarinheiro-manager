@@ -628,7 +628,7 @@ O cachorro do quintal e do sítio passou a ser o Orelha, homenagem ao cão comun
 
 A carreira começa pelo personagem: nome, homem ou mulher, pele, cabelo, cor do cabelo, barba, camisa e chapéu. Ele aparece no quintal e pode ser mudado a qualquer hora. Quem joga de homem é casado com a Renata; de mulher, com o Rafael, com as mesmas regras. As falas usam marcas: {neto/neta} para quem joga, [ela/ele] para o cônjuge e @nome. Save na versão 14; quem já jogava é convidado pelo avô.
 
-Carlos Lohn (coleiro) e Murilo Mattos (trinca-ferro) são os mais fortes do Nacional, com nível 78 contra 68 das outras lendas, e também visitam para rolo. Em 24 temporadas simuladas com o jogador no Nacional, a posição média foi 2,5 e 3,4; Geraldo, Keko e Sérgio ficaram entre 9,5 e 12,8. O jeito e o rosto dos dois são invenção do jogo. Em 16 carreiras automáticas de 12 anos, nenhuma travou, 13 chegaram ao Nacional e nenhuma foi campeã (antes, 1 em 16): o título ficou mais difícil para o robô.
+Carlos Lohn (trinca-ferro) e Murilo Mattos (coleiro) são os mais fortes do Nacional, com nível 78 contra 68 das outras lendas, e também visitam para rolo. Em 24 temporadas simuladas com o jogador no Nacional, a posição média foi 3,4 e 2,5; Geraldo, Keko e Sérgio ficaram entre 9,5 e 12,8. O jeito e o rosto dos dois são invenção do jogo. Em 16 carreiras automáticas de 12 anos, nenhuma travou, 13 chegaram ao Nacional e nenhuma foi campeã (antes, 1 em 16): o título ficou mais difícil para o robô.
 
 Cada fase termina com algo que se pode jogar ou medir.
 

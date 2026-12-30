@@ -68,7 +68,7 @@ export const LENDAS: Record<Lenda, Perfil> = {
     },
   },
   carlos: {
-    nome: 'Carlos Lohn', jeito: 'O nome a ser batido no coleiro. Prepara em silêncio e ganha no último minuto.', especie: 'coleiro', rival: 'coleiro-nacional-2',
+    nome: 'Carlos Lohn', jeito: 'O nome a ser batido no trinca-ferro. Prepara em silêncio e ganha no último minuto.', especie: 'trinca', rival: 'trinca-nacional-1',
     cidade: 'Alto da Serra', estrela: 'Imbatível', nivel: 78, margem: 1.1, paciencia: 3,
     falas: {
       chega: 'Vi você na roda e gostei do que ouvi. Trouxe duas aves do meu plantel. Se a sua for boa mesmo, a gente conversa.',
@@ -77,8 +77,8 @@ export const LENDAS: Record<Lenda, Perfil> = {
     },
   },
   murilo: {
-    nome: 'Murilo Mattos', jeito: 'Conhece trinca pelo estalo. Quando ele encosta a estaca, a roda inteira olha.', especie: 'trinca', rival: 'trinca-nacional-1',
-    cidade: 'Vale do Sol', estrela: 'Estalo', nivel: 78, margem: 1.1, paciencia: 3,
+    nome: 'Murilo Mattos', jeito: 'Conhece coleiro pelo primeiro canto. Quando ele encosta a estaca, a roda inteira olha.', especie: 'coleiro', rival: 'coleiro-nacional-2',
+    cidade: 'Vale do Sol', estrela: 'Primeiro Canto', nivel: 78, margem: 1.1, paciencia: 3,
     falas: {
       chega: 'E aí! Estava de passagem e trouxe dois trunfos na gaiola. Bora ver se o seu passarinho aguenta a conversa?',
       quase: 'Quase! Capricha mais um pouquinho, que eu já estou com a mão na gaiola.', ofende: 'Essa foi de brincadeira, né? Manda uma de verdade.',

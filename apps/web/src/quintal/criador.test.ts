@@ -34,5 +34,5 @@ test('carreira da versão 13 ganha criador e as duas lendas novas, sem ressuscit
   expect(e.versao).toBe(14)
   expect(e.criador).toEqual(criadorPadrao())
   const nome = (id: string) => e.rivais.find((r) => r.id === id)!.nome
-  expect([nome('coleiro-nacional-1'), nome('coleiro-nacional-2'), nome('trinca-nacional-1')]).toEqual(['Família do Keko', 'Carlos Lohn', 'Murilo Mattos'])
+  expect([nome('coleiro-nacional-1'), nome('coleiro-nacional-2'), nome('trinca-nacional-1')]).toEqual(['Família do Keko', 'Murilo Mattos', 'Carlos Lohn'])
 })

@@ -27,8 +27,8 @@ export const NOMES: Record<Quem, string> = {
   keko: 'Keko, alegria da roda',
   divila: 'Divila, lenda do bicudo',
   pescao: 'Pescão, lenda do curió',
-  carlos: 'Carlos Lohn, o melhor do coleiro',
-  murilo: 'Murilo Mattos, o melhor do trinca',
+  carlos: 'Carlos Lohn, o melhor do trinca',
+  murilo: 'Murilo Mattos, o melhor do coleiro',
 }
 export type Destino = 'inscricao' | 'viveiro' | 'casa' | 'oficina' | 'mercado' | 'rolo' | 'renata' | 'vender' | 'leilao' | 'convite' | 'sitio' | 'copa' | 'bagagem' | 'saude' | 'clube' | 'jornal' | 'reserva' | 'amigos' | 'ranking' | 'metas' | 'criador' | { nascimento: string } | { ficha: string }
 export interface Opcao {
@@ -65,8 +65,8 @@ const APRESENTA: Record<Lenda, string> = {
   sergio: 'Esse é o Sérgio. Já trocou uma bicicleta por um trinca e o trinca por um carro. Conta o dinheiro duas vezes e fica de olho.',
   divila: 'O Divila veio. Ele não fala, então presta atenção. Se ele disser não duas vezes, acabou a conversa.',
   pescao: 'Ihh, é o Pescão. O homem entende de curió como ninguém. Só não acredita em número nenhum que sair daquela boca.',
-  carlos: 'Ajeita a camisa, que esse é o Carlos Lohn. O melhor de coleiro que eu já vi, e olha que eu já vi muita coisa. Quem ganha dele uma vez conta para os bisnetos.',
-  murilo: 'Não acredito. Murilo Mattos, no nosso quintal! No trinca, ninguém chega perto. Presta atenção em como ele olha para a ave antes de falar qualquer coisa.',
+  carlos: 'Ajeita a camisa, que esse é o Carlos Lohn. O melhor de trinca que eu já vi, e olha que eu já vi muita coisa. Quem ganha dele uma vez conta para os bisnetos.',
+  murilo: 'Não acredito. Murilo Mattos, no nosso quintal! No coleiro, ninguém chega perto. Presta atenção em como ele olha para a ave antes de falar qualquer coisa.',
 }
 /** A pergunta que a Renata faz a cada ave comprada. */
 export function perguntaDaRenata(e: Estado): Fala | null {
