@@ -620,6 +620,10 @@ Medido em 40 casamentos simulados de 4 anos: quem compra uma ave por mês e não
 
 Medido em 16 carreiras automáticas de 12 anos: no 4º ano, 70% estão no Estadual (eram 40%); o título nacional continua raro (1 em 16), e nenhuma travou. Com o dobro da taxa antiga, o Nacional chegava cedo e as semanas no vermelho subiam de 28 para 50; por isso ficou no meio.
 
+**30/12/2026, equipe à vista, treino em sequência e explicações.** Pedido do Carlos. O caderno virou uma barra de equipe, com uma vaga por ave: nome, espécie, geral, ganho da semana, energia e forma; vaga amarela é ave cansada, e vermelha, doente. Machos adultos vêm primeiro, depois filhotes e fêmeas. "Suas aves" tem a lista de um lado e a ave escolhida do outro (no celular, a lista fica no alto), e dá para trocar de ave sem fechar nem perder a posição. Cada atributo e cada estado diz o que faz na prova, com base nas regras do motor, e cada treino mostra o efeito por turno, lido da tabela de balanceamento. Voadeira e sala de escuta explicam para que servem e deixam escalar os machos ali mesmo.
+
+O cachorro do quintal e do sítio passou a ser o Orelha, homenagem ao cão comunitário da Praia Brava, em Florianópolis: preto, castanho no pescoço, sobrancelhas claras e focinho grisalho. O jogo não fala da morte dele.
+
 Cada fase termina com algo que se pode jogar ou medir.
 
 | Fase | Entrega | Pronta quando |

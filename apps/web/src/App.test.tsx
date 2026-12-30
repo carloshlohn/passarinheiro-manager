@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { App } from './App.tsx'
 import { cartaoDe, codigoDoCartao } from './quintal/amigos.ts'
@@ -60,9 +60,57 @@ test('a ficha prevê o ganho do treino, e a semana seguinte mostra quanto subiu'
   clicar('Voltar')
   clicar('Avançar semana')
   while (document.querySelector('.opcoes button')) fireEvent.click(document.querySelector('.opcoes button:last-child')!)
-  expect(screen.getAllByRole('button', { name: /^Faísca/ })[0]!.textContent).toMatch(/\+\d,\d em 3 atributos/)
+  expect(screen.getAllByRole('button', { name: /^Faísca/ })[0]!.textContent).toMatch(/Geral \d+ \+\d,\d/)
   clicar(/^Faísca/)
   expect(screen.getByText(/desde que começou a treinar aqui/)).toBeTruthy()
+})
+
+test('dá para treinar uma ave atrás da outra sem sair da tela das aves', () => {
+  naSemana(21)
+  render(<App />)
+  clicar('Aves')
+  const tela = within(screen.getByRole('dialog', { name: 'Suas aves' }))
+  expect(tela.getByRole('heading', { name: 'Faísca' })).toBeTruthy()
+  fireEvent.click(within(tela.getByRole('group', { name: 'Manhã' })).getByRole('button', { name: 'Escuta' }))
+  fireEvent.click(tela.getByRole('button', { name: /^Trovão/ }))
+  expect(tela.getByRole('heading', { name: 'Trovão' })).toBeTruthy()
+  fireEvent.click(within(tela.getByRole('group', { name: 'Tarde' })).getByRole('button', { name: 'Escuta' }))
+  expect(screen.getByRole('dialog', { name: 'Suas aves' })).toBeTruthy()
+  expect(carregar()!.aves.filter((a) => a.sexo === 'macho').map((a) => a.plano)).toEqual([['escuta', 'passeio'], ['passeio', 'escuta']])
+})
+
+test('doar uma ave mantém a tela das aves aberta, com outra ave', () => {
+  naSemana(21)
+  vi.stubGlobal('confirm', () => true)
+  render(<App />)
+  clicar(/^Trovão/)
+  clicar('Doar para outro criador')
+  expect(within(screen.getByRole('dialog', { name: 'Suas aves' })).getByRole('heading', { name: 'Faísca' })).toBeTruthy()
+})
+
+test('cada atributo e cada estado diz o que faz', () => {
+  naSemana(21)
+  render(<App />)
+  clicar(/^Faísca/)
+  for (const t of [/Coragem na roda/, /canta por minuto/, /até o fim da prova/, /minuto muito fraco/, /pia menos/, /entre 50 e 85/]) expect(screen.getByText(t)).toBeTruthy()
+})
+
+test('a voadeira explica o treino e muda o turno de cada macho', async () => {
+  naSemana(21)
+  render(<App />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Voadeira' }))
+  expect(screen.getByText(/Forma \+4, energia -6/)).toBeTruthy()
+  clicar('Faísca de manhã')
+  clicar('Faísca à tarde')
+  expect(carregar()!.aves[0]!.plano).toEqual(['descanso', 'voadeira'])
+})
+
+test('o cachorro do quintal é o Orelha, e aceita carinho', async () => {
+  naSemana(21)
+  render(<App />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Orelha' }))
+  clicar('Fazer carinho')
+  expect(screen.getByRole('button', { name: 'Bom menino, Orelha' })).toBeTruthy()
 })
 
 test('torneio vai da inscrição ao resultado e não se repete na semana', async () => {

@@ -1,7 +1,7 @@
-import type { Atividade } from '@passarinheiro/motor'
+import { BALANCEAMENTO, type Atividade } from '@passarinheiro/motor'
 import { useState } from 'react'
 import {
-  CAMPOS, DESMAME, ESPECIES, arteDe, deMolho, ehAdulta, emMuda, emQuarentena, faixa, idade, noNinho, noQuintal, textoDaIdade, textoDoSexo,
+  CAMPOS, DESMAME, ESPECIES, arteDe, deMolho, ehAdulta, emMuda, emQuarentena, faixa, idade, noNinho, textoDaIdade, textoDoSexo,
   type Ave, type Campo, type Dialeto,
 } from './aves.ts'
 import { ensina, mestres } from './cruza.ts'
@@ -17,23 +17,39 @@ import { podeCopa } from './sitio.ts'
 import { Barra, Icone, Sprite } from './pecas.tsx'
 
 export const ATIVIDADES: Record<Atividade, [nome: string, efeito: string]> = {
-  voadeira: ['Voadeira', 'Sobe o fôlego e a forma. Gasta energia.'],
-  passeio: ['Passeio', 'Sobe o temperamento e acalma.'],
-  parelha: ['Parelha', 'Disputa de canto: sobe a fibra e o fogo. Cansa muito.'],
-  escuta: ['Escuta', 'Gravação da espécie: sobe o ritmo.'],
-  enfemear: ['Enfemear', 'Perto da fêmea, o fogo sobe rápido.'],
+  voadeira: ['Voadeira', 'Sobe o fôlego, a forma e um pouco da regularidade.'],
+  passeio: ['Passeio', 'Sobe o temperamento e um pouco da regularidade. Acalma.'],
+  parelha: ['Parelha', 'Disputa de canto com outro macho: sobe a fibra e um pouco do ritmo. Cansa muito.'],
+  escuta: ['Escuta', 'Gravação de campeão: sobe o ritmo e um pouco da regularidade.'],
+  enfemear: ['Enfemear', 'Perto da fêmea, o fogo sobe rápido. Não treina atributo.'],
   professor: ['Professor', 'Ensina o próprio canto aos filhotes que são alunos dele.'],
   descanso: ['Descanso', 'Recupera energia e baixa o fogo.'],
 }
+/** O que um turno muda nos estados da ave: "Forma +4, energia -6 por turno." */
+export function efeito(a: Atividade): string {
+  const t = BALANCEAMENTO.treino.atividades[a]
+  const partes = (['forma', 'energia', 'fogo'] as const).filter((x) => t[x]).map((x) => `${x} ${t[x] > 0 ? '+' : ''}${t[x]}`)
+  const texto = partes.join(', ')
+  return `${texto[0]!.toUpperCase()}${texto.slice(1)} por turno.`
+}
 /** O atributo principal de cada treino. */
-const FOCO: Partial<Record<Atividade, Campo>> = { voadeira: 'folego', passeio: 'temperamento', parelha: 'fibra', escuta: 'ritmo' }
+export const FOCO: Partial<Record<Atividade, Campo>> = { voadeira: 'folego', passeio: 'temperamento', parelha: 'fibra', escuta: 'ritmo' }
+const PARA_QUE_SERVE: Record<Campo | 'forma' | 'energia' | 'fogo' | 'canto', string> = {
+  fibra: 'Coragem na roda. Aguenta vizinho forte sem se calar e, se esfriar, volta a cantar mais rápido. Treina na parelha.',
+  ritmo: 'Quanto ele canta por minuto. É o que mais pesa na contagem. Treina na escuta.',
+  folego: 'Segura o canto até o fim da prova. Sem fôlego, ele canta menos a cada minuto. Treina na voadeira.',
+  regularidade: 'Canto parelho. Ave irregular tem minuto muito forte e minuto muito fraco. Sobe aos poucos na voadeira, no passeio e na escuta.',
+  temperamento: 'Calma. Ave mansa esfria menos e pia menos; com 5 piados, está fora da prova. Treina no passeio.',
+  forma: 'Preparo do momento. Com a forma baixa, ele perde até 30% dos cantos.',
+  energia: 'Descanso acumulado. Sem energia, ele perde até 40% dos cantos.',
+  fogo: 'Vontade de cantar. O ponto bom é entre 50 e 85: fora disso, ele esfria mais.',
+  canto: 'Qualidade do canto que aprendeu quando filhote. Canto falho nem sempre conta para o marcador.',
+}
 export const ATRIBUTOS: Record<Campo, string> = {
   fibra: 'Fibra', ritmo: 'Ritmo', folego: 'Fôlego', regularidade: 'Regularidade', temperamento: 'Temperamento',
 }
 /** "+0,9 Fôlego, +0,3 Regularidade" */
 const listar = (g: [Campo, number][]) => g.map(([c, v]) => `+${comVirgula(v)} ${ATRIBUTOS[c]}`).join(', ')
-const resumo = (g: [Campo, number][]) =>
-  `+${comVirgula(g.reduce((s, [, v]) => s + v, 0))} ${g.length === 1 ? `de ${ATRIBUTOS[g[0]![0]].toLowerCase()}` : `em ${g.length} atributos`}`
 export const descreve = (a: Ave, e: Estado) => `${ESPECIES[a.especie]}, ${textoDoSexo(a)}, ${textoDaIdade(a, e)}`
 
 /** O que a ave está fazendo nesta semana. */
@@ -52,34 +68,6 @@ export const Retrato = ({ ave, estado, escala = 3 }: { ave: Ave; estado: Estado;
     <Sprite nome={`ave-${arteDe(ave, estado)}`} largura={72} altura={60} escala={escala} />
   </div>
 )
-
-export function Caderno({ estado, aoAbrir }: { estado: Estado; aoAbrir: (id: string) => void }) {
-  return (
-    <ul className="caderno">
-      {noQuintal(estado).map((a) => (
-        <li key={a.id}>
-          <button type="button" onClick={() => aoAbrir(a.id)}>
-            <Sprite nome={`ave-${arteDe(a, estado)}`} largura={72} altura={60} escala={1} />
-            <span className="dados">
-              <b>{a.nome}</b>
-              <small className="especie">{ESPECIES[a.especie]}{a.semRegistro && <span className="selo">Sem registro</span>}</small>
-              <small className={a.doenca && !a.doenca.alta ? 'alerta-texto' : ''}>{situacao(a, estado)}</small>
-              {ganhosDaSemana(a).length > 0 && <small className="ganho">{resumo(ganhosDaSemana(a))}</small>}
-              {ehAdulta(a, estado) ? (
-                <>
-                  <Barra nome="Energia" valor={a.estados.energia} cor={a.estados.energia < 45 ? 'telha' : 'mata'} />
-                  {a.sexo === 'macho' && <Barra nome="Forma" valor={a.estados.forma} cor="azul" />}
-                </>
-              ) : (
-                <Barra nome="Canto" valor={a.canto} cor="manga" />
-              )}
-            </span>
-          </button>
-        </li>
-      ))}
-    </ul>
-  )
-}
 
 /** Quanto a ave cresceu desde que começou a treinar aqui. */
 function Evoluiu({ ave }: { ave: Ave }) {
@@ -231,6 +219,8 @@ function Escola({ ave, estado, acoes }: { ave: Ave; estado: Estado; acoes: Acoes
   )
 }
 
+const ESTADOS = { forma: ['Forma', 'azul'], energia: ['Energia', 'mata'], fogo: ['Fogo', 'telha'], canto: ['Canto', 'manga'] } as const
+
 export function Ficha({ ave, estado, acoes }: { ave: Ave; estado: Estado; acoes: AcoesDaFicha }) {
   const adulta = ehAdulta(ave, estado)
   const macho = ave.sexoConhecido && ave.sexo === 'macho'
@@ -247,13 +237,63 @@ export function Ficha({ ave, estado, acoes }: { ave: Ave; estado: Estado; acoes:
   return (
     <div className="ficha da-ave">
       <div className="lado">
-        <Retrato ave={ave} estado={estado} escala={4} />
-        <p>
-          <b>{descreve(ave, estado)}</b>
-          <br />
-          {ave.nota}
-        </p>
+        <div className="cartao">
+          <Retrato ave={ave} estado={estado} escala={2} />
+          <div>
+            <h2>{ave.nome}</h2>
+            <b>{descreve(ave, estado)}</b>
+            <small>{ave.nota}</small>
+          </div>
+        </div>
         {ave.semRegistro && <p className="alerta-texto">Sem registro. Não compete em torneio oficial, não pode ser vendida, e os filhotes nascem na mesma situação.</p>}
+        {adulta && parada && <p>{deMolho(ave, estado) ? `${situacao(ave, estado)}. Os cuidados ficam na enfermaria.` : emMuda(ave, estado) ? 'Na muda, só descansa.' : 'Está com filhotes e só descansa por enquanto.'}</p>}
+        {adulta && !macho && !parada && <p>Fêmea não treina para a roda. O lugar dela é no viveiro, a partir de setembro.</p>}
+        {macho && adulta && !parada && <Previsao ave={ave} estado={estado} />}
+        {macho && adulta && !parada && ([0, 1] as const).map((t) => (
+          <fieldset key={t}>
+            <legend>{t ? 'Tarde' : 'Manhã'}</legend>
+            <div className="fichas">
+              {(Object.keys(ATIVIDADES) as Atividade[])
+                .filter((a) => a !== 'professor' || pode(a))
+                .map((a) => (
+                  <button key={a} type="button" aria-pressed={ave.plano[t] === a} disabled={!pode(a) && ave.plano[t] !== a} onClick={() => acoes.aoPlanejar(t, a)}>
+                    {ATIVIDADES[a][0]}
+                  </button>
+                ))}
+            </div>
+            <small>{ATIVIDADES[ave.plano[t]][1]} {efeito(ave.plano[t])}</small>
+          </fieldset>
+        ))}
+        {adulta && !parada && macho && !pode('parelha') && <small>Parelha pede outro macho adulto da mesma espécie no quintal.</small>}
+        {!adulta && <Escola ave={ave} estado={estado} acoes={acoes} />}
+      </div>
+      <div className="lado">
+        {macho && adulta && <Evoluiu ave={ave} />}
+        <h3>Atributos</h3>
+        <small>{adulta && macho ? 'Sobem com o treino e ficam. O verde é o que ele já ganhou com você, e a faixa listrada é até onde deve chegar.' : 'A faixa listrada é o potencial estimado.'}{adulta && !macho && ' Cada filho adulto mostra melhor o valor da mãe.'}</small>
+        <div className="barras explicadas">
+          {CAMPOS.map((c) => (
+            <div key={c}>
+              <Barra nome={ATRIBUTOS[c]} valor={adulta && macho ? ave.atributos?.[c] : undefined} cor="azul" faixa={faixa(ave, c)}
+                {...(adulta && macho && { ganho: ave.evolucao?.ganho[c] ?? 0, inicio: ave.evolucao?.inicio[c] })} />
+              <small>{PARA_QUE_SERVE[c]}</small>
+            </div>
+          ))}
+        </div>
+        {adulta && (
+          <>
+            <h3>Como está hoje</h3>
+            <div className="barras explicadas">
+              {(macho ? ['forma', 'energia', 'fogo', 'canto'] as const : ['energia'] as const).map((x) => (
+                <div key={x}>
+                  <Barra nome={ESTADOS[x][0]} valor={x === 'canto' ? ave.canto : ave.estados[x]} cor={ESTADOS[x][1]} {...(x === 'fogo' && { faixa: [50, 85] as [number, number] })} />
+                  <small>{macho ? PARA_QUE_SERVE[x] : 'Recupera sozinha com o descanso.'}</small>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+        <h3>Família e registro</h3>
         <Arvore ave={ave} estado={estado} />
         {macho && adulta && ave.especie === 'curio' && <p>Canto {DIALETOS[dialetoDe(ave)].nome}, pureza {pureza(ave)}. No clássico, divisão {DIVISOES[estado.classico[dialetoDe(ave)]].nome}.</p>}
         {macho && adulta && !ave.semRegistro && <p>Compete no {campeonato(ave.especie)}, divisão {DIVISOES[estado.divisao[ave.especie]].nome}.</p>}
@@ -278,45 +318,6 @@ export function Ficha({ ave, estado, acoes }: { ave: Ave; estado: Estado; acoes:
             {ave.semRegistro ? 'Entregar ao centro de triagem' : 'Doar para outro criador'}
           </button>
         )}
-      </div>
-      <div className="lado">
-        {adulta ? (
-          <div className="barras">
-            {macho && <Barra nome="Forma" valor={ave.estados.forma} cor="mata" />}
-            <Barra nome="Energia" valor={ave.estados.energia} cor="mata" />
-            {macho && <Barra nome="Fogo" valor={ave.estados.fogo} cor="telha" />}
-            {macho && <Barra nome="Canto" valor={ave.canto} cor="manga" />}
-          </div>
-        ) : (
-          <Escola ave={ave} estado={estado} acoes={acoes} />
-        )}
-        {macho && adulta && <Evoluiu ave={ave} />}
-        <div className="barras">
-          {CAMPOS.map((c) => (
-            <Barra key={c} nome={ATRIBUTOS[c]} valor={adulta && macho ? ave.atributos?.[c] : undefined} cor="azul" faixa={faixa(ave, c)}
-              {...(adulta && macho && { ganho: ave.evolucao?.ganho[c] ?? 0, inicio: ave.evolucao?.inicio[c] })} />
-          ))}
-          <small>A faixa listrada é o potencial estimado.{adulta && macho && ' O verde é o que ele já ganhou com você.'}{adulta && !macho && ' Cada filho adulto mostra melhor o valor da mãe.'}</small>
-        </div>
-        {adulta && parada && <p>{deMolho(ave, estado) ? `${situacao(ave, estado)}. Os cuidados ficam na enfermaria.` : emMuda(ave, estado) ? 'Na muda, só descansa.' : 'Está com filhotes e só descansa por enquanto.'}</p>}
-        {adulta && !macho && !parada && <p>Fêmea não treina para a roda. O lugar dela é no viveiro, a partir de setembro.</p>}
-        {macho && adulta && !parada && <Previsao ave={ave} estado={estado} />}
-        {macho && adulta && !parada && ([0, 1] as const).map((t) => (
-          <fieldset key={t}>
-            <legend>{t ? 'Tarde' : 'Manhã'}</legend>
-            <div className="fichas">
-              {(Object.keys(ATIVIDADES) as Atividade[])
-                .filter((a) => a !== 'professor' || pode(a))
-                .map((a) => (
-                  <button key={a} type="button" aria-pressed={ave.plano[t] === a} disabled={!pode(a) && ave.plano[t] !== a} onClick={() => acoes.aoPlanejar(t, a)}>
-                    {ATIVIDADES[a][0]}
-                  </button>
-                ))}
-            </div>
-            <small>{ATIVIDADES[ave.plano[t]][1]}</small>
-          </fieldset>
-        ))}
-        {adulta && !parada && macho && !pode('parelha') && <small>Parelha pede outro macho adulto da mesma espécie no quintal.</small>}
       </div>
     </div>
   )

@@ -31,8 +31,22 @@ def avo(f=0):
     forma(im,elip(im,23,8+y,14,2.7),'sol',2);forma(im,mask(im,spline([(15,8+y),(16,2+y),(23,2+y),(30,2+y),(31,8+y)])),'sol',5);linha(im,[(15,7+y),(30,7+y)],R['telha'][1])
     borda(im);return im
 def cachorro(f=0):
-    im=tela(36,20);forma(im,mask(im,spline([(5,17),(6,10-f),(15,7-f),(24,9),(28,17)])),'caramelo',6);forma(im,mask(im,spline([(22,12),(27,8),(32,10),(34,15),(30,17),(24,17)])),'caramelo',4)
-    pinta(im,mask(im,[(23,9),(26,8),(26,14),(23,14)]),R['caramelo'][0]);linha(im,[(29,12),(30,12)],INK);pt(im,INK,(34,14),(33,14));linha(im,spline([(5,16),(2,17),(3,18),(10,18)],False),R['caramelo'][2],2);pinta(im,ret(im,24,16,8,2),R['caramelo'][3]);borda(im);return im
+    """Orelha, cão comunitário da Praia Brava: pelo preto, castanho no pescoço, focinho grisalho. `f` balança o rabo."""
+    im=tela(50,34);P=H('100d16 1d1922 2e2831 48404a');K=H('1c1318 32211f 4d3029 6b4537');G=H('6f7080 9a9ba6 c4c4c8 e8e6e2')
+    linha(im,spline([(8,25),(4,24-f*3),(2,20-f*4)],False),P[1],3)
+    forma(im,mask(im,spline([(6,29),(6,22),(13,18),(24,18),(33,17),(37,24),(35,30),(20,31)])),P,6)
+    forma(im,mask(im,spline([(8,30),(8,23),(14,21),(18,26),(17,31)])),P,4,1)
+    forma(im,mask(im,spline([(26,27),(27,16),(32,10),(37,13),(38,21),(36,28),(30,30)])),K,6)
+    forma(im,mask(im,[(31,27),(37,26),(46,29),(46,32),(30,32)]),P,3,1);pinta(im,ret(im,44,29,3,3),G[2])
+    forma(im,mask(im,[(13,29),(22,29),(23,32),(12,32)]),P,3,1);pinta(im,ret(im,21,30,3,2),G[2])
+    forma(im,elip(im,34.5,10,7,6.5),P,6)
+    forma(im,mask(im,spline([(36,9),(43,10),(45,13),(42,16),(36,16)])),G,4)
+    linha(im,[(36,8),(41,9),(43,10)],P[2],2);pinta(im,ret(im,43,10,3,3),INK);linha(im,[(38,15),(42,15)],G[0])
+    forma(im,mask(im,[(27,5),(31,3),(33,6),(30,13),(27,14),(25,10)]),P,3);linha(im,[(28,5),(26,10),(28,13)],P[0])
+    forma(im,mask(im,[(36,4),(39,3),(41,6),(39,7)]),P,2)
+    pinta(im,ret(im,36,7,3,1),R['caramelo'][3]);pt(im,INK,(37,9),(38,9),(37,10),(38,10));pt(im,(255,255,255),(38,9))
+    if f:pinta(im,ret(im,37,9,2,1),P[2]);pinta(im,ret(im,36,10,3,1),INK)
+    borda(im);return im
 def galinha(f=0):
     p=dict(k=INK,w=R['branco'][2],s=R['branco'][1],r=R['telha'][2],o=R['sol'][2])
     a=["........rr...",".......kwwk..","k......kwkko.","wk....kwwwkr.","wwkkkkwwwk...","kwwwwwwwwk...",".kwwsswwwk...","..kssswwk....","...kkkkk.....","....o.o......","...oo.oo....."]

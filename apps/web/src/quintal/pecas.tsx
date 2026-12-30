@@ -44,8 +44,8 @@ export function Barra({ nome, valor, cor, faixa, semValor, inicio, ganho }: {
   )
 }
 
-export function Janela({ titulo, aoFechar, children, larga }: {
-  titulo: string; aoFechar?: () => void; children: ReactNode; larga?: boolean
+export function Janela({ titulo, aoFechar, children, larga, classe = '' }: {
+  titulo: string; aoFechar?: () => void; children: ReactNode; larga?: boolean; classe?: string
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
@@ -58,7 +58,7 @@ export function Janela({ titulo, aoFechar, children, larga }: {
     <dialog
       ref={ref}
       open={typeof HTMLDialogElement.prototype.showModal !== 'function' || undefined}
-      className={larga ? 'larga' : ''}
+      className={larga ? 'larga' : classe}
       aria-label={titulo}
       onCancel={(e) => {
         e.preventDefault()

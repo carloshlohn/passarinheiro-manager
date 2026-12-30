@@ -1,3 +1,4 @@
+import type { Atividade } from '@passarinheiro/motor'
 import { useEffect, useMemo, useState } from 'react'
 import { Cena, type Lugar } from './quintal/Cena.tsx'
 import { escolherMestre, juntarCasal, temCasal, type Evento } from './quintal/cruza.ts'
@@ -29,7 +30,8 @@ import { Papo } from './quintal/Papo.tsx'
 import { Icone, Janela } from './quintal/pecas.tsx'
 import { ABERTURA, CACHORRO, avo, cenaDaSemana, conselho, falaDoEvento, perguntaDaRenata, valdir, voltaDaAnilha, voltaDaRoda, voltaDoClassico, voltaDoSitio, voltaDosCampeoes, MUDANCA, type Destino, type Fala } from './quintal/roteiro.ts'
 import { marcos } from './quintal/evolucao.ts'
-import { ATRIBUTOS, Caderno, Contas, Ficha, Obra } from './quintal/Telas.tsx'
+import { Caderno, LugarDeTreino, Plantel, emOrdem } from './quintal/Plantel.tsx'
+import { ATRIBUTOS, Contas } from './quintal/Telas.tsx'
 import { Inscricao, Torneio } from './quintal/Torneio.tsx'
 import { Nascimento, Viveiro } from './quintal/Viveiro.tsx'
 
@@ -133,7 +135,10 @@ export function App() {
     const id = tela && typeof tela === 'object' && chave in tela ? (tela as Record<string, string>)[chave] : undefined
     return id ? estado.aves.find((a) => a.id === id) : undefined
   }
-  const ficha = achar('ficha')
+  const vendoAves = tela === 'aves' || (!!tela && typeof tela === 'object' && 'ficha' in tela)
+  const ficha = vendoAves ? achar('ficha') ?? emOrdem(estado)[0] : undefined
+  const planejar = (id: string, t: 0 | 1, a: Atividade) =>
+    setEstado(mudarAve(estado, id, (x) => ({ ...x, plano: t ? [x.plano[0], a] : [a, x.plano[1]] })))
   const naRoda = achar('roda')
   const noSitio = achar('sitio')
   const nosCampeoes = achar('campeoes')
@@ -188,7 +193,6 @@ export function App() {
         </button>
       </nav>
 
-      {tela === 'aves' && <Janela titulo="Suas aves" aoFechar={fechar}><Caderno estado={estado} aoAbrir={(id) => setTela({ ficha: id })} /></Janela>}
       {tela === 'casa' && <Janela titulo="Casa e contas" aoFechar={fechar}><Contas estado={estado} aoRecomecar={() => { setEstado(outra()); setTela(null); setFalas([ABERTURA]) }} aoReformar={reformar} aoVerSitio={() => setTela('sitio')} aoVerCopa={() => setTela('copa')} aoVerClube={() => setTela('clube')} aoVerAmigos={() => setTela('amigos')} aoLevar={() => setTela('bagagem')} /></Janela>}
       {tela === 'sitio' && <Janela titulo="Sítio do bisavô" aoFechar={fechar}><Sitio estado={estado} aoComprar={(r) => { if (tentar(r, 'O sítio é seu!')) { fechar(); setFalas([MUDANCA]) } }} /></Janela>}
       {tela === 'bagagem' && (
@@ -208,8 +212,7 @@ export function App() {
       {(tela === 'mercado' || tela === 'rolo' || tela === 'vender' || tela === 'leilao') && <Janela titulo="Mercado" aoFechar={fechar}><Negocio estado={estado} inicio={ABA_DE[tela]} aoMudar={tentar} aoComprar={(o) => tentar(comprar(estado, o), `${o.ave.nome} chegou ao quintal`)} /></Janela>}
       {(tela === 'voadeira' || tela === 'escuta') && (
         <Janela titulo={tela === 'voadeira' ? 'Voadeira' : 'Sala de escuta'} aoFechar={fechar}>
-          <Obra qual={tela} estado={estado} aoComecar={() => reformar(tela)} />
-          {tela === 'escuta' && <Obra qual="cabine" estado={estado} aoComecar={() => reformar('cabine')} />}
+          <LugarDeTreino qual={tela} estado={estado} aoPlanejar={planejar} aoReformar={reformar} />
         </Janela>
       )}
       {tela === 'inscricao' && <Janela titulo="Dia de torneio" aoFechar={fechar}><Inscricao estado={estado} aoLevar={(a) => setTela({ roda: a.id })} aoIrAosCampeoes={(a) => setTela({ campeoes: a.id })} aoIrAnilha={(a) => setTela({ anilha: a.id })} classico={ehClassico(estado.semana) && estado.sitio && <InscricaoClassica estado={estado} aoIr={(a) => setTela({ classico: a.id })} />} aoPular={() => { setTela(null); avancar() }} /></Janela>}
@@ -228,24 +231,20 @@ export function App() {
         </Janela>
       )}
       {tela === 'metas' && <Janela titulo="Metas" aoFechar={fechar}><Metas estado={estado} /></Janela>}
-      {ficha && (
-        <Janela key={ficha.id} titulo={ficha.nome} aoFechar={fechar}>
-          <Ficha
-            ave={ficha}
-            estado={estado}
-            acoes={{
-              aoPlanejar: (t, a) => setEstado(mudarAve(estado, ficha.id, (x) => ({ ...x, plano: t ? [x.plano[0], a] : [a, x.plano[1]] }))),
-              aoRenomear: (nome) => tentar(renomear(estado, ficha.id, nome), `Agora se chama ${nome}`),
-              aoDoar: () => tentar(doar(estado, ficha.id), `${ficha.nome} foi para um novo quintal`) && fechar(),
-              aoExaminar: () => tentar(pedirExame(estado, ficha.id), 'Exame enviado'),
-              aoEscolherCd: (cd) =>
-                cd === 'nenhum'
-                  ? setEstado(mudarAve(estado, ficha.id, (x) => ({ ...x, professor: cd })))
-                  : tentar(comprarCd(estado, ficha, cd), `${ficha.nome} vai ouvir o CD`),
-              aoEscolherDialeto: (d) => setEstado(mudarAve(estado, ficha.id, (x) => ({ ...x, escola: d }))),
-              aoEscolherMestre: (id) => tentar(escolherMestre(estado, ficha.id, id), `Aulas para ${ficha.nome} todas as tardes`),
-            }}
-          />
+      {vendoAves && (
+        <Janela titulo="Suas aves" classe="toda" aoFechar={fechar}>
+          <Plantel ave={ficha} estado={estado} aoAbrir={(id) => setTela({ ficha: id })} acoes={(ave) => ({
+            aoPlanejar: (t, a) => planejar(ave.id, t, a),
+            aoRenomear: (nome) => tentar(renomear(estado, ave.id, nome), `Agora se chama ${nome}`),
+            aoDoar: () => tentar(doar(estado, ave.id), `${ave.nome} foi para um novo quintal`) && setTela('aves'),
+            aoExaminar: () => tentar(pedirExame(estado, ave.id), 'Exame enviado'),
+            aoEscolherCd: (cd) =>
+              cd === 'nenhum'
+                ? setEstado(mudarAve(estado, ave.id, (x) => ({ ...x, professor: cd })))
+                : tentar(comprarCd(estado, ave, cd), `${ave.nome} vai ouvir o CD`),
+            aoEscolherDialeto: (d) => setEstado(mudarAve(estado, ave.id, (x) => ({ ...x, escola: d }))),
+            aoEscolherMestre: (id) => tentar(escolherMestre(estado, ave.id, id), `Aulas para ${ave.nome} todas as tardes`),
+          })} />
         </Janela>
       )}
       {tela === 'viveiro' && (

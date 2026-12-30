@@ -415,4 +415,6 @@ export function conselho(e: Estado): Fala {
   ]
   return avo(dicas[e.semana % dicas.length]!, 'Valeu, vô')
 }
-export const CACHORRO = avo('Esse é o Caramelo. Apareceu aqui em 2019 e nunca mais foi embora. Não encosta nos passarinhos, só dorme.', 'Bom menino')
+export const CACHORRO = avo('Esse é o Orelha. Veio da Praia Brava, em Florianópolis, onde era cão de todo mundo. Aqui ele tem sol, sombra e sossego, e nem olha para os passarinhos.', {
+  texto: 'Fazer carinho', vai: avo('Olha o rabo dele! Bicho sente quem é de bem. Cachorro ou passarinho, aqui ninguém maltrata.', 'Bom menino, Orelha'),
+}, 'Bom menino')
