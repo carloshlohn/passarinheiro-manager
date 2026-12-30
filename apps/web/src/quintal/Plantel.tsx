@@ -1,10 +1,10 @@
 import type { Atividade } from '@passarinheiro/motor'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ESPECIES, arteDe, deMolho, ehAdulta, emMuda, faixa, noNinho, noQuintal, type Ave } from './aves.ts'
 import { previsao, type Estado } from './estado.ts'
 import { comVirgula, ganhosDaSemana, geral } from './evolucao.ts'
-import { Sprite } from './pecas.tsx'
-import { ATIVIDADES, ATRIBUTOS, FOCO, Ficha, Obra, efeito, situacao, type AcoesDaFicha } from './Telas.tsx'
+import { Linguetas, Sprite } from './pecas.tsx'
+import { ATIVIDADES, ATRIBUTOS, FOCO, Ficha, Obra, efeito, situacao, type AbaDaFicha, type AcoesDaFicha } from './Telas.tsx'
 
 const grupo = (a: Ave, e: Estado) => (!ehAdulta(a, e) ? 1 : a.sexo === 'macho' ? 0 : 2)
 /** Quem treina vem primeiro, depois os filhotes e as fêmeas. */
@@ -64,6 +64,7 @@ export function Caderno({ estado, aoAbrir }: { estado: Estado; aoAbrir: (id: str
 export function Plantel({ ave, estado, acoes, aoAbrir }: {
   ave?: Ave | undefined; estado: Estado; acoes: (a: Ave) => AcoesDaFicha; aoAbrir: (id: string) => void
 }) {
+  const [aba, setAba] = useState<AbaDaFicha>('treino')
   if (!ave) return <p>Não há nenhuma ave no quintal. O mercado tem passarinho novo toda semana.</p>
   return (
     <div className="plantel">
@@ -72,7 +73,7 @@ export function Plantel({ ave, estado, acoes, aoAbrir }: {
           <Vaga key={a.id} ave={a} estado={estado} comPlano escolhida={a.id === ave.id} aoAbrir={() => aoAbrir(a.id)} />
         ))}
       </div>
-      <Ficha key={ave.id} ave={ave} estado={estado} acoes={acoes(ave)} />
+      <Ficha key={ave.id} ave={ave} estado={estado} acoes={acoes(ave)} aba={aba} aoMudarAba={setAba} />
     </div>
   )
 }
@@ -96,15 +97,28 @@ export function LugarDeTreino({ qual, estado, aoPlanejar, aoReformar }: {
 }) {
   const machos = noQuintal(estado).filter((a) => ehAdulta(a, estado) && a.sexo === 'macho' && a.sexoConhecido && a.atributos)
   const campo = FOCO[qual]!
+  const [aba, setAba] = useState<'treino' | 'obra'>('treino')
+  const abas = <Linguetas abas={[['treino', 'Quem treina'], ['obra', 'Reforma']]} atual={aba} aoMudar={setAba} />
+  if (aba === 'obra') {
+    return (
+      <>
+        {abas}
+        <Obra qual={qual} estado={estado} aoComecar={() => aoReformar(qual)} />
+        {qual === 'escuta' && <Obra qual="cabine" estado={estado} aoComecar={() => aoReformar('cabine')} />}
+      </>
+    )
+  }
   return (
     <>
-      <p>{LUGARES[qual].oque}</p>
+      {abas}
       <div className="quadro">
         <b>{ATIVIDADES[qual][1]}</b>
         <span>{efeito(qual)}</span>
-        <small>{LUGARES[qual].quando}</small>
+        <details>
+          <summary>Para que serve e quando usar</summary>
+          <small>{LUGARES[qual].oque} {LUGARES[qual].quando}</small>
+        </details>
       </div>
-      <h3>Quem treina aqui</h3>
       {machos.length ? (
         <ul className="treinam">
           {machos.map((a) => {
@@ -136,9 +150,6 @@ export function LugarDeTreino({ qual, estado, aoPlanejar, aoReformar }: {
         </ul>
       ) : <p>Nenhum macho adulto no quintal por enquanto.</p>}
       <small>Tirar um turno daqui coloca a ave em descanso. Os outros treinos ficam na tela das aves.</small>
-      <h3>Melhorar o lugar</h3>
-      <Obra qual={qual} estado={estado} aoComecar={() => aoReformar(qual)} />
-      {qual === 'escuta' && <Obra qual="cabine" estado={estado} aoComecar={() => aoReformar('cabine')} />}
     </>
   )
 }

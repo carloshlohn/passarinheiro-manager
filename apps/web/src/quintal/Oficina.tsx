@@ -1,14 +1,16 @@
+import { useState } from 'react'
 import { abs } from './aves.ts'
+import { falar } from './criador.ts'
 import { reais, type Estado } from './estado.ts'
 import { url } from './imagens.ts'
 import {
   MODELOS, QUALIDADES, aceitar, bicoDaSemana, candidatas, comecarGaiola, dispensar, entregar, faltaParaSubirAMao, mudarFolga, nivelDaMao, quemAtende,
   textoDoPedido, valorDaGaiola, venderGaiola, type Encomenda, type Folga, type Modelo,
 } from './oficina.ts'
-import { Barra } from './pecas.tsx'
+import { Barra, Linguetas } from './pecas.tsx'
 import { Obra } from './Telas.tsx'
 
-const FOLGAS: Record<Folga, string> = { aves: 'Cuidar das aves', bico: 'Fazer um bico', oficina: 'Trabalhar na oficina', familia: 'Ficar com a Renata' }
+const FOLGAS: Record<Folga, string> = { aves: 'Cuidar das aves', bico: 'Fazer um bico', oficina: 'Trabalhar na oficina', familia: 'Ficar com [a Renata/o Rafael]' }
 const MODELOS_EM_ORDEM = Object.keys(MODELOS) as Modelo[]
 
 function Cartao({ x, estado, aoMudar }: { x: Encomenda; estado: Estado; aoMudar: (r: Estado | string, ok: string) => void }) {
@@ -62,26 +64,47 @@ export function Oficina({ estado, aoMudar, aoReformar }: {
   const falta = faltaParaSubirAMao(bancada.feito)
   const bico = bicoDaSemana(estado)
   const obra = bancada.emObra && { ...MODELOS[bancada.emObra.modelo], ...bancada.emObra }
+  const [aba, setAba] = useState<'bancada' | 'pedidos' | 'obra'>(estado.encomendas.some((x) => !x.aceita) ? 'pedidos' : 'bancada')
   return (
-    <div className="ficha">
-      <div className="lado">
+    <>
+      <Linguetas abas={[['bancada', 'Bancada'], ['pedidos', `Encomendas (${estado.encomendas.length})`], ['obra', 'Reforma']]} atual={aba} aoMudar={setAba} />
+      {aba === 'bancada' && (
+        <div className="ficha">
+          <div className="lado">
         <fieldset>
           <legend>Seu fim de semana</legend>
           <div className="fichas">
             {(Object.keys(FOLGAS) as Folga[]).filter((f) => f !== 'familia' || !estado.casa.separado || estado.avisos.includes('renata-liga')).map((f) => (
-              <button key={f} type="button" aria-pressed={folga === f} onClick={() => aoMudar(mudarFolga(estado, f), `Fim de semana: ${FOLGAS[f].toLowerCase()}`)}>{FOLGAS[f]}</button>
+              <button key={f} type="button" aria-pressed={folga === f} onClick={() => aoMudar(mudarFolga(estado, f), `Fim de semana: ${FOLGAS[f][0]!.toLowerCase()}${FOLGAS[f].slice(1)}`)}>{falar(FOLGAS[f], estado.criador)}</button>
             ))}
           </div>
           <small>
             {folga === 'aves'
               ? 'Cada ave adulta recupera 4 de energia a mais.'
               : folga === 'familia'
-                ? estado.casa.separado ? 'Você procura a Renata para conversar.' : 'A confiança da Renata sobe 3 por semana.'
+                ? falar(estado.casa.separado ? 'Você procura [a Renata/o Rafael] para conversar.' : 'A confiança [da Renata/do Rafael] sobe 3 por semana.', estado.criador)
               : folga === 'bico'
                 ? `Nesta semana: ${bico.texto.toLowerCase()}, por ${reais(bico.paga)}. O bico muda toda semana.`
                 : obra ? 'A gaiola da bancada anda.' : 'A bancada está vazia. Escolha um modelo para começar.'}
           </small>
         </fieldset>
+        <h3>Gaiolas prontas</h3>
+        {bancada.prontas.length ? (
+          <table>
+            <tbody>
+              {bancada.prontas.map((g) => (
+                <tr key={g.id}>
+                  <td>{MODELOS[g.modelo].nome}<small>{QUALIDADES[g.qualidade]}</small></td>
+                  <td><button type="button" onClick={() => aoMudar(venderGaiola(estado, g.id), 'Gaiola vendida')}>Vender por {reais(valorDaGaiola(g))}</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p>As gaiolas terminadas ficam aqui até você vender ou entregar.</p>
+        )}
+          </div>
+          <div className="lado">
         <h3>Bancada</h3>
         {obra ? (
           <div className="obra">
@@ -113,31 +136,19 @@ export function Oficina({ estado, aoMudar, aoReformar }: {
         <small>
           Sua mão de marceneiro: nível {mao} de 5. {falta ? `Sobe com mais ${falta === 1 ? '1 fim de semana' : `${falta} fins de semana`} de oficina.` : 'Mestre!'} Mão boa faz mais obras-primas.
         </small>
-        <Obra qual="oficina" estado={estado} aoComecar={aoReformar} />
-      </div>
-      <div className="lado">
-        <h3>Encomendas</h3>
+          </div>
+        </div>
+      )}
+      {aba === 'pedidos' && (
+        <>
         {estado.encomendas.length ? (
           <ul className="encomendas">{estado.encomendas.map((x) => <Cartao key={x.id} x={x} estado={estado} aoMudar={aoMudar} />)}</ul>
         ) : (
           <p>Nenhum pedido agora. Quanto maior a sua reputação, mais gente aparece.</p>
         )}
-        <h3>Gaiolas prontas</h3>
-        {bancada.prontas.length ? (
-          <table>
-            <tbody>
-              {bancada.prontas.map((g) => (
-                <tr key={g.id}>
-                  <td>{MODELOS[g.modelo].nome}<small>{QUALIDADES[g.qualidade]}</small></td>
-                  <td><button type="button" onClick={() => aoMudar(venderGaiola(estado, g.id), 'Gaiola vendida')}>Vender por {reais(valorDaGaiola(g))}</button></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ) : (
-          <p>As gaiolas terminadas ficam aqui até você vender ou entregar.</p>
-        )}
-      </div>
-    </div>
+        </>
+      )}
+      {aba === 'obra' && <Obra qual="oficina" estado={estado} aoComecar={aoReformar} />}
+    </>
   )
 }

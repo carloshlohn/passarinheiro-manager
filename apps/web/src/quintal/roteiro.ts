@@ -21,14 +21,16 @@ export const NOMES: Record<Quem, string> = {
   valdir: 'Valdir, representante',
   fiscal: 'Fiscal Moreira',
   iara: 'Iara, bióloga',
-  renata: 'Renata, sua esposa',
+  renata: '[Renata, sua esposa/Rafael, seu marido]',
   geraldo: 'Geraldo, lenda do coleiro',
   sergio: 'Sérgio, rei do rolo',
   keko: 'Keko, alegria da roda',
   divila: 'Divila, lenda do bicudo',
   pescao: 'Pescão, lenda do curió',
+  carlos: 'Carlos Lohn, o melhor do coleiro',
+  murilo: 'Murilo Mattos, o melhor do trinca',
 }
-export type Destino = 'inscricao' | 'viveiro' | 'casa' | 'oficina' | 'mercado' | 'rolo' | 'renata' | 'vender' | 'leilao' | 'convite' | 'sitio' | 'copa' | 'bagagem' | 'saude' | 'clube' | 'jornal' | 'reserva' | 'amigos' | 'ranking' | 'metas' | { nascimento: string } | { ficha: string }
+export type Destino = 'inscricao' | 'viveiro' | 'casa' | 'oficina' | 'mercado' | 'rolo' | 'renata' | 'vender' | 'leilao' | 'convite' | 'sitio' | 'copa' | 'bagagem' | 'saude' | 'clube' | 'jornal' | 'reserva' | 'amigos' | 'ranking' | 'metas' | 'criador' | { nascimento: string } | { ficha: string }
 export interface Opcao {
   texto: string
   vai?: Fala
@@ -63,6 +65,8 @@ const APRESENTA: Record<Lenda, string> = {
   sergio: 'Esse é o Sérgio. Já trocou uma bicicleta por um trinca e o trinca por um carro. Conta o dinheiro duas vezes e fica de olho.',
   divila: 'O Divila veio. Ele não fala, então presta atenção. Se ele disser não duas vezes, acabou a conversa.',
   pescao: 'Ihh, é o Pescão. O homem entende de curió como ninguém. Só não acredita em número nenhum que sair daquela boca.',
+  carlos: 'Ajeita a camisa, que esse é o Carlos Lohn. O melhor de coleiro que eu já vi, e olha que eu já vi muita coisa. Quem ganha dele uma vez conta para os bisnetos.',
+  murilo: 'Não acredito. Murilo Mattos, no nosso quintal! No trinca, ninguém chega perto. Presta atenção em como ele olha para a ave antes de falar qualquer coisa.',
 }
 /** A pergunta que a Renata faz a cada ave comprada. */
 export function perguntaDaRenata(e: Estado): Fala | null {
@@ -74,11 +78,11 @@ export function perguntaDaRenata(e: Estado): Fala | null {
     const dito = ditoEm(p, r)
     const pesou = caiu >= 9
     return {
-      texto, efeito: { aviso: caiu ? `Confiança caiu ${caiu}` : 'Ela acreditou', aplicar: (x) => responder(x, r) },
+      texto, efeito: { aviso: caiu ? `Confiança caiu ${caiu}` : '[Ela/Ele] acreditou', aplicar: (x) => responder(x, r) },
       vai: renata(
         r === 'presente' ? (p.rolo ? 'Elas por elas? Olha só, que beleza. Assim eu gosto.' : 'Presente? De quem? Ah, deixa. Que gente boa.')
           : r === 'metade' ? `${reais(dito)}... Hum. ${pesou ? 'Ainda acho muito.' : 'Está bom.'} Você está suando.`
-            : pesou ? `${reais(p.preco)}?! Num passarinho?! Obrigada por falar a verdade. Mas vamos com calma, por favor.` : `${reais(p.preco)}. Tá. Obrigada por me contar.`,
+            : pesou ? `${reais(p.preco)}?! Num passarinho?! [Obrigada/Obrigado] por falar a verdade. Mas vamos com calma, por favor.` : `${reais(p.preco)}. Tá. [Obrigada/Obrigado] por me contar.`,
         r === 'verdade' ? 'Prometo ir com calma' : 'Pois é...',
       ),
     }
@@ -89,8 +93,11 @@ export function perguntaDaRenata(e: Estado): Fala | null {
   )
 }
 
+/** Para quem já jogava antes de existir o personagem. */
+export const SE_APRESENTA = avo('Engraçado: eu falo de você para todo mundo, e nunca tirei um retrato seu. Vem cá, deixa eu te ver direito.', { texto: 'Montar meu personagem', abre: 'criador' }, 'Depois, vô')
+
 const JA_TENHO: Opcao = { texto: 'Já tenho uma carreira', abre: 'bagagem' }
-export const ABERTURA = avo('Chegou, hein? Senta aí. Minhas pernas não aguentam mais madrugada de torneio, então o quintal agora é seu.', {
+export const ABERTURA = avo('Chegou, @nome? Senta aí. Minhas pernas não aguentam mais madrugada de torneio, então o quintal agora é seu.', {
   texto: 'E os passarinhos, vô?',
   vai: avo('O Faísca é cria minha, neto de campeão. A Estrela é a mãe que o bairro inteiro queria ter. E tem o Trovão, um trinca novinho.', {
     texto: 'Quando é o torneio?',
@@ -142,7 +149,7 @@ const PRIMEIRO_ANO: Record<number, Fala> = {
   29: avo('Setembro! Agora o viveiro abre. Junta um macho com uma fêmea e, com sorte, em três semanas tem filhote. Mas quem namora perde fogo e não compete na semana.', {
     texto: 'Ver os casais', abre: 'viveiro',
   }, 'Vou pensar no par'),
-  31: lucia('Montei um cantinho de saúde ali perto da mangueira. Ave cansada, apertada ou mal alimentada adoece. Dá uma passada lá de vez em quando.', { texto: 'Ver a enfermaria', abre: 'saude' }, 'Obrigado, doutora'),
+  31: lucia('Montei um cantinho de saúde ali perto da mangueira. Ave cansada, apertada ou mal alimentada adoece. Dá uma passada lá de vez em quando.', { texto: 'Ver a enfermaria', abre: 'saude' }, '{Obrigado/Obrigada}, doutora'),
 }
 const OUTROS_ANOS: Record<number, Fala> = {
   22: fala('nestor', 'Ouvi dizer que agora você cria em casa. Quero ver esses filhotes na estaca, longe da saia da mãe.', 'Vai ver em agosto'),
@@ -211,27 +218,27 @@ export function falaDoEvento(ev: Evento, e: Estado): Fala {
       return renata(`Hoje eu ${emPrimeira(como)}. ${s.ave}. ${era} Não é o dinheiro. É você olhar na minha cara e mentir.`, `Desculpa (perdeu ${perda} de confiança)`)
     }
     case 'calou':
-      return renata(`Você nem me contou do ${ev.ave}. Fui olhar o extrato sozinha. Custava falar?`, 'Eu ia te contar')
+      return renata(`Você nem me contou do ${ev.ave}. Fui olhar o extrato [sozinha/sozinho]. Custava falar?`, 'Eu ia te contar')
     case 'desconfiada':
-      return renata('Todo mês é um passarinho novo e uma conta atrasada. Eu gosto de te ver feliz, mas estou começando a me sentir a última a saber das coisas.', { texto: 'Vou cuidar mais da gente', abre: 'renata' }, 'Vou me controlar')
+      return renata('Todo mês é um passarinho novo e uma conta atrasada. Eu gosto de te ver feliz, mas estou começando a me sentir [a última/o último] a saber das coisas.', { texto: 'Vou cuidar mais da gente', abre: 'renata' }, 'Vou me controlar')
     case 'ultimato':
-      return renata('Senta aqui, que agora é sério. Ou você muda, ou eu vou para a casa da minha irmã. E a gente divide o que tem no banco. Não quero isso. Mas não vou ficar sendo enganada.', { texto: 'Me diz o que eu faço', abre: 'renata' }, 'Me dá uma chance')
+      return renata('Senta aqui, que agora é sério. Ou você muda, ou eu vou para a casa da minha irmã. E a gente divide o que tem no banco. Não quero isso. Mas não vou ficar sendo [enganada/enganado].', { texto: 'Me diz o que eu faço', abre: 'renata' }, 'Me dá uma chance')
     case 'separou':
       return renata(
         `Fiz a minha mala. ${ev.partilha ? `Levei a minha metade: ${reais(ev.partilha)}. ` : ''}Cuida bem dos passarinhos. Espero que valham o que custaram.`,
-        { texto: 'Renata...', vai: avo(ev.definitivo ? 'Duas vezes, meu neto. Duas. Dessa vez ela não volta, e ela está certa.' : 'Deixa ela respirar. Quem a gente ama não se segura na porta: se merece de volta. Dá um tempo e aprende com isso.', 'Eu sei, vô') },
+        { texto: '[Renata/Rafael]...', vai: avo(ev.definitivo ? 'Duas vezes, {meu neto/minha neta}. Duas. Dessa vez [ela/ele] não volta, e [ela está certa/ele está certo].' : 'Deixa [ela/ele] respirar. Quem a gente ama não se segura na porta: se merece de volta. Dá um tempo e aprende com isso.', 'Eu sei, vô') },
       )
     case 'renataLiga':
       return renata('Oi. Sou eu. Fiquei sabendo de você pelo seu avô. Não estou prometendo nada. Mas se quiser conversar, com a verdade na mesa, eu escuto.', { texto: 'Quero muito', abre: 'renata' }, 'Agora não consigo')
     case 'renataVoltou':
-      return renata('Trouxe a mala de volta. E um caderno novo: agora as contas do passarinho ficam aqui, na nossa letra. Sem conversinha.', 'Sem conversinha. Bem-vinda de volta')
+      return renata('Trouxe a mala de volta. E um caderno novo: agora as contas do passarinho ficam aqui, na nossa letra. Sem conversinha.', 'Sem conversinha. [Bem-vinda/Bem-vindo] de volta')
     case 'rolo': {
       const { quem, primeira } = ev
       const chega = fala(quem, LENDAS[quem].falas.chega, { texto: 'Bora fazer um rolo', abre: 'rolo' }, 'Já te atendo')
       return primeira ? avo(APRESENTA[quem], { texto: 'Pode entrar!', vai: chega }) : chega
     }
     case 'adeusKeko':
-      return avo('Senta, meu neto. O Keko foi embora ontem. Estava na roda, rindo, contando piada, e o coração parou. Foi infarto. Não deu tempo de nada.', {
+      return avo('Senta, {meu neto/minha neta}. O Keko foi embora ontem. Estava na roda, rindo, contando piada, e o coração parou. Foi infarto. Não deu tempo de nada.', {
         texto: 'O Keko? Não pode ser...',
         vai: fala('geraldo', 'Quarenta anos de amizade. Hoje nenhuma gaiola saiu de casa. Fizemos um minuto de silêncio, e os passarinhos cantaram por cima. Ele ia gostar.', {
           texto: 'Ia mesmo',
@@ -250,13 +257,13 @@ export function falaDoEvento(ev: Evento, e: Estado): Fala {
         ? fala('iara', 'Senta que é notícia boa. Achei um ninho no buriti. Tem bicudo que nasceu LIVRE na vereda, filho dos que você soltou!', { texto: 'Conta tudo!', vai: avo('Passei a vida ouvindo que passarinheiro só tira da mata. Hoje a gente devolveu. Vou mostrar para todo mundo na praça.', { texto: 'Ver a vereda', abre: 'reserva' }, 'Mostra, vô') })
         : fala('iara', `Terminou a ronda dos ninhos: ${ev.filhotes === 1 ? '1 filhote voou' : `${ev.filhotes} filhotes voaram`} este ano na vereda.`, 'Que notícia boa')
     case 'censo':
-      return fala('iara', `Fechei a contagem do ano: ${ev.povo === 1 ? '1 bicudo livre' : `${ev.povo} bicudos livres`}. ${ev.capturados ? `Perdemos ${ev.capturados} para gente que captura, e isso me tira o sono.` : 'E ninguém foi capturado!'} ${ev.perdas ? `Outros ${ev.perdas} a natureza levou, faz parte.` : ''}`.trim(), { texto: 'Ver a reserva', abre: 'reserva' }, 'Obrigado, Iara')
+      return fala('iara', `Fechei a contagem do ano: ${ev.povo === 1 ? '1 bicudo livre' : `${ev.povo} bicudos livres`}. ${ev.capturados ? `Perdemos ${ev.capturados} para gente que captura, e isso me tira o sono.` : 'E ninguém foi capturado!'} ${ev.perdas ? `Outros ${ev.perdas} a natureza levou, faz parte.` : ''}`.trim(), { texto: 'Ver a reserva', abre: 'reserva' }, '{Obrigado/Obrigada}, Iara')
     case 'legado':
       return fala('iara', 'Contei três vezes para ter certeza. Mais de 60 bicudos livres, de famílias diferentes, fazendo ninho sem precisar da gente. Acabou o trabalho de salvar. Agora é só cuidar.', {
         texto: 'A gente conseguiu?',
-        vai: avo('Conseguimos, meu neto. Taça enferruja, dinheiro acaba. Mas todo ano, em setembro, vai ter bicudo cantando naquela vereda, e nenhum deles vai saber o nosso nome. É assim que tem que ser.', {
+        vai: avo('Conseguimos, {meu neto/minha neta}. Taça enferruja, dinheiro acaba. Mas todo ano, em setembro, vai ter bicudo cantando naquela vereda, e nenhum deles vai saber o nosso nome. É assim que tem que ser.', {
           texto: 'Escutar o canto', abre: 'reserva',
-        }, 'Obrigado por tudo, vô'),
+        }, '{Obrigado/Obrigada} por tudo, vô'),
       })
     case 'podeSitio':
       return avo('Lembra do sítio do seu bisavô, depois da ponte? Está à venda. Lá tem açude, ipê e espaço de verdade. E dá para criar curió e bicudo, que era o sonho dele.', { texto: 'Ver o sítio', abre: 'sitio' }, 'Um dia, vô')
@@ -269,7 +276,7 @@ export function falaDoEvento(ev: Evento, e: Estado): Fala {
           ? `Psiu. Sábado tem outra. ${e.suspeita >= 35 ? 'Mas anda esperto, que teu nome está rodando por aí.' : 'O pessoal perguntou por você.'}`
           : `Psiu. Voltei. Sábado tem roda de ${nomeDaEspecie(e.convite?.especie ?? 'coleiro')} no sítio, e o primeiro leva R$ 2.500. Ninguém pede papel.`,
         { texto: 'Ouvir a proposta', abre: 'convite' },
-        { texto: 'Não, obrigado', efeito: { aviso: 'Convite recusado', aplicar: recusarConvite } },
+        { texto: 'Não, {obrigado/obrigada}', efeito: { aviso: 'Convite recusado', aplicar: recusarConvite } },
       )
     case 'batidaEmCasa':
       return fala('fiscal', `Recebemos denúncia de ave sem registro neste endereço. ${textoDoBalanco(ev.balanco)}`, { texto: 'Eu entendo', vai: avo('Eu podia dizer que avisei. Mas não vou. Vamos cuidar de quem ficou.', 'Vamos, vô') })
@@ -284,11 +291,11 @@ export function falaDoEvento(ev: Evento, e: Estado): Fala {
     case 'equipeSaiu':
       return avo('Sem dinheiro para o salário, o pessoal teve que procurar outro serviço. Ninguém saiu de mal com a gente.', 'Eu chamo de volta quando der')
     case 'familiaAjudou':
-      return avo('Um mês no vermelho não dá, filho. A família se juntou e cobriu a dívida. Mas a rua inteira ficou sabendo: perdemos 5 de reputação.', 'Vou pôr a casa em ordem')
+      return avo('Um mês no vermelho não dá, {filho/filha}. A família se juntou e cobriu a dívida. Mas a rua inteira ficou sabendo: perdemos 5 de reputação.', 'Vou pôr a casa em ordem')
     case 'gaiolaPronta': {
       const { modelo, qualidade } = ev.gaiola
       return avo(
-        `${MODELOS[modelo].nome} pronta! ${['Está honesta, sem defeito.', 'Ficou caprichada, dá gosto de ver.', 'Rapaz, isso é uma obra-prima. Nem eu fazia assim.'][qualidade]} Qualidade: ${QUALIDADES[qualidade].toLowerCase()}.`,
+        `${MODELOS[modelo].nome} pronta! ${['Está honesta, sem defeito.', 'Ficou caprichada, dá gosto de ver.', 'Olha, isso é uma obra-prima. Nem eu fazia assim.'][qualidade]} Qualidade: ${QUALIDADES[qualidade].toLowerCase()}.`,
         { texto: 'Ir para a oficina', abre: 'oficina' }, 'Depois eu vejo',
       )
     }
@@ -332,7 +339,7 @@ export function falaDoEvento(ev: Evento, e: Estado): Fala {
     case 'ano':
       return avo('Fevereiro: começou a muda. Eles trocam pena, ficam quietos e a forma cai. Não adianta forçar. Em maio a gente volta a treinar.', 'Paciência, então')
     case 'aposentou':
-      return avo(`${ev.nome} já cantou tudo que tinha para cantar. Vai descansar comigo na varanda. O nome fica na árvore da família.`, 'Obrigado por tudo')
+      return avo(`${ev.nome} já cantou tudo que tinha para cantar. Vai descansar comigo na varanda. O nome fica na árvore da família.`, '{Obrigado/Obrigada} por tudo')
     case 'ovos':
       return avo(`${nome(ev.ninhada.maeId)} botou ${NUMERO[ev.ninhada.ovos]} ovos! Agora ninguém mexe no viveiro. Daqui a duas semanas a gente sabe.`, 'Vou deixar quieto')
     case 'nasceram': {
@@ -375,7 +382,7 @@ export const MUDANCA = avo('Olha isso... O açude, o ipê florido. Trouxemos tud
   vai: avo('Ia chorar, isso sim. Agora cabem mais 12 aves, e o mercado já tem curió e bicudo. Na roda deles, o cronômetro só corre enquanto a ave canta. Ganha quem canta mais tempo.', { texto: 'Ver o mercado', abre: 'mercado' }, 'Vamos começar'),
 })
 export function voltaDosCampeoes(nome: string, posicao: number | null): Fala {
-  if (posicao === 1) return avo(`Eu... eu vi. ${nome}, campeão dos campeões. Setenta anos criando passarinho, e eu vi isso acontecer na nossa casa. Obrigado, meu neto.`, { texto: 'É nosso, vô', vai: fala('nestor', 'Vim apertar sua mão. Do meu Faraó eu não abro mão, mas hoje o bairro inteiro é ' + nome + '.', 'Valeu, Nestor') })
+  if (posicao === 1) return avo(`Eu... eu vi. ${nome}, campeão dos campeões. Setenta anos criando passarinho, e eu vi isso acontecer na nossa casa. {Obrigado/Obrigada}, {meu neto/minha neta}.`, { texto: 'É nosso, vô', vai: fala('nestor', 'Vim apertar sua mão. Do meu Faraó eu não abro mão, mas hoje o bairro inteiro é ' + nome + '.', 'Valeu, Nestor') })
   return avo(posicao && posicao <= 3 ? `Pódio entre os melhores do Brasil! ${nome} fez a assistência ficar de pé.` : `Só de estar entre os 30 melhores, ${nome} já fez história. Ano que vem a gente volta.`, 'Que dia, vô')
 }
 
@@ -393,7 +400,7 @@ export function voltaDaAnilha(nome: string, posicao: number | null): Fala {
 /** O que se ouve na volta do sítio. */
 export function voltaDoSitio(e: Estado, batida: boolean, posicao: number | null): Fala {
   if (batida) return avo('Senta aqui. Dinheiro a gente faz outra gaiola e ganha de novo. O que eles levam é que não tem preço. Chega disso, tá?', 'Tá bom, vô')
-  if (posicao && posicao <= 3) return avo('Chegou tarde ontem. E com dinheiro que não veio do ginásio. Não vou perguntar, mas passarinho apreendido não volta, filho.', 'Eu sei, vô')
+  if (posicao && posicao <= 3) return avo('Chegou tarde ontem. E com dinheiro que não veio do ginásio. Não vou perguntar, mas passarinho apreendido não volta, {filho/filha}.', 'Eu sei, vô')
   return avo(e.clandestinas === 1 ? 'Eu vi a lama no pneu da Kombi. Seu bisavô perdeu a melhor fêmea dele numa dessas.' : 'De novo com lama no pneu. Uma hora a sorte acaba.', 'Vou pensar nisso')
 }
 
@@ -409,7 +416,7 @@ export function conselho(e: Estado): Fala {
   if (quente) return avo(`${quente.nome} está quente demais. Ave assim quer brigar, não quer cantar. Passeio resolve.`)
   const dicas = [
     'Quando a vizinha esfria, a sua sente. Por isso eu sempre treinei a fibra primeiro.',
-    'Os últimos cinco minutos da final são de quem tem fôlego. Voadeira, meu filho.',
+    'Os últimos cinco minutos da final são de quem tem fôlego. Voadeira, {meu filho/minha filha}.',
     'Fêmea boa vale mais que macho campeão. O campeão canta uma temporada, ela dá linhagem.',
     'Passeio acalma. Ave mansa não se assusta com torcida.',
   ]

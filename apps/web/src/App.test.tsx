@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { App } from './App.tsx'
 import { cartaoDe, codigoDoCartao } from './quintal/amigos.ts'
 import { juntarCasal } from './quintal/cruza.ts'
-import { avancarSemana, carregar, gravar, novaCarreira, type Estado } from './quintal/estado.ts'
+import { avancarSemana, carregar, gravar as gravarDeVerdade, novaCarreira, type Estado } from './quintal/estado.ts'
 
 vi.mock('./quintal/imagens.ts', () => ({ url: () => '', carregarImagens: async () => new Map() }))
 beforeEach(() => {
@@ -14,6 +14,8 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 const clicar = (nome: string | RegExp) => fireEvent.click(screen.getAllByRole('button', { name: nome })[0]!)
+/** Quase todo teste começa com o personagem já criado. */
+const gravar = (e: Estado) => gravarDeVerdade({ ...e, avisos: [...e.avisos, 'criador'] })
 /** Responde às falas da frente até chegar a vez de quem interessa. */
 const ate = (nome: RegExp) => {
   for (let i = 0; i < 12 && !screen.queryByRole('dialog', { name: nome }); i++) fireEvent.click(document.querySelector('.opcoes button:last-child')!)
@@ -27,6 +29,11 @@ const naSemana = (n: number) => {
 
 test('carreira nova começa com o avô, e o diálogo termina no quintal', async () => {
   render(<App />)
+  fireEvent.change(screen.getByLabelText('Seu nome'), { target: { value: 'Ana' } })
+  clicar('Mulher')
+  clicar('Cabelo: próximo')
+  clicar('Começar no quintal do vô')
+  expect(carregar()!.criador).toMatchObject({ nome: 'Ana', genero: 'mulher', cabelo: 4 })
   expect(screen.getByRole('dialog', { name: 'Vô Tonico' })).toBeTruthy()
   for (const o of ['E os passarinhos, vô?', 'Quando é o torneio?', 'E se eu puxar demais?', 'Deixa comigo']) clicar(o)
   expect(screen.queryByRole('dialog')).toBeNull()
@@ -84,6 +91,7 @@ test('doar uma ave mantém a tela das aves aberta, com outra ave', () => {
   vi.stubGlobal('confirm', () => true)
   render(<App />)
   clicar(/^Trovão/)
+  clicar('Família')
   clicar('Doar para outro criador')
   expect(within(screen.getByRole('dialog', { name: 'Suas aves' })).getByRole('heading', { name: 'Faísca' })).toBeTruthy()
 })
@@ -92,7 +100,12 @@ test('cada atributo e cada estado diz o que faz', () => {
   naSemana(21)
   render(<App />)
   clicar(/^Faísca/)
-  for (const t of [/Coragem na roda/, /canta por minuto/, /até o fim da prova/, /minuto muito fraco/, /pia menos/, /entre 50 e 85/]) expect(screen.getByText(t)).toBeTruthy()
+  // o status fica no alto em qualquer aba, sem rolar
+  for (const x of ['Forma', 'Energia', 'Fogo']) expect(document.querySelector('.cabecalho')!.textContent).toContain(x)
+  clicar('Atributos')
+  for (const t of [/Coragem na roda/, /canta por minuto/, /até o fim da prova/, /minuto muito fraco/, /pia menos/]) expect(screen.getByText(t)).toBeTruthy()
+  clicar('Estado')
+  expect(screen.getByText(/entre 50 e 85/)).toBeTruthy()
 })
 
 test('a voadeira explica o treino e muda o turno de cada macho', async () => {
@@ -194,6 +207,7 @@ test('ranking e metas abrem pelo caderno', () => {
   clicar(/^Campeonatos/)
   expect(screen.getAllByText(/Campeonato de Coleiro, divisão Bairro/).length).toBeGreaterThan(0)
   expect(screen.getByText(/° Criadouro do Avô/, { selector: 'td' })).toBeTruthy()
+  clicar(/^Ver os/)
   expect(screen.getByText(/° Nestor Bico de Ouro/, { selector: 'td' })).toBeTruthy()
   clicar('Voltar')
   clicar(/^Meta do avô/)
@@ -289,6 +303,7 @@ test('cada espécie tem o seu campeonato na inscrição', () => {
   const secao = (nome: string) => screen.getByRole('heading', { name: nome }).closest('section')!
   expect(secao('Campeonato de Coleiro').textContent).toContain('Levar Faísca')
   expect(secao('Campeonato de Coleiro').textContent).not.toContain('Trovão')
+  clicar(/^Trinca-ferro/)
   expect(secao('Campeonato de Trinca-ferro').textContent).toContain('Levar Trovão')
   expect(screen.queryByText('Campeonato de Curió')).toBeNull()
 })
@@ -310,6 +325,7 @@ test('ave antiga também troca de nome na ficha', () => {
   naSemana(21)
   render(<App />)
   clicar(/^Faísca/)
+  clicar('Família')
   fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Raio' } })
   clicar('Trocar')
   expect(carregar()!.aves[0]!.nome).toBe('Raio')
@@ -401,4 +417,26 @@ test('rolo com o Keko: escolhe a ave, ajusta a volta e fecha', async () => {
   expect(e.aves.map((a) => a.id)).not.toContain('trovao')
   expect(e.dinheiro).toBe(90000 - 6000 + 200) // a primeira meta do rolo paga 200
   expect(screen.getByRole('dialog', { name: 'Ave nova no quintal' })).toBeTruthy()
+})
+
+test('jogando de mulher, o marido é o Rafael, na conversa e na tela', async () => {
+  const n = novaCarreira('mul')
+  gravar({ ...n, criador: { ...n.criador, nome: 'Ana', genero: 'mulher' }, avisos: ['renata'], casa: { ...n.casa, perguntas: [{ ave: 'Pingo', preco: 900, tinha: 2500 }] } })
+  render(<App />)
+  expect(screen.getByRole('dialog', { name: 'Rafael, seu marido' })).toBeTruthy()
+  clicar(/^A verdade/)
+  expect(document.querySelector('.papo')!.textContent).toContain('Obrigado por')
+  clicar(/ir com calma/)
+  fireEvent.click(await screen.findByRole('button', { name: 'Rafael' }))
+  expect(screen.getByRole('dialog', { name: 'Você e o Rafael' }).textContent).toContain('O que ele não sabe')
+  expect(document.body.textContent).not.toMatch(/Renata|\[|\{/)
+})
+
+test('quem já jogava é convidado a montar o personagem, sem perder nada', async () => {
+  gravarDeVerdade({ ...novaCarreira('velha'), semana: 30, dinheiro: 4321 })
+  render(<App />)
+  clicar('Montar meu personagem')
+  fireEvent.change(screen.getByLabelText('Seu nome'), { target: { value: 'Beto' } })
+  clicar('Salvar')
+  expect(carregar()).toMatchObject({ dinheiro: 4321, semana: 30, criador: { nome: 'Beto' } })
 })

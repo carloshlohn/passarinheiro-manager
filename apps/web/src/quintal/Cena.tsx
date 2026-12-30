@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { abs, arteDe, noQuintal } from './aves.ts'
+import { falar } from './criador.ts'
 import { NASCE, ninhadasAtivas } from './cruza.ts'
 import type { Estado, Reforma } from './estado.ts'
 import lugares from './arte/lugares.json'
 import { pontosDoEscudo } from './clube.ts'
 import type { Papel } from './negocio.ts'
 import type { Imagens } from './imagens.ts'
+import { figura } from './Pessoa.tsx'
 
 const L = 480
 const A = 270
-export type Lugar = 'casa' | 'aves' | 'avo' | 'viveiro' | 'voadeira' | 'escuta' | 'mercado' | 'torneio' | 'cachorro' | 'ranking' | 'oficina' | 'portao' | 'saude' | 'jornal' | 'reserva' | 'renata' | 'rolo'
+export type Lugar = 'casa' | 'aves' | 'avo' | 'viveiro' | 'voadeira' | 'escuta' | 'mercado' | 'torneio' | 'cachorro' | 'ranking' | 'oficina' | 'portao' | 'saude' | 'jornal' | 'reserva' | 'renata' | 'rolo' | 'criador'
 
 /** Áreas de toque, em pixels da arte. `placa` é a altura do letreiro. */
 const LUGARES: { id: Lugar; nome: string; x: number; y: number; l: number; a: number; placa?: number }[] = [
@@ -25,8 +27,9 @@ const LUGARES: { id: Lugar; nome: string; x: number; y: number; l: number; a: nu
   { id: 'portao', nome: 'Portão', x: 436, y: 212, l: 40, a: 44, placa: 206 },
   { id: 'jornal', nome: 'Jornal', x: 142, y: 236, l: 42, a: 26, placa: 233 },
   { id: 'reserva', nome: 'Reserva', x: 294, y: 240, l: 40, a: 29, placa: 256 },
-  { id: 'renata', nome: 'Renata', x: 70, y: 184, l: 26, a: 40, placa: 173 },
+  { id: 'renata', nome: '[Renata/Rafael]', x: 70, y: 184, l: 26, a: 40, placa: 173 },
   { id: 'rolo', nome: 'Rolo', x: 366, y: 222, l: 30, a: 40, placa: 256 },
+  { id: 'criador', nome: 'Você', x: 189, y: 232, l: 24, a: 36, placa: 224 },
   { id: 'cachorro', nome: 'Orelha', x: 161, y: 198, l: 52, a: 34 },
   { id: 'mercado', nome: 'Mercado', x: 218, y: 186, l: 64, a: 54, placa: 224 },
   { id: 'torneio', nome: 'Torneio', x: 352, y: 164, l: 102, a: 56, placa: 152 },
@@ -100,13 +103,15 @@ function pintar(g: CanvasRenderingContext2D, img: Imagens, e: Estado, t: number)
   s('lousa', 20, 190)
   // cada título ganha uma taça ao pé da lousa
   e.titulos.slice(-6).forEach((_, i) => s('icone-trofeu', 10 + i * 13, 240))
-  if (!e.casa.separado) s('gente-renata', 73, 186, t % 18 < 9 ? 0 : 1, 2)
+  if (!e.casa.separado) s(e.criador.genero === 'mulher' ? 'gente-rafael' : 'gente-renata', 73, 186, t % 18 < 9 ? 0 : 1, 2)
   s('avo-quintal', 98, 182, t % 14 < 7 ? 0 : 1, 2)
   s('cachorro', 162, 198, t % 4 < 2 ? 0 : 1, 2)
   s('galinha', 402 + (Math.floor(t / 9) % 4) * 3, 226, t % 9 < 4 ? 1 : 0, 2)
   s('galinha', 236, 248, t % 7 < 3 ? 1 : 0, 2)
   s('jornal-no-chao', 152, 246)
   if (temReserva(e)) s('placa-reserva', 297, 238)
+  const eu = figura(img, e.criador, t % 16 < 8 ? 0 : 1)
+  if (eu) g.drawImage(eu, 191, 232)
   s('kombi', 364, 162)
   pontosDoEscudo(e.clube.escudo).forEach((linha, y) => linha.forEach((cor, x) => {
     if (!cor) return
@@ -165,13 +170,13 @@ export function Cena({ img, estado, aoIr, alertas }: {
             key={l.id}
             type="button"
             className="lugar"
-            aria-label={l.nome}
+            aria-label={falar(l.nome, estado.criador)}
             style={{ left: l.x * escala, top: l.y * escala, width: l.l * escala, height: l.a * escala }}
             onClick={() => aoIr(l.id)}
           >
             {l.placa !== undefined && (
               <span className={alertas.includes(l.id) ? 'placa alerta' : 'placa'} style={{ top: (alturaDaPlaca(l, estado) - l.y) * escala }}>
-                {l.nome}
+                {l.id === 'criador' && estado.avisos.includes('criador') ? estado.criador.nome : falar(l.nome, estado.criador)}
               </span>
             )}
           </button>

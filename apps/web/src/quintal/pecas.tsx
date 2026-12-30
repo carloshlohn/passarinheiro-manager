@@ -25,6 +25,25 @@ export function Sprite({ nome, largura, altura, quadro = 0, escala, unico, anima
   )
 }
 
+/** Abas de uma janela: cada assunto cabe na tela, sem rolar. */
+export function Linguetas<T extends string>({ abas, atual, aoMudar }: { abas: readonly (readonly [T, string, string?])[]; atual: T; aoMudar: (t: T) => void }) {
+  return (
+    <div className="linguetas">
+      {abas.map(([id, nome, nota]) => (
+        <button key={id} type="button" aria-pressed={id === atual} onClick={() => aoMudar(id)}>{nome}{nota && <small>{nota}</small>}</button>
+      ))}
+    </div>
+  )
+}
+
+/** Barra curta com o nome em cima do valor, para o status que fica sempre à vista. */
+export const Medidor = ({ nome, valor, cor, faixa }: { nome: string; valor: number; cor: string; faixa?: [number, number] }) => (
+  <span className="medidor">
+    <span>{nome}<b>{Math.round(valor)}</b></span>
+    <i>{faixa && <s style={{ left: `${faixa[0]}%`, width: `${faixa[1] - faixa[0]}%` }} />}<u className={cor} style={{ width: `${valor}%` }} /></i>
+  </span>
+)
+
 /** `inicio` e `ganho` só entram no treino: mostram quanto a barra já andou. */
 export function Barra({ nome, valor, cor, faixa, semValor, inicio, ganho }: {
   nome: string; valor?: number; cor: string; faixa?: [number, number]; semValor?: boolean; inicio?: number; ganho?: number

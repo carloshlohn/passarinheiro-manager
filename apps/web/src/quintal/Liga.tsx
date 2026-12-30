@@ -6,6 +6,7 @@ import { DIVISOES, EU, ORDEM, TROCAM, campeonato, especiesAbertas, minhaPosicao,
 import { METAS, proximasMetas } from './metas.ts'
 import { textoDaMeta } from './patrocinio.ts'
 import { Desafio, Escudo } from './Clube.tsx'
+import { falar } from './criador.ts'
 import { desafioDaSemana } from './clube.ts'
 import { jornal } from './jornal.ts'
 import { RankingClassico } from './Classico.tsx'
@@ -37,7 +38,7 @@ export function Resumo({ estado, aoVerRanking, aoVerMetas, aoVerJornal }: { esta
       {meta && (
         <button type="button" onClick={aoVerMetas}>
           <Icone nome="chapeu" />
-          <span>Meta do avô<small>{meta.texto}</small><small>Desafio{desafioDaSemana(estado).feito(estado) ? ' cumprido' : `: ${desafioDaSemana(estado).texto.toLowerCase()}`}</small></span>
+          <span>Meta do avô<small>{falar(meta.texto, estado.criador)}</small><small>Desafio{desafioDaSemana(estado).feito(estado) ? ' cumprido' : `: ${desafioDaSemana(estado).texto.toLowerCase()}`}</small></span>
         </button>
       )}
     </div>
@@ -49,15 +50,19 @@ export function Ranking({ estado }: { estado: Estado }) {
   const [aba, setAba] = useState<'fibra' | 'classico' | 'mural'>('fibra')
   const divisao = estado.divisao[especie]
   const linhas = ranking(estado, especie)
-  const aves = rankingDasAves(estado, especie).slice(0, 10)
+  const aves = rankingDasAves(estado, especie).slice(0, 6)
   const donos = new Map(linhas.map((l) => [l.id, l.nome]))
   const acima = ORDEM[ORDEM.indexOf(divisao) + 1]
   const abaixo = ORDEM[ORDEM.indexOf(divisao) - 1]
   const comecou = temPontos(estado, especie)
+  const [inteira, setInteira] = useState(false)
+  const meu = linhas.find((l) => l.id === EU)?.posicao ?? 1
+  /** O começo da tabela e a vizinhança do jogador: o resto só quando pedir. */
+  const perto = linhas.filter((l) => inteira || l.posicao <= 5 || Math.abs(l.posicao - meu) <= 2)
   const zona = (p: number) => (!comecou ? '' : acima && p <= TROCAM ? 'sobe' : abaixo && p > linhas.length - TROCAM ? 'desce' : '')
   return (
     <>
-      <div className="fichas abas">
+      <div className="tira abas">
         {especiesAbertas(estado).map((s) => (
           <button key={s} type="button" aria-pressed={aba === 'fibra' && s === especie} onClick={() => { setEspecie(s); setAba('fibra') }}>{ESPECIES[s]}<small>{NOME[estado.divisao[s]]}</small></button>
         ))}
@@ -71,11 +76,11 @@ export function Ranking({ estado }: { estado: Estado }) {
       </p>
       <div className="ficha">
         <div className="lado">
-          <h3>Criadouros</h3>
+          <h3 className="com-acao">Criadouros <button type="button" onClick={() => setInteira(!inteira)}>{inteira ? 'Resumir' : `Ver os ${linhas.length}`}</button></h3>
           <table className="tabela">
             <tbody>
-              {linhas.map((l) => (
-                <tr key={l.id} className={`${zona(l.posicao)} ${l.id === EU ? 'minha' : ''}`}>
+              {perto.map((l, i) => (
+                <tr key={l.id} className={`${zona(l.posicao)} ${l.id === EU ? 'minha' : ''} ${i && l.posicao - perto[i - 1]!.posicao > 1 ? 'salto' : ''}`}>
                   <td>{comecou && `${l.posicao}° `}{l.nome}<small>{l.cidade}</small></td>
                   <td>{l.pontos}</td>
                 </tr>
@@ -192,8 +197,8 @@ export function Metas({ estado }: { estado: Estado }) {
       <p>O avô guardou um dinheirinho para cada passo seu. Cumpridas: {estado.metas.length} de {METAS.length}.</p>
       <table>
         <tbody>
-          {abertas.map((m) => <tr key={m.id}><td>{m.texto}</td><td>{m.premio ? reais(m.premio) : 'O maior de todos'}</td></tr>)}
-          {METAS.filter((m) => estado.metas.includes(m.id)).map((m) => <tr key={m.id} className="feita"><td>{m.texto}</td><td>Feita</td></tr>)}
+          {abertas.map((m) => <tr key={m.id}><td>{falar(m.texto, estado.criador)}</td><td>{m.premio ? reais(m.premio) : 'O maior de todos'}</td></tr>)}
+          {METAS.filter((m) => estado.metas.includes(m.id)).map((m) => <tr key={m.id} className="feita"><td>{falar(m.texto, estado.criador)}</td><td>Feita</td></tr>)}
         </tbody>
       </table>
     </>

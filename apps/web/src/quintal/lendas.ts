@@ -8,7 +8,7 @@ import { FIM_DA_MUDA, reais, tirarDoQuintal, vagas, type Estado } from './estado
 import type { Rival } from './liga.ts'
 import { referencia } from './negocio.ts'
 
-export type Lenda = 'geraldo' | 'sergio' | 'keko' | 'divila' | 'pescao'
+export type Lenda = 'geraldo' | 'sergio' | 'keko' | 'divila' | 'pescao' | 'carlos' | 'murilo'
 interface Perfil {
   nome: string
   jeito: string
@@ -17,6 +17,8 @@ interface Perfil {
   rival: string
   cidade: string
   estrela: string
+  /** Força na liga. Sem ele, vale o nível comum das lendas. */
+  nivel?: number
   /** Quanto ela pede além do valor justo. */
   margem: number
   /** Ofertas ruins que aguenta antes de ir embora. */
@@ -29,7 +31,7 @@ export const LENDAS: Record<Lenda, Perfil> = {
     cidade: 'Serrinha', estrela: 'Patriarca', margem: 1, paciencia: 3,
     falas: {
       chega: 'Boa tarde. Trouxe duas aves boas. Se o rolo for bom para os dois, a gente fecha. Se não for, fica o café.',
-      quase: 'Está perto. Rolo bom é aquele em que ninguém volta para casa arrependido.', ofende: 'Meu filho, eu crio passarinho desde antes de você nascer. Faz de novo essa conta.',
+      quase: 'Está perto. Rolo bom é aquele em que ninguém volta para casa arrependido.', ofende: '{Meu filho/Minha filha}, eu crio passarinho desde antes de você nascer. Faz de novo essa conta.',
       cansa: 'Hoje não deu. Sem mágoa. Guarda o café para a próxima.', fecha: 'Negócio de palavra. Cuida bem dele, que eu cuido bem do seu.', naoTem: 'Dessa ave eu não preciso.',
     },
   },
@@ -38,7 +40,7 @@ export const LENDAS: Record<Lenda, Perfil> = {
     cidade: 'Campo Belo do Sul', estrela: 'Cinco Estrelas', margem: 1.15, paciencia: 4,
     falas: {
       chega: 'Olha quem apareceu! Tenho dois fenômenos aqui na Kombi. Só estou mostrando porque é você, hein?',
-      quase: 'Rapaz, falta pouquinho. Ajuda aí que eu também tenho boleto.', ofende: 'Tá me tirando? Isso aí não paga nem a gaiola!',
+      quase: '{Rapaz/Moça}, falta pouquinho. Ajuda aí que eu também tenho boleto.', ofende: 'Tá me tirando? Isso aí não paga nem a gaiola!',
       cansa: 'Tenho três ligações perdidas aqui. Outro dia a gente conversa.', fecha: 'Fechou! Você me quebra, viu? Mas fechou.', naoTem: 'Essa aí eu já tenho de sobra.',
     },
   },
@@ -48,7 +50,7 @@ export const LENDAS: Record<Lenda, Perfil> = {
     falas: {
       chega: 'Ô de casa! Trouxe pastel, guaraná e dois passarinhos. Bora fazer um rolo só pela farra?',
       quase: 'Põe mais um tiquinho aí, só para eu não apanhar em casa!', ofende: 'Hahaha! Essa foi boa. Agora fala sério.',
-      cansa: 'Vou indo que o pastel esfria. Semana que vem a gente se vê na roda!', fecha: 'Fechado, meu parceiro! Dá cá um abraço!', naoTem: 'Esse não, rapaz, esse é da sua família!',
+      cansa: 'Vou indo que o pastel esfria. Semana que vem a gente se vê na roda!', fecha: '{Fechado, meu parceiro/Fechado, minha parceira}! Dá cá um abraço!', naoTem: 'Esse não, {rapaz/moça}, esse é da sua família!',
     },
   },
   divila: {
@@ -63,6 +65,24 @@ export const LENDAS: Record<Lenda, Perfil> = {
       chega: 'Esse aqui cantou duas horas sem respirar! O outro uma vez calou uma banda inteira. Juro pela minha vara de pescar!',
       quase: 'Quase, quase! É que nem peixe na beirada do barco: só falta puxar.', ofende: 'Que isso! Peixe desse tamanho eu devolvo para o rio!',
       cansa: 'A maré virou. Vou pescar, que lá pelo menos o peixe morde.', fecha: 'Fisgou! Vou contar esse rolo até no outro mundo!', naoTem: 'Esse é miúdo, solta que cresce.',
+    },
+  },
+  carlos: {
+    nome: 'Carlos Lohn', jeito: 'O nome a ser batido no coleiro. Prepara em silêncio e ganha no último minuto.', especie: 'coleiro', rival: 'coleiro-nacional-2',
+    cidade: 'Alto da Serra', estrela: 'Imbatível', nivel: 78, margem: 1.1, paciencia: 3,
+    falas: {
+      chega: 'Vi você na roda e gostei do que ouvi. Trouxe duas aves do meu plantel. Se a sua for boa mesmo, a gente conversa.',
+      quase: 'Falta pouco. Ave que canta no último minuto custa um pouco mais.', ofende: 'Você sabe quanto tempo leva para fazer uma ave dessas? Pensa de novo.',
+      cansa: 'Hoje não casou. Continua treinando, que a gente se cruza no Nacional.', fecha: 'Fechado. Mas aviso: na roda, eu não alivio para ninguém.', naoTem: 'Essa não entra no meu plantel.',
+    },
+  },
+  murilo: {
+    nome: 'Murilo Mattos', jeito: 'Conhece trinca pelo estalo. Quando ele encosta a estaca, a roda inteira olha.', especie: 'trinca', rival: 'trinca-nacional-1',
+    cidade: 'Vale do Sol', estrela: 'Estalo', nivel: 78, margem: 1.1, paciencia: 3,
+    falas: {
+      chega: 'E aí! Estava de passagem e trouxe dois trunfos na gaiola. Bora ver se o seu passarinho aguenta a conversa?',
+      quase: 'Quase! Capricha mais um pouquinho, que eu já estou com a mão na gaiola.', ofende: 'Essa foi de brincadeira, né? Manda uma de verdade.',
+      cansa: 'Vou nessa, que amanhã tem treino cedo. Fica para a próxima!', fecha: 'Negócio fechado! Agora cuida bem, que filho de campeão não se cria de qualquer jeito.', naoTem: 'Dessa linha eu já tenho.',
     },
   },
 }
@@ -95,14 +115,14 @@ const NIVEL = 68
 const donoDe = (id: string) => TODAS_AS_LENDAS.find((k) => LENDAS[k].rival === id)
 export const ehLenda = (r: Pick<Rival, 'id'>) => !!donoDe(r.id)
 /** As lendas ocupam vagas que já existem no Nacional: a liga não muda de tamanho nem de ids. */
-export const porLendas = (rivais: Rival[]): Rival[] =>
+export const porLendas = (rivais: Rival[], quais: readonly Lenda[] = TODAS_AS_LENDAS): Rival[] =>
   rivais.map((r) => {
     const k = donoDe(r.id)
-    if (!k) return r
-    const { nome, cidade, estrela } = LENDAS[k]
+    if (!k || !quais.includes(k)) return r
+    const { nome, cidade, estrela, nivel = NIVEL } = LENDAS[k]
     return {
-      ...r, nome, cidade, nivel: NIVEL,
-      aves: r.aves.map((a, i) => (i ? a : { ...a, nome: estrela, valores: a.valores.map((v) => Math.min(95, Math.max(v, NIVEL + 6))) })),
+      ...r, nome, cidade, nivel,
+      aves: r.aves.map((a, i) => (i ? a : { ...a, nome: estrela, valores: a.valores.map((v) => Math.min(95, Math.max(v, nivel + 6))) })),
     }
   })
 

@@ -31,7 +31,7 @@ test('o Keko é o primeiro a aparecer, e depois todos vêm', () => {
     for (const ev of r.eventos) if (ev.tipo === 'rolo') vieram.push(ev.quem)
   }
   expect(vieram[0]).toBe('keko')
-  expect(new Set(vieram).size).toBe(5)
+  expect(new Set(vieram).size).toBe(7)
 })
 
 test('a volta em dinheiro fecha o rolo, e a troca muda aves, dinheiro e árvore', () => {
@@ -116,5 +116,13 @@ test('save da versão 12 ganha a Renata e as lendas sem perder nada', () => {
   delete velho.casa
   delete velho.lendas
   const e = lerCarreira(JSON.stringify({ ...velho, versao: 12 }))!
-  expect(e).toMatchObject({ versao: 13, dinheiro: 777, casa: { confianca: 70 }, lendas: { visita: null } })
+  expect(e).toMatchObject({ versao: 14, dinheiro: 777, casa: { confianca: 70 }, lendas: { visita: null } })
+})
+
+test('Carlos Lohn e Murilo Mattos são os mais fortes do Nacional nas suas espécies', () => {
+  for (const k of ['carlos', 'murilo'] as const) {
+    const liga = novaCarreira('topo').rivais.filter((r) => r.especie === LENDAS[k].especie)
+    expect(Math.max(...liga.map((r) => r.nivel))).toBe(LENDAS[k].nivel)
+    expect(liga.find((r) => r.nivel === LENDAS[k].nivel)!.nome).toBe(LENDAS[k].nome)
+  }
 })

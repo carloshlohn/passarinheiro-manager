@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { CAMPOS, ESPECIES, faixa, noQuintal, type Ave } from './aves.ts'
+import { falar } from './criador.ts'
 import { reais, vagas, type Estado } from './estado.ts'
 import {
   ESPERA_PARA_CHAMAR, LENDAS, avesDoRolo, buscarHeranca, chamar, naoTroca, podeChamar, proporRolo, vivas, voltaMinima, type Lenda, type Visita,
 } from './lendas.ts'
 import { referencia } from './negocio.ts'
-import { Barra, Sprite } from './pecas.tsx'
+import { Barra, Linguetas, Sprite } from './pecas.tsx'
 import { ATRIBUTOS, Retrato, descreve } from './Telas.tsx'
 
 type Mudar = (r: Estado | string, ok: string) => void
@@ -16,8 +17,11 @@ export function Rolo({ estado, aoMudar }: { estado: Estado; aoMudar: Mudar }) {
   /** Despedida depois de um não: a visita já acabou, mas a última fala fica na tela. */
   const [tchau, setTchau] = useState<Lenda | null>(null)
   const conhecidas = vivas(estado).filter((k) => conheceu[k])
+  const [vista, setVista] = useState<'mesa' | 'lendas'>('mesa')
+  const f = (t: string) => falar(t, estado.criador)
   return (
     <>
+      {visita && <Linguetas abas={[['mesa', `Rolo com ${LENDAS[visita.quem].nome}`], ['lendas', 'As lendas']]} atual={vista} aoMudar={setVista} />}
       {heranca && (
         <div className="contrato campeoes">
           <h3>{heranca.nome}, a ave do Keko</h3>
@@ -25,15 +29,14 @@ export function Rolo({ estado, aoMudar }: { estado: Estado; aoMudar: Mudar }) {
           <button type="button" className="principal" onClick={() => aoMudar(buscarHeranca(estado), `${heranca.nome} veio para casa`)}>Buscar {heranca.nome}</button>
         </div>
       )}
-      {visita ? <Mesa key={`${visita.quem}${visita.desde}`} estado={estado} visita={visita} aoMudar={aoMudar} aoIrEmbora={setTchau} /> : (
+      {visita ? vista === 'mesa' && <Mesa key={`${visita.quem}${visita.desde}`} estado={estado} visita={visita} aoMudar={aoMudar} aoIrEmbora={setTchau} /> : (
         <>
-          {tchau && <Dizer quem={tchau} texto={LENDAS[tchau].falas.cansa} />}
+          {tchau && <Dizer quem={tchau} texto={f(LENDAS[tchau].falas.cansa)} />}
           <p>Fazer rolo é trocar passarinho por passarinho, com ou sem volta em dinheiro. As lendas aparecem de vez em quando, e você também pode ligar para quem já conhece.</p>
           {!podeChamar(estado) && <small>Depois de uma ligação, espere {ESPERA_PARA_CHAMAR} semanas para fazer outra.</small>}
         </>
       )}
-      <h3>As lendas</h3>
-      <ul className="lista-de-venda">
+      {(!visita || vista === 'lendas') && <ul className="lendas">
         {(Object.keys(LENDAS) as Lenda[]).map((k) => {
           const l = LENDAS[k]
           const foi = k === 'keko' && estado.lendas.adeusKeko > 0
@@ -52,7 +55,7 @@ export function Rolo({ estado, aoMudar }: { estado: Estado; aoMudar: Mudar }) {
             </li>
           )
         })}
-      </ul>
+      </ul>}
       {!conhecidas.length && <small>A primeira visita costuma vir em julho.</small>}
     </>
   )
@@ -60,7 +63,7 @@ export function Rolo({ estado, aoMudar }: { estado: Estado; aoMudar: Mudar }) {
 
 const Dizer = ({ quem, texto }: { quem: Lenda; texto: string }) => (
   <div className="obra">
-    <Sprite nome={`rosto-${quem}`} largura={72} altura={72} escala={2} />
+    <Sprite nome={`rosto-${quem}`} largura={72} altura={72} escala={1} />
     <div><h3>{LENDAS[quem].nome}</h3><p aria-live="polite">{texto}</p></div>
   </div>
 )
@@ -68,12 +71,13 @@ const Dizer = ({ quem, texto }: { quem: Lenda; texto: string }) => (
 function Mesa({ estado, visita, aoMudar, aoIrEmbora }: { estado: Estado; visita: Visita; aoMudar: Mudar; aoIrEmbora: (k: Lenda) => void }) {
   const { quem } = visita
   const { falas, nome } = LENDAS[quem]
+  const f = (t: string) => falar(t, estado.criador)
   const delas = avesDoRolo(estado, visita)
   const minhas = noQuintal(estado)
   const [delaId, setDela] = useState(delas[0]!.id)
   const [minhaId, setMinha] = useState<string>()
   const [volta, setVolta] = useState(0)
-  const [fala, setFala] = useState(falas.chega)
+  const [fala, setFala] = useState(f(falas.chega))
   const dela = delas.find((a) => a.id === delaId)!
   const minha = minhas.find((a) => a.id === minhaId)
   const minimo = minha ? voltaMinima(minha, estado) : 0
@@ -82,8 +86,8 @@ function Mesa({ estado, visita, aoMudar, aoIrEmbora }: { estado: Estado; visita:
     if (!minha) return
     const r = proporRolo(estado, minha.id, delaId, volta)
     if (typeof r === 'string') return setFala(r)
-    if (r.reacao.tipo === 'fecha') return aoMudar(r.estado, falas.fecha)
-    setFala(r.reacao.tipo === 'quase' ? `${falas.quase} Com mais ${reais(r.reacao.falta)}, eu fecho.` : falas.ofende)
+    if (r.reacao.tipo === 'fecha') return aoMudar(r.estado, f(falas.fecha))
+    setFala(r.reacao.tipo === 'quase' ? `${f(falas.quase)} Com mais ${reais(r.reacao.falta)}, eu fecho.` : f(falas.ofende))
     if (r.foiEmbora) aoIrEmbora(quem)
     aoMudar(r.estado, r.foiEmbora ? `${nome} foi embora` : 'Oferta recusada')
   }
@@ -93,14 +97,14 @@ function Mesa({ estado, visita, aoMudar, aoIrEmbora }: { estado: Estado; visita:
       <div className="ficha">
         <div className="lado">
           <h3>O que {nome} trouxe</h3>
-          <div className="fichas abas">
+          <div className="tira abas">
             {delas.map((a) => <button key={a.id} type="button" aria-pressed={a.id === delaId} onClick={() => setDela(a.id)}>{a.nome}<small>{ESPECIES[a.especie]}</small></button>)}
           </div>
           <Detalhe ave={dela} estado={estado} />
         </div>
         <div className="lado">
           <h3>O que você põe no rolo</h3>
-          <div className="fichas abas">
+          <div className="tira abas">
             {minhas.map((a) => {
               const motivo = naoTroca(a, estado)
               return (
@@ -135,8 +139,10 @@ function Mesa({ estado, visita, aoMudar, aoIrEmbora }: { estado: Estado; visita:
 
 const Detalhe = ({ ave, estado }: { ave: Ave; estado: Estado }) => (
   <>
-    <Retrato ave={ave} estado={estado} escala={2} />
-    <p>{descreve(ave, estado)}. Vale cerca de {reais(referencia(ave, estado))}.</p>
+    <div className="cartao">
+      <Retrato ave={ave} estado={estado} escala={1} />
+      <div><span>{descreve(ave, estado)}</span><span>Vale cerca de {reais(referencia(ave, estado))}.</span></div>
+    </div>
     <div className="barras">
       {CAMPOS.map((c) => <Barra key={c} nome={ATRIBUTOS[c]} valor={ave.sexo === 'macho' && ave.sexoConhecido ? ave.atributos?.[c] : undefined} cor="azul" faixa={faixa(ave, c)} semValor={!ave.atributos || !ave.sexoConhecido} />)}
     </div>

@@ -23,8 +23,8 @@ export const METAS: readonly Meta[] = [
   { id: 'gaiola', texto: 'Venda a primeira gaiola feita por você', premio: 150, feita: (e) => e.bancada.vendidas > 0 },
   { id: 'encomenda', texto: 'Entregue 3 encomendas', premio: 300, feita: (e) => e.encomendasEntregues >= 3 },
   { id: 'rolo', texto: 'Feche o primeiro rolo', premio: 200, feita: (e) => Object.keys(e.lendas.rolos).length > 0 },
-  { id: 'lendas', texto: 'Conheça as cinco lendas', premio: 600, feita: (e) => Object.keys(e.lendas.conheceu).length === 5 },
-  { id: 'casa', texto: 'Tenha 90 de confiança da Renata', premio: 500, feita: (e) => !e.casa.separado && e.casa.confianca >= 90 },
+  { id: 'lendas', texto: 'Conheça as sete lendas', premio: 600, feita: (e) => Object.keys(e.lendas.conheceu).length === 7 },
+  { id: 'casa', texto: 'Tenha 90 de confiança [da Renata/do Rafael]', premio: 500, feita: (e) => !e.casa.separado && e.casa.confianca >= 90 },
   { id: 'podio', texto: 'Suba ao pódio', premio: 400, feita: (e) => algum(e, ate(3)) },
   { id: 'patrocinio', texto: 'Cumpra a meta de um patrocinador', premio: 400, feita: (e) => e.patrociniosCumpridos > 0 },
   {

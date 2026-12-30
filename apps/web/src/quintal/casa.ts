@@ -84,13 +84,13 @@ export function confessar(e: Estado, i: number): Estado | string {
 }
 export function jantar(e: Estado): Estado | string {
   const falta = e.casa.jantouEm + JANTAR.espera - abs(e)
-  if (e.casa.separado) return 'A Renata não está atendendo.'
+  if (e.casa.separado) return '[A Renata/O Rafael] não está atendendo.'
   if (e.casa.jantouEm && falta > 0) return `Vocês saíram há pouco. Espere mais ${falta === 1 ? '1 semana' : `${falta} semanas`}.`
   if (e.dinheiro < JANTAR.preco) return `Faltam ${reais(JANTAR.preco - e.dinheiro)}.`
   return { ...comCasa(somar(e, JANTAR.ganho), () => ({ jantouEm: abs(e) })), dinheiro: e.dinheiro - JANTAR.preco }
 }
 export const humor = (n: number) =>
-  n >= CONFIANCA_ALTA ? 'Confia em você de olhos fechados' : n >= 60 ? 'Está tranquila' : n >= 40 ? 'Anda desconfiada' : n >= 20 ? 'Está magoada' : 'Está de malas prontas'
+  n >= CONFIANCA_ALTA ? 'Confia em você de olhos fechados' : n >= 60 ? 'Está [tranquila/tranquilo]' : n >= 40 ? 'Anda [desconfiada/desconfiado]' : n >= 20 ? 'Está [magoada/magoado]' : 'Está de malas prontas'
 
 const COMO = [
   'achou o recibo no bolso da sua calça', 'encontrou a esposa do vendedor na feira', 'viu o extrato do banco', 'ouviu você contando vantagem no telefone',

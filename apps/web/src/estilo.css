@@ -190,16 +190,45 @@ input { font: inherit; color: inherit; min-height: 2.75rem; padding: 0 0.7rem; b
 dialog.toda { width: min(84rem, calc(100vw - 1.5rem)); height: calc(100dvh - 1.5rem); } .toda .miolo { padding: 0; }
 .plantel { display: grid; grid-template-columns: 16rem minmax(0, 1fr); align-items: start; }
 .plantel .lista { position: sticky; top: 3.6rem; height: calc(100dvh - 5.4rem); overflow-y: auto; display: grid; gap: 10px; align-content: start; grid-auto-rows: max-content; padding: 0.9rem 0.8rem; background: var(--sombra); border-right: 4px solid var(--tinta); }
-.plantel .ficha { padding: 1.1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.cartao { display: flex; gap: 0.9rem; align-items: center; } .cartao .retrato-ave { flex: none; padding: 0.3rem; } .cartao > div:last-child { display: grid; gap: 0.25rem; } .cartao b { font-weight: 400; }
 .explicadas { gap: 0.6rem; } .explicadas small { display: block; line-height: 1; margin-top: 0.1rem; }
 .quadro { display: grid; gap: 0.3rem; padding: 0.6rem 0.8rem; background: #e3f2dd; border: 2px solid var(--mata2); } .quadro b { font-weight: 400; font-size: 1.5rem; }
 .treinam { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.7rem; } .treinam li { display: flex; align-items: center; gap: 0.8rem; padding-bottom: 0.6rem; border-bottom: 3px dotted #b4b8d0; } .treinam li > span:nth-child(2) { flex: 1; } .treinam b { font-weight: 400; font-size: 1.5rem; } .treinam small { display: block; } .treinam .fichas { flex: none; }
+
+/* Janela de tela cheia: o conteúdo cabe nela, e quem rola, se precisar, é só a lista. */
+.toda .miolo { min-height: calc(100% - 3.6rem); align-content: start; padding: 1rem 1.1rem; gap: 0.9rem; } .toda .miolo:has(> .plantel) { padding: 0; }
+.linguetas { display: flex; gap: 0; overflow-x: auto; border-bottom: 4px solid var(--tinta); padding: 4px 4px 0; }
+.linguetas button { flex: none; min-height: 2.6rem; margin-right: 9px; padding: 0 0.8rem; white-space: nowrap; line-height: 1; box-shadow: 0 -3px var(--tinta), -3px 0 var(--tinta), 3px 0 var(--tinta); background: var(--sombra); } .linguetas button[aria-pressed='true'] { background: var(--manga); color: var(--tinta); box-shadow: 0 -3px var(--tinta), -3px 0 var(--tinta), 3px 0 var(--tinta); }
+.linguetas small { display: block; font-size: 1.0625rem; } .linguetas [aria-pressed='true'] small { color: var(--tinta); }
+.tira { display: flex; gap: 11px; overflow-x: auto; padding: 4px 4px 8px; } .tira > * { flex: none; } .tira .vaga { width: 9.5rem; }
+.medidores { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.4rem, 1fr)); gap: 0.3rem 0.8rem; }
+.medidor { display: grid; gap: 2px; font-size: 1.1875rem; line-height: 1; } .medidor > span { display: flex; justify-content: space-between; } .medidor b { font-weight: 400; }
+.medidor i { position: relative; height: 12px; background: var(--sombra); border: 2px solid var(--tinta); } .medidor u { position: absolute; inset: 0 auto 0 0; } .medidor s { position: absolute; inset-block: 0; background: #ffe39a; } .medidor u { opacity: 0.92; height: 100%; }
+.da-ave { display: grid; gap: 0.8rem; padding: 0.9rem 1.1rem; align-content: start; }
+.cabecalho { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.4fr); gap: 1rem; align-items: center; } .cabecalho .retrato-ave { padding: 0.2rem; } .cabecalho small { display: block; }
+.plantel fieldset { gap: 0.4rem; } .plantel legend { padding-bottom: 0.25rem; font-size: 1.5rem; } .plantel .ficha { gap: 1.2rem; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); } .plantel .lado { gap: 0.8rem; }
+.cartao { display: flex; gap: 0.9rem; align-items: center; } .cartao .retrato-ave { flex: none; padding: 0.3rem; } .cartao > div:last-child { display: grid; gap: 0.25rem; }
+.candidatas, .lendas, .tracos { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.7rem; }
+.candidatas { grid-template-columns: repeat(auto-fill, minmax(min(100%, 27rem), 1fr)); gap: 0.7rem 1.4rem; } .candidatas li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.8rem; align-items: center; padding: 0.5rem 0.6rem; background: #e6eefb; border: 3px solid var(--tinta); } .candidatas li > div { display: grid; gap: 0.3rem; } .candidatas h3 { font-size: 1.5rem; }
+.lendas { grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); gap: 0.8rem 1.4rem; } .lendas li { display: flex; gap: 0.8rem; align-items: center; } .lendas li > div:last-child { flex: 1; display: grid; gap: 0.3rem; justify-items: start; } .lendas p { font-size: 1.1875rem; color: var(--suave); }
+.salto td { border-top: 6px double var(--tinta); } .com-acao { display: flex; align-items: center; justify-content: space-between; gap: 1rem; } .com-acao button { min-height: 2.2rem; }
+.pessoa { position: relative; display: block; flex: none; } .pessoa > span { position: absolute; inset: 0; background-repeat: no-repeat; }
+.espelho { display: flex; align-items: flex-end; justify-content: center; gap: 1.4rem; padding: 1rem 1rem 0; background: linear-gradient(#84c6e8 0 86%, #3a8a3e 86%); border: 3px solid var(--tinta); }
+.tracos { gap: 0.55rem; } .tracos li { display: grid; grid-template-columns: 7em 2.75rem minmax(0, 1fr) 2.75rem; gap: 0.6rem; align-items: center; } .tracos b { font-weight: 400; text-align: center; } .tracos button { min-height: 2.4rem; padding: 0; }
 @media (max-width: 62rem) {
-  .plantel { grid-template-columns: minmax(0, 1fr); } .plantel .lista { z-index: 1; height: auto; display: flex; overflow: auto hidden; gap: 10px; padding: 0.6rem; border-right: 0; border-bottom: 4px solid var(--tinta); }
+  .plantel { grid-template-columns: minmax(0, 1fr); } .plantel .lista { z-index: 1; height: auto; display: flex; overflow: auto hidden; gap: 10px; padding: 0.5rem; border-right: 0; border-bottom: 4px solid var(--tinta); }
   .plantel .vaga { flex: none; width: 9.5rem; } .plantel .plano { display: none; }
 }
+summary { cursor: pointer; } .treinam { grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr)); gap: 0.5rem 1.6rem; } .treinam li > span:nth-child(2) small { line-height: 1; }
+.abas .fichas, .tira.abas button { line-height: 1; } .candidatas .medidores { grid-template-columns: repeat(3, 1fr); }
 @media (max-width: 44rem) {
-  .plantel .ficha { grid-template-columns: minmax(0, 1fr); padding: 0.9rem; } .barra.treino { grid-template-columns: 5.9em 1fr 2em 2em; gap: 0.35rem; }
-  .cartao .sprite { zoom: 0.75; } .treinam li { flex-wrap: wrap; } .treinam .fichas { width: 100%; padding-left: calc(48px + 0.8rem); }
+  .plantel .ficha { grid-template-columns: minmax(0, 1fr); } .plantel fieldset .fichas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.55rem; } .plantel fieldset button { min-height: 2.35rem; }
+  .plantel .lista .especie { display: none; } .plantel fieldset { gap: 0.3rem; }
+  .so-largo { display: none !important; } .barra.treino { grid-template-columns: 5.9em 1fr 2em 2em; gap: 0.35rem; }
+  .topo { min-height: 3.2rem; padding-block: 0.2rem; } .plantel .lista { top: 3.2rem; } .toda .miolo { padding: 0.7rem; gap: 0.7rem; }
+  .linguetas button { padding: 0 0.6rem; margin-right: 8px; } .linguetas:has(> :nth-child(5)) button { padding: 0 0.42rem; }
+  .da-ave { padding: 0.6rem 0.8rem; gap: 0.6rem; } .cabecalho { grid-template-columns: auto minmax(0, 1fr); gap: 0.4rem 0.8rem; } .cabecalho .medidores { grid-column: 1 / -1; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; } .cabecalho .medidor { font-size: 1.0625rem; } .cabecalho .retrato-ave .sprite { zoom: 0.8; }
+  .plantel .previsao small { font-size: 1.0625rem; } .plantel .lado { gap: 0.6rem; }
+  .candidatas li { grid-template-columns: auto minmax(0, 1fr); } .candidatas li > button { grid-column: 1 / -1; }
+  .espelho .pessoa, .espelho .sprite { zoom: 0.62; } .personagem { gap: 0.6rem; } .personagem .lado { gap: 0.55rem; } .tracos { gap: 0.4rem; } .tracos li { grid-template-columns: 6.2em 2.4rem minmax(0, 1fr) 2.4rem; gap: 0.3rem; } .tracos button { min-height: 2.2rem; } .espelho { padding-top: 0.3rem; }
+  .cartao .sprite { zoom: 0.75; } .treinam li { gap: 0.5rem; } .treinam .fichas { gap: 0.5rem; } .treinam .fichas button { padding: 0 0.45rem; }
 }

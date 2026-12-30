@@ -4,7 +4,7 @@ import {
   CUSTO_ANILHA, NASCE, casaisPossiveis, consanguinidadeDoCasal, cruzaAberta, ninhadasAtivas, pais, previsao, semAnilhas, type Ninhada,
 } from './cruza.ts'
 import { reais, type Estado } from './estado.ts'
-import { Barra, Icone, Sprite } from './pecas.tsx'
+import { Barra, Icone, Linguetas, Sprite } from './pecas.tsx'
 import { ATRIBUTOS, Obra } from './Telas.tsx'
 
 const PARENTES = {
@@ -53,7 +53,7 @@ function Escolha({ titulo, aves, escolhida, estado, aoEscolher }: {
   return (
     <fieldset>
       <legend>{titulo}</legend>
-      <div className="fichas">
+      <div className="tira">
         {aves.map((a) => (
           <button key={a.id} type="button" className="par" aria-pressed={a.id === escolhida} onClick={() => aoEscolher(a.id)}>
             <Sprite nome={`ave-${arteDe(a, estado)}`} largura={72} altura={60} escala={1} />
@@ -81,10 +81,14 @@ export function Viveiro({ estado, aoJuntar, aoReformar }: {
   const familia = pai && mae && consanguinidadeDoCasal(pai, mae, estado)
   const futuro = pai && mae && previsao(pai, mae, estado)
   const semAnilha = semAnilhas(estado) || !!pai?.semRegistro || !!mae?.semRegistro
+  const abre = cruzaAberta(estado) && livre
+  const [aba, setAba] = useState<'casal' | 'ninhos' | 'obra'>(ativas.length && !abre ? 'ninhos' : 'casal')
   return (
     <>
-      {ativas.map((n) => <Ninho key={n.id} ninhada={n} estado={estado} />)}
-      {!cruzaAberta(estado) ? (
+      <Linguetas abas={[['casal', 'Novo casal'], ['ninhos', `Ninhos (${ativas.length})`], ['obra', 'Reforma']]} atual={aba} aoMudar={setAba} />
+      {aba === 'ninhos' && (ativas.length ? ativas.map((n) => <Ninho key={n.id} ninhada={n} estado={estado} />) : <p>Nenhum casal no viveiro agora.</p>)}
+      {aba === 'obra' && <Obra qual="viveiro" estado={estado} aoComecar={aoReformar} />}
+      {aba === 'casal' && (!cruzaAberta(estado) ? (
         <p>A cruza vai de setembro até a segunda semana de janeiro. Fora dela, os ninhos descansam.</p>
       ) : !livre ? (
         <p>O viveiro está cheio. Um novo casal só cabe quando a ninhada sair.</p>
@@ -118,8 +122,7 @@ export function Viveiro({ estado, aoJuntar, aoReformar }: {
             )}
           </div>
         </div>
-      )}
-      <Obra qual="viveiro" estado={estado} aoComecar={aoReformar} />
+      ))}
     </>
   )
 }

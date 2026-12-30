@@ -73,8 +73,8 @@ test('ninguém termina sem ultimato, e a separação leva metade e o salário de
   expect(rico.eventos.at(-1)).toEqual({ tipo: 'separou', partilha: PARTILHA_MAXIMA, definitivo: false })
   expect(rico.estado.dinheiro).toBe(90000 - PARTILHA_MAXIMA)
   const nomes = (x: Estado) => contasDaSemana(x).linhas.map(([n]) => n)
-  expect(nomes(base)).toContain('Salário da Renata')
-  expect(nomes(rico.estado)).not.toContain('Salário da Renata')
+  expect(nomes(base)).toContain('Salário [da Renata/do Rafael]')
+  expect(nomes(rico.estado)).not.toContain('Salário [da Renata/do Rafael]')
   expect(anotarCompra(rico.estado, 'Y', 500, 900).casa.perguntas).toEqual([])
 })
 

@@ -17,6 +17,7 @@ import { andarEncomendas, bancadaVazia, passarFolga, type Bancada, type Encomend
 import { andarClassico, aulaDeCurio, fecharCircuito, type ResultadoClassico } from './classico.ts'
 import { RESERVA, andarReserva, type Reserva } from './reserva.ts'
 import { CONFIANCA_ALTA, ECONOMIA_DELA, SALARIO_DELA, andarCasa, anotarCompra, semCasa, type Casa } from './casa.ts'
+import { criadorPadrao, lerCriador, type Criador } from './criador.ts'
 import { andarLendas, porLendas, semLendas, type EstadoDasLendas } from './lendas.ts'
 import { andarEspecies } from './especies.ts'
 import { andarClube, clubePadrao, pagarDesafio, type Clube } from './clube.ts'
@@ -40,7 +41,7 @@ export interface Resultado {
   pontos: number
 }
 export interface Estado {
-  versao: 13
+  versao: 14
   semente: string
   ano: number
   /** Semana do ano, de 1 a 48. O ano começa em fevereiro. */
@@ -112,6 +113,7 @@ export interface Estado {
   reserva: Reserva | null
   casa: Casa
   lendas: EstadoDasLendas
+  criador: Criador
 }
 
 export const MESES = ['Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro', 'Janeiro']
@@ -195,7 +197,8 @@ export const novaCarreira = (semente: string): Estado => ({
   ...semReserva(),
   ...semCasa(),
   ...semLendas(),
-  versao: 13,
+  criador: criadorPadrao(),
+  versao: 14,
   semente,
   ano: 1,
   semana: 21,
@@ -233,8 +236,8 @@ export function contasDaSemana(e: Estado) {
   const obras = Object.values(e.obras).reduce((s, o) => s + o.nivel, 0)
   const linhas: [string, number][] = [
     ['Seu emprego', 400 - SALARIO_DELA],
-    ...(e.casa.separado ? [] : [['Salário da Renata', SALARIO_DELA] as [string, number]]),
-    ...(!e.casa.separado && e.casa.confianca >= CONFIANCA_ALTA ? [['Economia da Renata nas contas', ECONOMIA_DELA] as [string, number]] : []),
+    ...(e.casa.separado ? [] : [['Salário [da Renata/do Rafael]', SALARIO_DELA] as [string, number]]),
+    ...(!e.casa.separado && e.casa.confianca >= CONFIANCA_ALTA ? [['Economia [da Renata/do Rafael] nas contas', ECONOMIA_DELA] as [string, number]] : []),
     ['Casa e criadouro', -150 - 20 * obras],
     [`Trato de ${aves.length} aves`, -aves.reduce((s, a) => s + trato(a) + RACOES[e.racao].custo, 0)],
     ...(e.patrocinio ? [[e.patrocinio.marca, e.patrocinio.semanal] as [string, number]] : []),
@@ -516,9 +519,13 @@ interface EstadoV1 {
   resultados: Omit<Resultado, 'ano' | 'aveId' | 'especie' | 'divisao'>[]
   comprados: string[]
 }
+/** Décima terceira versão: ainda sem a pessoa que joga, e com cinco lendas. */
+type EstadoV13 = Omit<Estado, 'versao' | 'criador'> & { versao: 13 }
+const daV13 = (v: EstadoV13): Estado => ({ ...v, criador: criadorPadrao(), versao: 14, rivais: porLendas(v.rivais, ['carlos', 'murilo']) })
+
 /** Décima segunda versão: ainda sem a Renata e sem as lendas. */
-type EstadoV12 = Omit<Estado, 'versao' | 'casa' | 'lendas'> & { versao: 12 }
-const daV12 = (v: EstadoV12): Estado => ({ ...v, ...semCasa(), ...semLendas(), versao: 13, rivais: porLendas(v.rivais) })
+type EstadoV12 = Omit<EstadoV13, 'versao' | 'casa' | 'lendas'> & { versao: 12 }
+const daV12 = (v: EstadoV12): Estado => daV13({ ...v, ...semCasa(), ...semLendas(), versao: 13, rivais: porLendas(v.rivais) })
 
 /** Décima primeira versão: ainda sem canário e azulão. */
 type EstadoV11 = Omit<EstadoV12, 'versao'> & { versao: 11 }
@@ -617,10 +624,10 @@ function daV2(v: EstadoV2): Estado {
 /** Lê um save de qualquer versão. Devolve nada se o texto não for uma carreira. */
 export function lerCarreira(texto: string): Estado | null {
   try {
-    const e = JSON.parse(texto) as Estado | EstadoV1 | EstadoV2 | EstadoV3 | EstadoV4 | EstadoV5 | EstadoV6 | EstadoV7 | EstadoV8 | EstadoV9 | EstadoV10 | EstadoV11 | EstadoV12 | null
+    const e = JSON.parse(texto) as Estado | EstadoV1 | EstadoV2 | EstadoV3 | EstadoV4 | EstadoV5 | EstadoV6 | EstadoV7 | EstadoV8 | EstadoV9 | EstadoV10 | EstadoV11 | EstadoV12 | EstadoV13 | null
     if (!e || !Array.isArray(e.aves)) return null
     if (e.versao === 1) return daV2(daV1(e))
-    return e.versao === 2 ? daV2(e) : e.versao === 3 ? daV3(e) : e.versao === 4 ? daV4(e) : e.versao === 5 ? daV5(e) : e.versao === 6 ? daV6(e) : e.versao === 7 ? daV7(e) : e.versao === 8 ? daV8(e) : e.versao === 9 ? daV9(e) : e.versao === 10 ? daV10(e) : e.versao === 11 ? daV11(e) : e.versao === 12 ? daV12(e) : e.versao === 13 ? e : null
+    return e.versao === 2 ? daV2(e) : e.versao === 3 ? daV3(e) : e.versao === 4 ? daV4(e) : e.versao === 5 ? daV5(e) : e.versao === 6 ? daV6(e) : e.versao === 7 ? daV7(e) : e.versao === 8 ? daV8(e) : e.versao === 9 ? daV9(e) : e.versao === 10 ? daV10(e) : e.versao === 11 ? daV11(e) : e.versao === 12 ? daV12(e) : e.versao === 13 ? daV13(e) : e.versao === 14 ? { ...e, criador: lerCriador(e.criador) } : null
   } catch {
     return null
   }

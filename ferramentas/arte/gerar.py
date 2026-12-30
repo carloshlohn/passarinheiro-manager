@@ -38,3 +38,6 @@ import gente,lendas
 for q in lendas.F:s(f'rosto-{q}',lado(lendas.busto(q,0),lendas.busto(q,1)))
 for k in gente.G:s(f'gente-{k}',lado(gente.pessoa(k,0),gente.pessoa(k,1)))
 s('placa-licenca',gente.licenca())
+import criador
+for k,im in criador.folhas():s(k,im)
+for k,c in criador.PRONTOS.items():s(f'rosto-{k}',lado(criador.rosto(c,0),criador.rosto(c,1)));s(f'gente-{k}',lado(criador.gente(c,0),criador.gente(c,1)))

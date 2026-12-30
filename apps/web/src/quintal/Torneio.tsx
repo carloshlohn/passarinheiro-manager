@@ -4,7 +4,7 @@ import { ESPECIES, arteDe, marca, nomeDaEspecie, type Ave } from './aves.ts'
 import { ehEtapa, numeroDaEtapa, podemIr, reais, type Estado, type FimDeTorneio } from './estado.ts'
 import type { Imagens } from './imagens.ts'
 import { PREPAROS, acompanhante, conselhoDoFogo, preparar, type Preparo } from './saude.ts'
-import { Barra, Janela, Sprite } from './pecas.tsx'
+import { Barra, Janela, Linguetas, Medidor, Sprite } from './pecas.tsx'
 import { DIVISOES, EU, ORDEM, PREMIOS_DA_ANILHA, PREMIOS_DOS_CAMPEOES, campeonato, custoDaEtapa, especiesAbertas, minhaPosicao, minhasNaAnilha, minhasNosCampeoes, type Divisao } from './liga.ts'
 import { montarTorneio, type Evento, type Prova } from './torneio.ts'
 
@@ -37,43 +37,55 @@ export function Inscricao({ estado, aoLevar, aoIrAosCampeoes, aoIrAnilha, classi
   const temMacho = (x: Especie) => estado.aves.some((a) => a.especie === x && a.sexo === 'macho')
   const comMacho = especiesAbertas(estado).filter(temMacho)
   const semMacho = especiesAbertas(estado).filter((x) => !temMacho(x))
-  return (
-    <>
-      {eleitas.map((a) => (
-        <div key={a.id} className="contrato campeoes">
+  const candidata = (a: Ave, texto: string, levar: () => void, trava = false) => (
+    <li key={a.id}>
+      <Sprite nome={`ave-${arteDe(a, estado)}`} largura={72} altura={60} escala={1} />
+      <div>
+        <h3>{a.nome}</h3>
+        <span className="medidores">
+          <Medidor nome="Forma" valor={a.estados.forma} cor="azul" />
+          <Medidor nome="Energia" valor={a.estados.energia} cor={a.estados.energia < 45 ? 'telha' : 'mata'} />
+          <Medidor nome="Fogo" valor={a.estados.fogo} cor="telha" faixa={[50, 85]} />
+        </span>
+        {texto && <small>{texto}</small>}
+      </div>
+      <button type="button" className="principal" disabled={trava} onClick={levar}>Levar {a.nome}</button>
+    </li>
+  )
+  const abas: { id: string; nome: string; nota?: string; pronta: boolean; corpo: ReactNode }[] = [
+    ...eleitas.map((a) => ({
+      id: `campeoes-${a.id}`, nome: 'Campeões', nota: ESPECIES[a.especie], pronta: true,
+      corpo: (
+        <div className="contrato campeoes">
           <h3>Torneio dos Campeões de {ESPECIES[a.especie]}</h3>
           <p>{a.nome} terminou entre as 30 melhores aves do Nacional de {nomeDaEspecie(a.especie)}. Classificatória e final num dia só, sem inscrição. O campeão leva {reais(PREMIOS_DOS_CAMPEOES[0]!)}.</p>
           <button type="button" className="principal" onClick={() => aoIrAosCampeoes(a)}>Levar {a.nome} aos Campeões</button>
         </div>
-      ))}
-      {crias.length > 0 && (
+      ),
+    })),
+    ...(crias.length ? [{
+      id: 'anilha', nome: 'Anilha de Ouro', pronta: true,
+      corpo: (
         <>
           <div className="contrato campeoes">
             <h3>Copa Anilha de Ouro</h3>
             <p>Uma vez por ano, a roda é só de cria da casa: ave nascida no próprio criadouro, com menos de 4 anos. Não vale ponto no campeonato nem cobra inscrição. Uma ave por espécie.</p>
           </div>
-          <div className="vitrine">
-            {crias.map((a) => (
-              <article key={a.id}>
-                <div className="retrato-ave"><Sprite nome={`ave-${arteDe(a, estado)}`} largura={72} altura={60} escala={2} /></div>
-                <h3>{a.nome}</h3>
-                <p>{ESPECIES[a.especie]}. Energia {Math.round(a.estados.energia)}, fogo {Math.round(a.estados.fogo)}. O campeão leva {reais(PREMIOS_DA_ANILHA[estado.divisao[a.especie]][0]!)}.</p>
-                <button type="button" className="principal" onClick={() => aoIrAnilha(a)}>Levar {a.nome}</button>
-              </article>
-            ))}
-          </div>
+          <ul className="candidatas">{crias.map((a) => candidata(a, `${ESPECIES[a.especie]}. O campeão leva ${reais(PREMIOS_DA_ANILHA[estado.divisao[a.especie]][0]!)}.`, () => aoIrAnilha(a)))}</ul>
         </>
-      )}
-      {classico}
-      {ehEtapa(estado.semana) && <p>Coleiro só canta contra coleiro, trinca só contra trinca. Cada espécie sobe de divisão por conta própria: um coleiro no Nacional não leva o seu trinca junto.</p>}
-      {ehEtapa(estado.semana) && comMacho.map((especie) => {
-        const divisao = estado.divisao[especie]
-        const { nome, inscricao, viagem } = DIVISOES[divisao]
-        const minhas = livres.filter((a) => a.especie === especie)
-        const feita = estado.resultados.find((r) => r.ano === estado.ano && r.semana === estado.semana && r.especie === especie)
-        const pontuei = (estado.tabela[especie].criadores[EU] ?? 0) > 0
-        return (
-          <section key={especie} className="campeonato">
+      ),
+    }] : []),
+    ...(classico ? [{ id: 'classico', nome: 'Canto clássico', pronta: true, corpo: classico }] : []),
+    ...(ehEtapa(estado.semana) ? comMacho : []).map((especie) => {
+      const divisao = estado.divisao[especie]
+      const { nome, inscricao, viagem } = DIVISOES[divisao]
+      const minhas = livres.filter((a) => a.especie === especie)
+      const feita = estado.resultados.find((r) => r.ano === estado.ano && r.semana === estado.semana && r.especie === especie)
+      const pontuei = (estado.tabela[especie].criadores[EU] ?? 0) > 0
+      return {
+        id: especie, nome: ESPECIES[especie], nota: feita ? 'Já cantou' : minhas.length ? nome : 'Sem ave', pronta: !feita && minhas.length > 0,
+        corpo: (
+          <section className="campeonato">
             <header>
               <h3>{campeonato(especie)}</h3>
               <Escada divisao={divisao} />
@@ -87,23 +99,20 @@ export function Inscricao({ estado, aoLevar, aoIrAosCampeoes, aoIrAnilha, classi
             ) : !minhas.length ? (
               <p>Nenhum {nomeDaEspecie(especie)} seu pode cantar nesta semana.</p>
             ) : (
-              <div className="vitrine">
-                {minhas.map((a) => (
-                  <article key={a.id}>
-                    <div className="retrato-ave"><Sprite nome={`ave-${arteDe(a, estado)}`} largura={72} altura={60} escala={2} /></div>
-                    <h3>{a.nome}</h3>
-                    <p>Energia {Math.round(a.estados.energia)}, forma {Math.round(a.estados.forma)}, fogo {Math.round(a.estados.fogo)}</p>
-                    <button type="button" className="principal" disabled={estado.dinheiro < custoDaEtapa(divisao)} onClick={() => aoLevar(a)}>
-                      Levar {a.nome}
-                    </button>
-                  </article>
-                ))}
-              </div>
+              <ul className="candidatas">{minhas.map((a) => candidata(a, '', () => aoLevar(a), estado.dinheiro < custoDaEtapa(divisao)))}</ul>
             )}
+            <small>Cada espécie sobe de divisão por conta própria.{semMacho.length > 0 && ` Também tem roda de ${semMacho.map(nomeDaEspecie).join(', ')}, mas falta um macho seu.`}</small>
           </section>
-        )
-      })}
-      {ehEtapa(estado.semana) && semMacho.length > 0 && <p>Também tem roda de {semMacho.map(nomeDaEspecie).join(', ')}. Falta um macho seu, e o mercado pode ajudar.</p>}
+        ),
+      }
+    }),
+  ]
+  const [aberta, setAberta] = useState(() => (abas.find((x) => x.pronta) ?? abas[0])?.id)
+  const atual = abas.find((x) => x.id === aberta) ?? abas[0]
+  return (
+    <>
+      {abas.length > 1 && <Linguetas abas={abas.map((x) => [x.id, x.nome, x.nota] as [string, string, string?])} atual={atual!.id} aoMudar={setAberta} />}
+      {atual?.corpo}
       <button type="button" onClick={aoPular}>Seguir sem competir e avançar a semana</button>
     </>
   )
@@ -338,7 +347,7 @@ export function Torneio({ img, estado, ave, evento = 'etapa', aoVoltar, aoFim }:
             <p>
               {lugar
                 ? `${ave.nome} passou em ${lugar}°! ${t.vagas} vão para a final. São mais quinze minutos na estaca, com outro sorteio. Segue ou poupa?`
-                : `${ave.nome} não passou. Acontece com todo mundo, filho. Quer ver a final mesmo assim?`}
+                : `${ave.nome} não passou. Acontece com todo mundo. Quer ver a final mesmo assim?`}
             </p>
             <div className="fichas">
               <button type="button" className="principal" onClick={() => setFase('final')}>{lugar ? 'Vai para a final' : 'Assistir à final'}</button>

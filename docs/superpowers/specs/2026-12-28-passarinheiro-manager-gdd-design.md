@@ -624,6 +624,12 @@ Medido em 16 carreiras automáticas de 12 anos: no 4º ano, 70% estão no Estadu
 
 O cachorro do quintal e do sítio passou a ser o Orelha, homenagem ao cão comunitário da Praia Brava, em Florianópolis: preto, castanho no pescoço, sobrancelhas claras e focinho grisalho. O jogo não fala da morte dele.
 
+**30/12/2026, sem rolagem, personagem e duas lendas (entrega 13).** Pedido do Carlos. Regra nova de interface: o que se consulta toda semana aparece sem rolar. Na ficha da ave, forma, energia, fogo e canto ficam no alto, e o resto se divide em Treino, Atributos, Estado e Família; a aba escolhida continua ao trocar de ave. Mercado, venda e rolo têm lista curta e detalhe; torneio, cruza, oficina, voadeira e sala de escuta têm abas; o ranking mostra os 5 primeiros e a vizinhança do jogador. Com 21 aves, em 1366x680, a tela das aves caiu de 1,9 para 1,0 janela, e a do mercado, de 2,7 para 1,0; em 390x780, de 3,0 e 6,6 para 1,0. Listas longas (voadeira, ranking) e telas de leitura ainda rolam no celular.
+
+A carreira começa pelo personagem: nome, homem ou mulher, pele, cabelo, cor do cabelo, barba, camisa e chapéu. Ele aparece no quintal e pode ser mudado a qualquer hora. Quem joga de homem é casado com a Renata; de mulher, com o Rafael, com as mesmas regras. As falas usam marcas: {neto/neta} para quem joga, [ela/ele] para o cônjuge e @nome. Save na versão 14; quem já jogava é convidado pelo avô.
+
+Carlos Lohn (coleiro) e Murilo Mattos (trinca-ferro) são os mais fortes do Nacional, com nível 78 contra 68 das outras lendas, e também visitam para rolo. Em 24 temporadas simuladas com o jogador no Nacional, a posição média foi 2,5 e 3,4; Geraldo, Keko e Sérgio ficaram entre 9,5 e 12,8. O jeito e o rosto dos dois são invenção do jogo. Em 16 carreiras automáticas de 12 anos, nenhuma travou, 13 chegaram ao Nacional e nenhuma foi campeã (antes, 1 em 16): o título ficou mais difícil para o robô.
+
 Cada fase termina com algo que se pode jogar ou medir.
 
 | Fase | Entrega | Pronta quando |

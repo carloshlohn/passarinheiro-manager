@@ -1,12 +1,12 @@
 import type { Especie } from '@passarinheiro/motor'
-import { useState } from 'react'
-import { CAMPOS, ESPECIES, faixa, noQuintal, ofertas, textoDaIdade, type Ave, type Oferta } from './aves.ts'
+import { useState, type ReactNode } from 'react'
+import { CAMPOS, ESPECIES, arteDe, faixa, noQuintal, ofertas, textoDaIdade, type Ave, type Oferta } from './aves.ts'
 import { reais, vagas, type Estado } from './estado.ts'
 import {
   EQUIPE, LICENCA, PEDIDAS, anunciar, arrematar, chanceDeVenda, contratar, dispensarDaEquipe, licenciado, lotes, maximoDeAnuncios, naoVende,
   pedirLicenca, perderLote, proximoLance, referencia, respostaDoRival, retirarAnuncio, type Lote, type Papel,
 } from './negocio.ts'
-import { Barra, Icone, Sprite } from './pecas.tsx'
+import { Barra, Icone, Linguetas, Sprite } from './pecas.tsx'
 import { Rolo } from './Rolo.tsx'
 import { ATRIBUTOS, Retrato, descreve } from './Telas.tsx'
 
@@ -21,11 +21,7 @@ export function Negocio({ estado, inicio, aoMudar, aoComprar }: {
   const [pregao, setPregao] = useState(false)
   return (
     <>
-      <div className="fichas">
-        {(Object.keys(ABAS) as Aba[]).map((a) => (
-          <button key={a} type="button" aria-pressed={aba === a} disabled={pregao && aba !== a} onClick={() => setAba(a)}>{ABAS[a]}</button>
-        ))}
-      </div>
+      {!pregao && <Linguetas abas={(Object.keys(ABAS) as Aba[]).map((a) => [a, ABAS[a]] as const)} atual={aba} aoMudar={setAba} />}
       {aba === 'comprar' && <Comprar estado={estado} aoComprar={aoComprar} />}
       {aba === 'rolo' && <Rolo estado={estado} aoMudar={aoMudar} />}
       {aba === 'vender' && (licenciado(estado) ? <Vender estado={estado} aoMudar={aoMudar} /> : <Licenca estado={estado} aoMudar={aoMudar} />)}
@@ -44,27 +40,56 @@ function Comprar({ estado, aoComprar }: { estado: Estado; aoComprar: (o: Oferta)
   const especies = [...new Set(todas.map((o) => o.ave.especie))]
   const [filtro, setFiltro] = useState<Especie | null>(null)
   const livres = todas.filter((o) => !filtro || o.ave.especie === filtro)
+  const [escolhida, setEscolhida] = useState<string>()
+  const o = livres.find((x) => x.ave.id === escolhida) ?? livres[0]
   return (
     <>
       <Espaco estado={estado} />
       {especies.length > 2 && (
-        <div className="fichas">
+        <div className="tira">
           <button type="button" aria-pressed={!filtro} onClick={() => setFiltro(null)}>Todas</button>
           {especies.map((x) => <button key={x} type="button" aria-pressed={filtro === x} onClick={() => setFiltro(x)}>{ESPECIES[x]}</button>)}
         </div>
       )}
-      <div className="vitrine">
-        {livres.map((o) => (
-          <article key={o.ave.id}>
-            <Retrato ave={o.ave} estado={estado} />
-            <h3>{o.ave.nome}</h3>
-            <p>{descreve(o.ave, estado)}<br />{o.ave.nota}</p>
+      {o ? (
+        <div className="balcao">
+          <div className="tira" role="group" aria-label="Aves à venda">
+            {livres.map((x) => (
+              <button key={x.ave.id} type="button" className="vaga" aria-current={x === o || undefined} onClick={() => setEscolhida(x.ave.id)}>
+                <b>{x.ave.nome}</b>
+                <small className="especie">{ESPECIES[x.ave.especie]}</small>
+                <Sprite nome={`mini-${arteDe(x.ave, estado)}`} largura={16} altura={12} escala={3} />
+                <span className="medidas"><span className="nivel">{x.ave.sexo === 'macho' ? 'Macho' : 'Fêmea'}</span><span className="nivel">{reais(x.preco)}</span></span>
+              </button>
+            ))}
+          </div>
+          <Vitrine ave={o.ave} estado={estado}>
             <button type="button" className="principal" onClick={() => aoComprar(o)}>Comprar por {reais(o.preco)}</button>
-          </article>
-        ))}
-        {!livres.length && <p>O mural está vazio. As ofertas se renovam {estado.ano === 1 ? 'em fevereiro' : 'a cada três meses'}.</p>}
-      </div>
+          </Vitrine>
+        </div>
+      ) : <p>O mural está vazio. As ofertas se renovam {estado.ano === 1 ? 'em fevereiro' : 'a cada três meses'}.</p>}
     </>
+  )
+}
+
+/** Uma ave do mercado de perto: retrato, o que se sabe dela e o que dá para fazer. */
+function Vitrine({ ave, estado, children }: { ave: Ave; estado: Estado; children: ReactNode }) {
+  return (
+    <div className="ficha">
+      <div className="lado">
+        <div className="cartao">
+          <Retrato ave={ave} estado={estado} escala={2} />
+          <div><h2>{ave.nome}</h2><span>{descreve(ave, estado)}</span><small>{ave.nota}</small></div>
+        </div>
+        {children}
+      </div>
+      <div className="lado">
+        <div className="barras">
+          {CAMPOS.map((c) => <Barra key={c} nome={ATRIBUTOS[c]} valor={ave.sexoConhecido && ave.sexo === 'macho' ? ave.atributos?.[c] : undefined} cor="azul" faixa={faixa(ave, c)} semValor={ave.sexo !== 'macho'} />)}
+        </div>
+        <small>A faixa listrada é até onde a ave, ou os filhos dela, devem chegar.</small>
+      </div>
+    </div>
   )
 }
 
@@ -98,23 +123,31 @@ const chanceEmPalavras = (n: number) => (n >= 0.55 ? 'sai logo' : n >= 0.3 ? 'po
 function Vender({ estado, aoMudar }: { estado: Estado; aoMudar: Mudar }) {
   const aVenda = new Map(estado.anuncios.map((x) => [x.aveId, x]))
   const crias = noQuintal(estado).filter((a) => a.paiId)
+  const [escolhida, setEscolhida] = useState<string>()
+  const a = crias.find((x) => x.id === escolhida) ?? crias[0]
+  const anuncio = a && aVenda.get(a.id)
+  const motivo = a && naoVende(a, estado)
+  const valor = a ? referencia(a, estado) : 0
   return (
     <>
       <p>
         {estado.anuncios.length} de {maximoDeAnuncios(estado)} anúncios em uso. Cada venda na temporada baixa um pouco o preço das próximas. Vendidas neste ano: {estado.vendasDoAno}.
       </p>
       {!crias.length && <p>Você ainda não tem ave nascida aqui. Junte um casal no viveiro, entre setembro e janeiro.</p>}
-      <ul className="lista-de-venda">
-        {crias.map((a) => {
-          const anuncio = aVenda.get(a.id)
-          const motivo = naoVende(a, estado)
-          const valor = referencia(a, estado)
-          return (
-            <li key={a.id}>
-              <Retrato ave={a} estado={estado} escala={1} />
-              <div>
-                <h3>{a.nome}</h3>
-                <p>{descreve(a, estado)}. Vale cerca de {reais(valor)}.</p>
+      {a && (
+        <div className="balcao">
+          <div className="tira" role="group" aria-label="Aves nascidas aqui">
+            {crias.map((x) => (
+              <button key={x.id} type="button" className="vaga" aria-current={x === a || undefined} onClick={() => setEscolhida(x.id)}>
+                <b>{x.nome}</b>
+                <small className="especie">{ESPECIES[x.especie]}</small>
+                <Sprite nome={`mini-${arteDe(x, estado)}`} largura={16} altura={12} escala={3} />
+                <span className="medidas"><span className="nivel">{aVenda.has(x.id) ? 'À venda' : naoVende(x, estado) ? 'Não vende' : 'Livre'}</span><span className="nivel">{reais(referencia(x, estado))}</span></span>
+              </button>
+            ))}
+          </div>
+          <Vitrine ave={a} estado={estado}>
+            <p>Vale cerca de {reais(valor)}.</p>
                 {anuncio ? (
                   <div className="fichas">
                     <span>À venda por {reais(anuncio.preco)}: {chanceEmPalavras(chanceDeVenda(anuncio, estado))}.</span>
@@ -130,11 +163,9 @@ function Vender({ estado, aoMudar }: { estado: Estado; aoMudar: Mudar }) {
                     })}
                   </div>
                 )}
-              </div>
-            </li>
-          )
-        })}
-      </ul>
+          </Vitrine>
+        </div>
+      )}
     </>
   )
 }
